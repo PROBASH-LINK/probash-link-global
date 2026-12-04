@@ -26,6 +26,7 @@ export default [
   route("organization/:org/delegation", "routes/organization/delegation.tsx"),
   route("organization/:org/employees", "routes/organization/employees.tsx"),
   route("organization/:org/structure", "routes/organization/structure.tsx"),
+  route("organization/:org/assessments", "routes/organization/assessments.tsx"),
   route("organization/:org/cases", "routes/organization/cases.tsx"),
   route("organization/:org/cases/:item/clearance/:step", "routes/organization/clearance-evidence.tsx"),
   route("organization/:org/requisitions", "routes/organization/requisitions.tsx"),

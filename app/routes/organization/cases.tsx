@@ -51,9 +51,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const clearance = await client.rpc("global_clearance_desk", { target: params.org });
   if (clearance.error && clearance.error.code !== "PGRST202") throw data("Clearance records unavailable", { headers, status: 503 });
   const clearances = ((clearance.data ?? []) as Clearance[]).map(row => ({ ...row, attempt: randomUUID() }));
+  const assessments = await client.rpc("global_assessment_desk", { target: params.org });
+  const hasAssessments = Array.isArray(assessments.data) && assessments.data.length > 0;
   const reports = await client.rpc("global_arrival_reports", { target: params.org });
   if (reports.error && reports.error.code !== "PGRST202") throw data("Post-arrival reports unavailable", { headers, status: 503 });
-  return data({ ...desk, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
+  return data({ ...desk, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
 }
 const id = z.uuid(),
   ref = z.string().trim().min(4).max(180),
@@ -152,6 +154,7 @@ export default function Cases() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Employment cases</h1>
+      {q.hasAssessments && <Link to="../assessments" relative="path">Medical and skills appointments</Link>}
       {r && <p role="status">{r.message}</p>}
       {q.manage && q.applications.length > 0 && q.workflows.length > 0 && (
         <Form method="post">
