@@ -99,6 +99,8 @@ export default function Workspace() {
         {scope.organizations.find((o) => o.id === org)?.name ?? "My workspaces"}
       </h1>
       <nav className="workspaceLinks" aria-label="Assigned workspaces">
+        <Link to="/employee/invitations">Staff invitations</Link>
+        <Link to="/organizations/register">Organization registration</Link>
         <Link to="/auth/mfa">Authenticator</Link>
         <Link to="/track">My applications</Link>
         {access.orders && (

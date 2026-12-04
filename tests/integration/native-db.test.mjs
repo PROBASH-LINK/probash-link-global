@@ -691,3 +691,94 @@ test("private document policy predicate binds verified owner and application", a
     false,
   );
 });
+
+test("independent executive verifies organization legal identity without activating rights", async () => {
+  await as(md, "aal2");
+  const key = randomUUID(),
+    submit = "select public.global_org_submit($1,$2,$3,$4) id",
+    args = [key, "bd", "Synthetic Agency", "TST-91"];
+  const id = (await db.query(submit, args)).rows[0].id;
+  assert.equal((await db.query(submit, args)).rows[0].id, id);
+  await denied(
+    "select public.global_org_decide($1,'verified','independent-record')",
+    [id],
+  );
+  await as(clientA);
+  assert.equal(
+    (await db.query("select public.global_org_registry() q")).rows[0].q.rows
+      .length,
+    0,
+  );
+  await as(dmd, "aal2");
+  await db.query(
+    "select public.global_org_decide($1,'verified','independent-record')",
+    [id],
+  );
+  await db.query("reset role");
+  const org = (
+    await db.query(
+      "select o.id,o.active,o.directory_visible from public.organizations o join public.organization_registrations r on r.org_id=o.id where r.id=$1",
+      [id],
+    )
+  ).rows[0];
+  assert.equal(org.active, false);
+  assert.equal(org.directory_visible, false);
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from public.memberships where org_id=$1",
+        [org.id],
+      )
+    ).rows[0].n,
+    0,
+  );
+});
+async function issueInvitation() {
+  await grant(tenant, reviewer, "M04", "staff.invite");
+  await db.query(
+    "update auth.users set email=case when id=$1 then 'recipient@example.invalid' when id=$2 then 'issuer@example.invalid' else 'other@example.invalid' end where id=any($3::uuid[])",
+    [clientA, reviewer, [clientA, clientB, reviewer]],
+  );
+  await as(reviewer);
+  return (
+    await db.query(
+      "select public.global_staff_invite($1,'recipient@example.invalid','Field officer','membership.only') id",
+      [tenant],
+    )
+  ).rows[0].id;
+}
+test("staff invitation binds only the intended verified existing identity and grants the stated scope once", async () => {
+  const id = await issueInvitation();
+  await as(clientB);
+  await denied("select public.global_staff_accept($1)", [id]);
+  await as(clientA);
+  assert.equal(
+    (await db.query("select public.global_staff_desk() q")).rows[0].q.invites
+      .length,
+    1,
+  );
+  await db.query("select public.global_staff_accept($1)", [id]);
+  await denied("select public.global_staff_accept($1)", [id]);
+  assert.equal(
+    (await db.query("select public.global_workspaces() q")).rows[0].q
+      .organizations.length,
+    1,
+  );
+  await denied("select public.global_crm_queue($1)", [tenant]);
+});
+test("revoking issuer membership before invitation acceptance prevents activation", async () => {
+  const id = await issueInvitation();
+  await db.query("reset role");
+  await db.query(
+    "update public.memberships set active=false where org_id=$1 and person_id=$2",
+    [tenant, reviewer],
+  );
+  await as(clientA);
+  await denied("select public.global_staff_accept($1)", [id]);
+});
+test("revoked invitation cannot be accepted", async () => {
+  const id = await issueInvitation();
+  await db.query("select public.global_staff_revoke($1,$2)", [tenant, id]);
+  await as(clientA);
+  await denied("select public.global_staff_accept($1)", [id]);
+});

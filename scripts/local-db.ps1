@@ -34,6 +34,7 @@ try {
  if($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($actual) -ne [IO.Path]::GetFullPath($data)){throw 'Unexpected database directory'}
  $state=& (Join-Path $bin 'psql.exe') @db -Atc "select to_regclass('auth.users') is not null"
  if($state -eq 'f'){Run-Pg 'psql' ($db+@('-1','-f',(Join-Path $PSScriptRoot 'local-auth-contract.sql')))}
+ Run-Pg 'psql' ($db+@('-c','alter table auth.users add column if not exists email text'))
  Run-Pg 'psql' ($db+@('-c','create table if not exists global_local_migrations(version text primary key, digest text not null); alter table public.global_local_migrations enable row level security; revoke all on public.global_local_migrations from public,anon,authenticated'))
  foreach($file in Get-ChildItem (Join-Path $root 'supabase/migrations/*.sql') | Sort-Object Name){
   if($file.Name -notmatch '^[0-9]+_[a-z0-9_]+\.sql$'){throw 'Invalid migration name'}

@@ -9,7 +9,7 @@ for (const path of [
   "/login",
 ]) {
   test("public accessibility checks " + path, async ({ page }) => {
-    await page.goto(path,{waitUntil:"networkidle"});
+    await page.goto(path, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     const report = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -48,6 +48,8 @@ test("public service destinations and protected entry points", async ({
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
   for (const path of [
+    "/organizations/register",
+    "/employee/invitations",
     "/auth/mfa",
     "/workspace",
     "/executive",
@@ -56,7 +58,7 @@ test("public service destinations and protected entry points", async ({
     "/track/orders",
     "/request/travel",
   ]) {
-    await page.goto(path,{waitUntil:"networkidle"});
+    await page.goto(path, { waitUntil: "networkidle" });
     expect(new URL(page.url()).pathname, path).toBe("/login");
   }
 });
