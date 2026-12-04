@@ -84,9 +84,10 @@ export default function ClientCases() {
         <article className="card" key={c.id}>
           <h2>{c.title}</h2>
           <p>{c.status}</p>
+          <Link to={"/track/cases/" + c.id + "/history"}>Case history and flight itinerary</Link>
           {reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
           <ol>
-            {c.stages.map((s) => (
+            {(c.stages ?? []).map((s) => (
               <li key={s.label}>
                 {s.label} · {s.verified ? "Verified" : "Pending"} · {s.due}
               </li>

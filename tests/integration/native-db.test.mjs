@@ -1872,3 +1872,51 @@ test("unnamed-subject complaint requires independent triage and routes original 
   await as(reviewer);await db.query(decide,[tenant,id]);await as(clientA);
   assert.deepEqual((await db.query("select public.global_appeals(null) list")).rows[0].list[0].actions,["submit"]);
 });
+
+test("client case history scopes custody, fees and flights to the verified applicant", async () => {
+  await rehearseAccountMigration();
+  for (const [table, file] of [
+    ["case_stage_receipts","020_case_stage_fees"], ["post_arrival_reports","025_post_arrival"],
+    ["flight_legs","032_departure_receiving"], ["employment_review_history","033_employment_comparison"],
+  ]) {
+    if (!(await db.query("select to_regclass($1) as existing", ["global_private." + table])).rows[0].existing) {
+      const sql = await readFile("supabase/migrations/202612040" + file + ".sql", "utf8");
+      await db.query(sql.trim().slice(6,-7));
+    }
+  }
+  const migration = await readFile("supabase/migrations/202612040040_client_case_history.sql","utf8");
+  await db.query(migration.trim().slice(6,-7));
+  const [workflow, item, policy, receipt, agreement, processing] = Array.from({length:6}, () => randomUUID());
+  await as(clientA);
+  const application = await submit();
+  await db.query("reset role");
+  await db.query("insert into public.country_workflows(id,country,version,approved) values($1,'ZZ','history',true)",[workflow]);
+  await db.query("insert into public.employment_cases(id,application_id,workflow_id,owner_org) values($1,$2,$3,$4)",[item,application,workflow,tenant]);
+  await db.query("insert into public.case_stages(case_id,owner_org,position,code,label,domain,responsible,due_at) values ($1,$2,1,'medical','Medical','M13',$3,now()),($1,$2,2,'flight','Flight','M16',$3,now())",[item,tenant,reviewer]);
+  await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from,approved) values($1,$2,'recruitment','Medical','v1','BDT',100,now(),true)",[policy,tenant]);
+  await db.query("insert into public.finance_entries(id,org_id,policy_id,policy_version,book,currency,amount,reference,retry_key,maker) values($1,$2,$3,'v1','recruitment','BDT',100,'PRIVATE-PROOF',gen_random_uuid(),$4)",[receipt,tenant,policy,reviewer]);
+  await db.query("insert into global_private.case_stage_receipts values ($1,1,$2)",[item,receipt]);
+  await db.query("insert into public.finance_entries(org_id,policy_id,policy_version,book,currency,amount,reference,retry_key,maker,reversal_of) values($1,$2,'v1','recruitment','BDT',-100,'PRIVATE-REVERSAL',gen_random_uuid(),$3,$4)",[tenant,policy,reviewer,receipt]);
+  await db.query("insert into global_private.flight_legs(id,case_id,position,flight,origin,destination,depart_at,arrive_at,ticket_ref,booked_by) values(gen_random_uuid(),$1,2,'ZZ123','DAC','JED',now(),now()+interval '6 hours','PRIVATE-TICKET',$2)",[item,reviewer]);
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true)",[secondTenant,clientB]);
+  await db.query("insert into public.processing_agreements(id,source_org,processing_org,licensed_agency,designated_officer,valid_from,valid_until,approved) values($1,$2,$3,$2,$4,now(),now()+interval '1 day',true)",[agreement,tenant,secondTenant,clientB]);
+  await db.query("insert into public.processing_cases(id,application_id,agreement_id,source_officer,custodian,due_at) values($1,$2,$3,$4,$4,now())",[processing,application,agreement,reviewer]);
+  await db.query("insert into public.custody_history(case_id,to_status,actor,custodian,receipt) values($1,'requested',$2,$2,'PRIVATE-CUSTODY')",[processing,reviewer]);
+  const history = async id => (await db.query("select public.global_my_case_history($1) as history",[id])).rows[0].history;
+  await as(clientA);
+  const owned = await history(item);
+  assert.deepEqual(owned.flights.map(f => [f.number,f.origin,f.destination,f.state]), [["ZZ123","DAC","JED","scheduled"]]);
+  assert.ok(owned.events.some(e => e.label === "Payment entered" && e.detail.includes("BDT 100.00")));
+  assert.ok(owned.events.some(e => e.label === "Reversal entered" && e.detail.includes("BDT -100.00")));
+  assert.ok(owned.events.some(e => e.label === "Passport processing" && e.detail === secondTenant + " · requested"));
+  assert.ok(!owned.events.some(e => e.label === "Departure recorded"));
+  assert.ok(!JSON.stringify(owned).includes("PRIVATE-"));
+  assert.equal(await history(randomUUID()),null);
+  await as(clientB);
+  assert.equal(await history(item),null);
+  await as(md,"aal2");
+  assert.equal(await history(item),null);
+  await db.query("reset role");
+  await db.query("set local role anon");
+  await denied("select public.global_my_case_history($1)",[item]);
+});

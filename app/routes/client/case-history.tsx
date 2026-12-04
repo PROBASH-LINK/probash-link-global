@@ -1,0 +1,49 @@
+import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { z } from "zod";
+import { member } from "../../.server/platform";
+
+type CaseHistory = {
+  title: string;
+  events: { at: string; label: string; detail: string | null }[];
+  flights: {
+    number: string; origin: string; destination: string;
+    departure: string; arrival: string; state: string;
+  }[];
+};
+
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  const { client, headers } = await member(request);
+  const unavailable = () => data("Case not found.", { status: 404, headers });
+  if (!z.uuid().safeParse(params.item).success) throw unavailable();
+  const result = await client.rpc("global_my_case_history", { item: params.item });
+  if (result.error) throw data("Case history is temporarily unavailable.", { status: 503, headers });
+  if (!result.data) throw unavailable();
+  return data(result.data as CaseHistory, { headers });
+}
+
+function Timestamp({ value }: { value: string }) {
+  return <time dateTime={value}>{new Date(value).toUTCString()}</time>;
+}
+
+export default function ClientCaseHistory() {
+  const { title, events, flights } = useLoaderData<typeof loader>();
+  return (
+    <section className="wrap page narrow">
+      <Link to="/track/cases">← My employment cases</Link>
+      <h1>{title}</h1>
+      {flights.length > 0 && <section aria-labelledby="case-itinerary">
+        <h2 id="case-itinerary">Flight itinerary</h2>
+        <ul>{flights.map((f, i) => <li key={i}>
+          <strong>{f.number} · {f.origin} → {f.destination}</strong> · {f.state}
+          <p>Scheduled departure · <Timestamp value={f.departure} /><br />
+            Scheduled arrival · <Timestamp value={f.arrival} /></p>
+        </li>)}</ul>
+      </section>}
+      <h2>Case history</h2>
+      <ol>{events.map((event, i) => <li key={i}>
+        <strong>{event.label}</strong>{event.detail && <> · {event.detail}</>}
+        <br /><Timestamp value={event.at} />
+      </li>)}</ol>
+    </section>
+  );
+}

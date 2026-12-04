@@ -7,9 +7,12 @@ import {
   useLoaderData,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
+  type MetaFunction,
 } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
+import { executiveOfficeTitle } from "../../core/executive-office";
+
 type Queue = {
   organizations: { id: string; name: string }[];
   changes: {
@@ -36,10 +39,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
       status: result.error.code === "42501" ? 403 : 503,
       headers,
     });
-  const active = await client.rpc("global_activation_available", { target: null });
-  const plans=await client.rpc("global_subscription_access",{target:null});
-  return data({ ...result.data as Queue, subscriptions: plans.data===true, activation: active.data === true }, { headers });
+  const [active, plans, account] = await Promise.all([
+    client.rpc("global_activation_available", { target: null }),
+    client.rpc("global_subscription_access", { target: null }),
+    client.rpc("global_my_account"),
+  ]);
+  return data({
+    ...result.data as Queue,
+    officeTitle: executiveOfficeTitle(account.data?.office),
+    subscriptions: plans.data === true,
+    activation: active.data === true,
+  }, { headers });
 }
+export const meta: MetaFunction<typeof loader> = ({ data }) => [
+  { title: [data?.officeTitle, "Executive workspace", "PROBASH LINK GLOBAL"].filter(Boolean).join(" · ") },
+];
+
 const proposal = z.object({
   target: z.uuid(),
   domain: z.string().regex(/^M(0[1-9]|1[0-9]|2[0-8])$/),
@@ -83,7 +98,7 @@ export default function Approvals() {
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <p className="eyebrow">Executive workspace</p>
+      <p className="eyebrow">{q.officeTitle ?? "Executive workspace"}</p>
       <h1>Entitlement approvals</h1>
       {q.subscriptions && <Link to="/work/subscriptions">Subscription plans and activation</Link>}
       {q.activation && <Link to="/recruitment/activation">Recruitment file approvals</Link>}

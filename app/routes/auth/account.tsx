@@ -12,6 +12,8 @@ import {
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
+import { executiveOfficeTitle } from "../../core/executive-office";
+
 type Account = {
   name: string | null;
   mobile: string | null;
@@ -108,19 +110,14 @@ export default function AccountSettings() {
   const events = [...account.securityEvents, ...account.events].sort((a, b) =>
     b.at.localeCompare(a.at),
   );
+  const officeTitle = executiveOfficeTitle(account.office);
   const photo = useFetcher<{ message: string }>();
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← Workspace</Link>
       <h1>Profile &amp; security</h1>
       {invited && !account.office && <aside className="notice"><h2>Invited account setup</h2><p>Your email is verified. {mfa ? "If you were invited to an executive office, the platform operator can now check your identity and activate your assignment." : "Verify your own authenticator before an executive assignment can be activated."}</p><Link to="/auth/mfa">Authenticator settings</Link> · <Link to="/workspace">My assigned workspaces</Link> · <Link to="/track">My applications</Link></aside>}
-      {account.office && (
-        <p>
-          {account.office === "platform_founder"
-            ? "Founder & Managing Director"
-            : "Co-Founder & Deputy Managing Director"}
-        </p>
-      )}
+      {officeTitle && <p>{officeTitle} · <Link to="/executive">Executive workspace</Link></p>}
       {result && <p role="status">{result.message}</p>}
       <h2>Personal information</h2>
       <Form method="post" key={account.revision}>

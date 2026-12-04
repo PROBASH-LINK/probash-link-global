@@ -39,6 +39,7 @@ export default [
   route("employment/:item/review", "routes/organization/employment-review.tsx"),
   route("track/appeals", "routes/organization/appeals.tsx", { id: "myAppeals" }),
   route("organization/:org/appeals", "routes/organization/appeals.tsx", { id: "staffAppeals" }),
+  route("track/cases/:item/history", "routes/client/case-history.tsx"),
   route("track/cases", "routes/client/cases.tsx"),
   route("organization/:org/finance", "routes/organization/finance.tsx"),
   route("organization/:org/processing", "routes/processing-office/desk.tsx"),
