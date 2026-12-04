@@ -1335,3 +1335,144 @@ test("private object policies isolate two verified owners for applications and p
     assert.equal((await db.query("update storage.objects set name=name where bucket_id=$1 and name=$2",[photos,owner+"/profile"])).rowCount,1);
   }
 });
+
+test("managed Saudi activation requires separate payment controls and one verified executive", async () => {
+  const migration = await readFile("supabase/migrations/202612040028_managed_saudi_activation.sql", "utf8");
+  await db.query(migration.trim().slice(6, -7));
+  const [workflow, policy, agreement] = Array.from({ length: 3 }, () => randomUUID());
+  for (const [actor, domain, permission] of [
+    [reviewer, "M10", "recruitment.intake"], [reviewer, "M19", "case.manage"], [reviewer, "M20", "finance.enter"],
+    [clientB, "M20", "finance.approve"], [clientB, "M20", "activation.accounts"],
+    [dmd, "M20", "finance.reconcile"], [dmd, "M20", "activation.admin"],
+  ]) await grant(tenant, actor, domain, permission);
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true)", [secondTenant,clientB]);
+  await db.query("insert into public.country_workflows(id,country,version,approved) values($1,'SA','TEST-ACTIVATION',true)",[workflow]);
+  await db.query("insert into public.country_stages values($1,1,'employment_verified','Employment','M18'),($1,2,'contract_verified','Contract','M18'),($1,3,'financial_reconciliation','Finance','M20')",[workflow]);
+  await db.query("insert into public.processing_agreements(id,source_org,processing_org,licensed_agency,designated_officer,valid_from,valid_until,approved) values($1,$2,$3,$2,$4,now(),now()+interval '1 month',true)",[agreement,tenant,secondTenant,clientB]);
+  await db.query("insert into public.organization_registrations(applicant,retry_key,country,legal_name,licence,status,reviewer,decision_ref,decision_at,org_id) values($1,$2,'BD','Synthetic agency','TEST-SA','verified',$3,'TEST-REG',now(),$4)",[clientA,randomUUID(),reviewer,tenant]);
+  await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from,approved) values($1,$2,'recruitment','Test medical','TEST-SA','BDT',12.34,now(),true)",[policy,tenant]);
+  await db.query("insert into global_private.saudi_activation_rules values($1,$2,$3,$4,$5,'TEST-CONTRACT')",[job,tenant,workflow,agreement,policy]);
+  await as(clientA);
+  const application = await submit();
+  await db.query("reset role");
+  await db.query("update public.applications set status='shortlisted' where id=$1",[application]);
+  const sql = "select public.global_activation_step($1,$2,$3,$4,$5,now()+interval '1 day')";
+  const args = (name, proof=null, docs=null) => [application,name,proof,docs,reviewer];
+  const step = (...values) => db.query(sql,args(...values));
+  await as(reviewer);
+  await denied("select public.global_case_open($1,$2,$3,$4,now()+interval '1 day')",[tenant,application,workflow,reviewer]);
+  await step("interview","TEST-INTERVIEW");
+  await denied(sql,args("preliminary","TEST-IDENTITY"));
+  await step("preliminary","TEST-IDENTITY","TEST-DOCUMENTS");
+  await as(clientB);
+  await denied(sql,args("submit","TEST-RECEIPT"));
+  assert.deepEqual((await db.query("select public.global_activation_desk($1) items",[secondTenant])).rows[0].items,[]);
+  await as(clientA);
+  await step("submit","TEST-RECEIPT");
+  await as(md,"aal2");
+  await denied(sql,args("activate"));
+  await as(reviewer);
+  await step("enter");
+  await as(clientB);
+  await step("accounts");
+  await as(md,"aal2");
+  await denied(sql,args("activate"));
+  await as(dmd,"aal2");
+  await step("confirm");
+  await denied(sql,args("activate"));
+  await as(md);
+  await denied(sql,args("activate"));
+  await as(md,"aal2");
+  await db.query("savepoint before_suspension");
+  await db.query("reset role");
+  await db.query("update public.processing_agreements set approved=false where id=$1",[agreement]);
+  await as(md,"aal2");
+  await denied(sql,args("activate"));
+  await db.query("rollback to savepoint before_suspension");
+  await step("activate");
+  await denied(sql,args("activate"));
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int n from public.employment_cases where application_id=$1",[application])).rows[0].n,1);
+  assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and event like 'activation.%'",[application])).rows[0].n,7);
+  assert.equal((await db.query("select amount::text price from public.finance_entries where policy_id=$1",[policy])).rows[0].price,"12.34");
+});
+
+test("model suggestions reserve a bounded allowance and change only confirmed own availability", async () => {
+  for (const migration of ["023_assistant_availability","029_model_assistant"]) {
+    const source = await readFile("supabase/migrations/202612040"+migration+".sql","utf8");
+    await db.query(source.trim().slice(6,-7));
+  }
+  for (const actor of [reviewer,clientB]) {
+    await grant(tenant,actor,"M27","assistant.use");
+    await grant(tenant,actor,"M09","crm.assigned");
+  }
+  const id = randomUUID();
+  const reserve = "select public.global_model_reserve($1,$2) config";
+  const confirm = "select public.global_model_confirm($1,$2) enabled";
+  await as(reviewer);
+  await denied(reserve,[tenant,id]);
+  await db.query("reset role");
+  await db.query("insert into global_private.assistant_model_policies values($1,'fixture:model',1,true)",[tenant]);
+  await as(reviewer);
+  assert.deepEqual((await db.query(reserve,[tenant,id])).rows[0].config,{ model:"fixture:model",previous:false });
+  await denied(reserve,[tenant,id],"40001");
+  await denied(reserve,[tenant,randomUUID()],"54000");
+  await denied("select public.global_model_proposal($1,$2,'arbitrary')",[tenant,id]);
+  await db.query("select public.global_model_proposal($1,$2,'accept')",[tenant,id]);
+  assert.equal((await db.query("select public.global_assistant_status($1) active",[tenant])).rows[0].active,false);
+  await as(clientB);
+  assert.deepEqual((await db.query("select public.global_model_history($1) history",[tenant])).rows[0].history,[]);
+  await denied(confirm,[tenant,id]);
+  await as(reviewer);
+  await denied(confirm,[secondTenant,id]);
+  await db.query("savepoint before_revocation");
+  await db.query("reset role");
+  await db.query("delete from public.permission_grants where org_id=$1 and person_id=$2 and permission='assistant.use'",[tenant,reviewer]);
+  await as(reviewer);
+  await denied(confirm,[tenant,id]);
+  await db.query("rollback to savepoint before_revocation");
+  assert.equal((await db.query(confirm,[tenant,id])).rows[0].enabled,true);
+  await denied(confirm,[tenant,id]);
+  assert.equal((await db.query("select public.global_assistant_status($1) active",[tenant])).rows[0].active,true);
+  const history = (await db.query("select public.global_model_history($1) history",[tenant])).rows[0].history;
+  assert.equal(history[0].state,"confirmed");
+  assert.equal(history[0].confirmable,false);
+});
+
+test("staff readiness requires the assigned employee and an independent tenant reviewer",async()=>{
+  const profiles=await db.query("select to_regclass('global_private.account_profiles') name");
+  if(!profiles.rows[0].name) {
+    const source=await readFile("supabase/migrations/202612040014_account_identity.sql","utf8");
+    await db.query(source.trim().slice(6,-7));
+  }
+  const sql=await readFile("supabase/migrations/202612040030_staff_training.sql","utf8");
+  await db.query(sql.trim().slice(6,-7));
+  await grant(tenant,reviewer,"M21","training.manage");
+  for(const learner of [clientA,clientB,md]) await grant(tenant,learner,"M21","training.learn");
+  const assign="select public.global_training_assign($1,$2,'TEST-OFFICE-1',current_date+7) id";
+  const desk="select public.global_training_desk($1) desk";
+  const step="select public.global_training_step($1,$2,$3,$4,'TEST-EVIDENCE')";
+  await as(reviewer);
+  await denied(assign,[tenant,md]);
+  const item=(await db.query(assign,[tenant,clientA])).rows[0].id;
+  assert.equal((await db.query(assign,[tenant,clientA])).rows[0].id,item);
+  assert.equal((await db.query(desk,[tenant])).rows[0].desk.learners.length,2);
+  await as(clientB);
+  assert.deepEqual((await db.query(desk,[tenant])).rows[0].desk.tasks,[]);
+  await denied(step,[tenant,item,0,"submit"]);
+  await as(clientA);
+  await denied(step,[secondTenant,item,0,"submit"]);
+  await denied(step,[tenant,item,4,"submit"],"40001");
+  await db.query(step,[tenant,item,0,"submit"]);
+  await denied(step,[tenant,item,1,"ready"]);
+  await as(reviewer);
+  await db.query(step,[tenant,item,1,"return"]);
+  await as(clientA);
+  await db.query(step,[tenant,item,2,"submit"]);
+  await as(reviewer);
+  await db.query(step,[tenant,item,3,"ready"]);
+  const record=(await db.query(desk,[tenant])).rows[0].desk.tasks[0];
+  assert.equal(record.state,"ready");
+  assert.equal(record.revision,4);
+  await denied(step,[tenant,item,4,"return"]);
+});

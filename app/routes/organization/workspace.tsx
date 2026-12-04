@@ -27,6 +27,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let reviewAccess = false;
   let canDelegate = false;
   let vacancies = false;
+  let activation = false;
+  let training = false;
   let access = {
     placement: false,
     unitName: null as string | null,
@@ -47,12 +49,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
+      client.rpc("global_activation_available", { target: params.org }),
+      client.rpc("global_training_access", { target: params.org }),
     ]);
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
+    activation = activationAccess.data === true;
+    training = trainingAccess.data === true;
     const result = await client.rpc("global_review_queue", {
       target: params.org,
     });
@@ -70,6 +76,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       reviewAccess,
       canDelegate,
       vacancies,
+      activation,
+      training,
       access,
       org: params.org,
     },
@@ -103,7 +111,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -136,6 +144,8 @@ export default function Workspace() {
         {canDelegate && <Link to={"/organization/" + org + "/delegation"}>Delegated permissions</Link>}
         {access.placement && <Link to={"/organization/" + org + "/employees"}>Staff assignments</Link>}
         {access.structure && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
+        {training && <Link to={"/organization/" + org + "/training"}>Staff training and readiness</Link>}
+        {activation && <Link to={"/recruitment/activation?org=" + org}>Recruitment activation</Link>}
         {vacancies && <Link to={"/organization/" + org + "/requisitions"}>Corporate vacancy requests</Link>}
         {access.hiring && <Link to={"/organization/" + org + "/hiring"}>Corporate hiring</Link>}
         {access.crm && (

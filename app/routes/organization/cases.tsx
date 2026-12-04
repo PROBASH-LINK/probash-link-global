@@ -212,6 +212,9 @@ export default function Cases() {
               <AssignmentForm assignment={assignments.get(c.id + ":" + s.position)} />
               {s.evidence && <p>Evidence · {s.evidence}</p>}
               <ClearanceForm clearance={clearances.get(c.id + ":" + s.position)} />
+              {s.verified && s.evidence && clearances.get(c.id + ":" + s.position)?.result === "cleared" && (
+                <Link to={c.id + "/clearance/" + s.position}>Print verified clearance evidence</Link>
+              )}
               {((s.canRecord && !clearances.has(c.id + ":" + s.position)) || s.canVerify) && (
                 <Form method="post">
                   <input

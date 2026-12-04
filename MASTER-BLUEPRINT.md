@@ -433,6 +433,8 @@ Implement configurable, versioned country-specific workflows covering:
 
 Lead generation → Lead assignment → Follow-up → Eligibility → Job selection → Agreement → Candidate registration → Passport readiness → Document verification → Medical payment policy → Medical → Takamol where applicable → Processing office assignment → Passport handover → MOFA → Tasheer → Fingerprint → Police clearance → Embassy → Visa verification → Approved payments → BMET → Ticket → Flight → Airport receiving → Company handover → Iqama → Actual employment joining → Contract verification → Post-arrival support → Complaint resolution → Financial reconciliation → Authorized closure.
 
+For the initial PROBASH LINK-managed Saudi contract, record the client interview and verify the preliminary application, identity, applicable documents and assigned licensed agency. The client submits the medical fee reference under the approved, effective policy version. Finance enters the receipt, Accounts verifies it and Admin independently confirms final payment. The Founder or Co-Founder then approves opening the active recruitment file using a verified MFA session. Keep separate the client, finance actors and final executive. A submitted image or Accounts receipt alone cannot activate a file. Other contracts retain their authorized rules.
+
 Do not assume every country follows the same sequence.
 
 Every applicable stage requires:

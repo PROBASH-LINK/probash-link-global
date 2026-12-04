@@ -28,7 +28,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       status: result.error.code === "42501" ? 403 : 503,
       headers,
     });
-  return data(result.data as Queue, { headers });
+  const active = await client.rpc("global_activation_available", { target: null });
+  return data({ ...result.data as Queue, activation: active.data === true }, { headers });
 }
 const proposal = z.object({
   target: z.uuid(),
@@ -75,6 +76,7 @@ export default function Approvals() {
     <section className="wrap page narrow">
       <p className="eyebrow">Executive workspace</p>
       <h1>Entitlement approvals</h1>
+      {q.activation && <Link to="/recruitment/activation">Recruitment file approvals</Link>}
       <Link to="/account">Profile &amp; security</Link>
       <p>
         Both executive identities must verify MFA. An independent executive

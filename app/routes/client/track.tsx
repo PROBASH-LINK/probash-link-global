@@ -19,7 +19,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const { data: rows, error } = await client.rpc("global_tracking");
   if (error) throw data("Tracking unavailable", { status: 503, headers });
-  return data({ rows: rows as Entry[] }, { headers });
+  const active = await client.rpc("global_activation_available", { target: null });
+  return data({ rows: rows as Entry[], activation: active.data === true }, { headers });
 }
 export async function action({ request }: ActionFunctionArgs) {
   await posted(request);
@@ -29,7 +30,7 @@ export async function action({ request }: ActionFunctionArgs) {
   return redirect("/login", { headers });
 }
 export default function Track() {
-  const { rows } = useLoaderData<typeof loader>();
+  const { rows, activation } = useLoaderData<typeof loader>();
   return (
     <section className="wrap page">
       <p className="eyebrow">Client workspace</p>
@@ -53,6 +54,7 @@ export default function Track() {
       <br />
       <Link to="/track/orders">My service orders →</Link>
       <br />
+      {activation && <Link to="/recruitment/activation">My recruitment activation</Link>}
       <Link to="/track/cases">My employment cases →</Link>
       <br />
       <Link to="/account">Profile &amp; security</Link>

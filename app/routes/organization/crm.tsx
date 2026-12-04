@@ -126,6 +126,7 @@ export default function CRM() {
       <h1>Lead inbox</h1>
       {result && <p role="status">{result.message}</p>}
       {q.assistant && <AvailabilityAssistant accepting={q.accepting} />}
+      {q.assistant && <Link to="../assistant" relative="path">Model-assisted availability requests</Link>}
       {q.worker && (
         <Form method="post">
           <input type="hidden" name="intent" value="availability" />
