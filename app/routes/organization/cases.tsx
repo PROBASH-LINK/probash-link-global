@@ -1,3 +1,4 @@
+import { employmentLinks } from "../../.server/employment-links";
 import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
 import { randomUUID } from "node:crypto";
 import {
@@ -55,7 +56,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const hasAssessments = Array.isArray(assessments.data) && assessments.data.length > 0;
   const reports = await client.rpc("global_arrival_reports", { target: params.org });
   if (reports.error && reports.error.code !== "PGRST202") throw data("Post-arrival reports unavailable", { headers, status: 503 });
-  return data({ ...desk, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
+  const reviewIds = (await employmentLinks(client, params.org ?? null, headers)).map(row => row.item);
+  return data({ ...desk, reviewIds, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
 }
 const id = z.uuid(),
   ref = z.string().trim().min(4).max(180),
@@ -196,6 +198,7 @@ export default function Cases() {
       {q.cases.map((c) => (
         <article className="card" key={c.id}>
           <h2>Case {c.id.slice(0, 8)}</h2>
+          {q.reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
           <p>
             {c.status} · Application {c.application}
           </p>

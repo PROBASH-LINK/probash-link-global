@@ -1578,3 +1578,181 @@ test("departure requires BMET evidence, an independent release and the assigned 
   await as(md);
   await db.query("select public.global_stage_record($1,$2,1,null,true)",[tenant,item]);
 });
+
+const contractFixture = {
+  employer:"Example employer", location:"Site A", joining_date:"2025-04-10", profession:"Technician",
+  salary:"2000.00", currency:"SAR", pay_period:"month", weekly_hours:"40", overtime:"Approved overtime schedule",
+  food:"Meal allowance", accommodation:"Shared housing", transport:"Employer bus", insurance:"Contract plan A",
+  other_benefits:"Annual leave", iqama:"required", work_authorization:"required",
+};
+const permitEvidence = {iqama:{status:"verified",reference:"TEST-RESIDENCE"},work_authorization:{status:"verified",reference:"TEST-PERMIT"}};
+async function employmentFixture() {
+  const migration=await readFile("supabase/migrations/202612040033_employment_comparison.sql","utf8");
+  await db.query(migration.trim().slice(6,-7));
+  const workflow=randomUUID(), item=randomUUID();
+  for (const [actor,domain,cap] of [[reviewer,"M18","stage.record"],[md,"M18","stage.verify"],[md,"M19","case.close"],[dmd,"M20","finance.reconcile"]])
+    await grant(tenant,actor,domain,cap);
+  await grant(secondTenant,clientB,"M18","stage.verify");
+  await as(clientA); const application=await submit(); await db.query("reset role");
+  await db.query("insert into public.country_workflows(id,country,version,approved) values($1,'ZZ','TEST-COMPARE',true)",[workflow]);
+  await db.query("insert into public.employment_cases(id,application_id,workflow_id,owner_org) values($1,$2,$3,$4)",[item,application,workflow,tenant]);
+  await db.query("insert into public.case_stages(case_id,owner_org,position,code,label,domain,responsible,due_at) values($1,$2,1,'employment_verified','Employment','M18',$3,now()),($1,$2,2,'contract_verified','Contract','M18',$3,now()),($1,$2,3,'financial_reconciliation','Finance','M20',$3,now())",[item,tenant,reviewer]);
+  const sql="select public.global_employment_step($1,$2,$3,$4,$5,$6,$7,$8,$9)";
+  const args=(rev,op,values=null,joined=null,rep=null,remedy=null,permits=permitEvidence)=>[item,rev,op,"SYNTHETIC-"+op,values,joined,rep,remedy,op==="report"?permits:null];
+  const go=(...a)=>db.query(sql,args(...a));
+  const no=(...a)=>denied(sql,args(...a));
+  const view=async()=>(await db.query("select public.global_employment_review($1) r",[item])).rows[0].r;
+  const stages=async()=>{await db.query("reset role");await db.query("update public.case_stages set evidence='TEST-STAGE',recorded_at=now(),reviewed_by=$2,verified_at=now() where case_id=$1",[item,md]);};
+  return {item,sql,args,go,no,view,stages};
+}
+test("employment comparison requires independent contract, actual terms and client acknowledgement before success",async()=>{
+  const {item,sql,args,go,no,view,stages}=await employmentFixture();
+  await as(clientB); await denied("select public.global_employment_review($1)",[item]);
+  await as(reviewer);
+  await denied(sql,args(0,"contract",{...contractFixture,weekly_hours:"999"}),"22023");
+  await go(0,"contract",contractFixture);
+  await no(1,"approve");
+  await as(md); await go(1,"approve");
+  await as(reviewer); await go(2,"report",{...contractFixture,salary:"1800"},true,"TEST-REP");
+  await as(md); await no(3,"verify");
+  await as(clientA); await go(3,"dispute");
+  await as(md); await no(4,"verify"); assert.deepEqual((await view()).differences,["salary"]);
+  await go(4,"correct");
+  await as(reviewer); await go(5,"report",{...contractFixture,salary:"2000"},true,"TEST-CORRECTED-REP");
+  await as(clientA); await go(6,"acknowledge");
+  await as(md); await denied(sql,args(6,"verify"),"40001");
+  await stages(); await as(md);await denied("select public.global_case_close($1,$2)",[tenant,item],"23514");
+  await go(7,"verify"); await db.query("select public.global_case_close($1,$2)",[tenant,item]);
+  const success=await view();assert.equal(success.caseStatus,"closed_successfully");
+  assert.deepEqual(success.history.find(h=>h.operation==="correct").differences,["salary"]);
+  assert.equal(success.history.find(h=>h.operation==="correct").note,"SYNTHETIC-correct");
+});
+test("required employment permits need current independent evidence",async()=>{
+  const {go,no,view,sql,args}=await employmentFixture();
+  await as(reviewer);await go(0,"contract",contractFixture);await as(md);await go(1,"approve");await as(reviewer);
+  await denied(sql,args(2,"report",contractFixture,true,"TEST-REP",null,{}),"22023");
+  const expired={...permitEvidence,iqama:{...permitEvidence.iqama,expires:"2020-01-01"}};
+  await go(2,"report",contractFixture,true,"TEST-REP",null,expired);
+  await as(clientA);await go(3,"acknowledge");await as(md);await no(4,"verify");await go(4,"correct");
+  await as(reviewer);await go(5,"report",contractFixture,true,"TEST-REP");
+  await as(clientA);await go(6,"acknowledge");await as(md);await go(7,"verify");
+  assert.equal((await view()).employment,"verified");
+});
+for(const remedy of ["compensation","refund","alternative","replacement"]) {
+  test("employment resolution keeps failed employment separate from "+remedy,async()=>{
+    const {item,go,no,view,sql,args,stages}=await employmentFixture();
+    await as(reviewer);await go(0,"contract",contractFixture);
+    await as(md);await go(1,"approve");
+    await as(reviewer);await go(2,"report",{...contractFixture,joining_date:"pending"},false,"TEST-REP");
+    await as(clientA);await go(3,"acknowledge");await as(md);await no(4,"verify");await go(4,"fail");
+    await as(reviewer);await go(5,"propose",null,null,null,remedy);
+    await as(clientA);await go(6,"accept");
+    let revision=7;
+    if(["refund","compensation"].includes(remedy)){
+      await as(md);await no(revision,"resolve");
+      await as(dmd);
+      const f=await view();assert.equal(f.terms,undefined);assert.equal(f.employerRef,undefined);
+      await go(revision++,"settle");
+    }
+    await as(md);
+    if(remedy!=="replacement") await denied(sql,args(revision,"resolve"),"23514");
+    await stages();await as(md);
+    await denied("select public.global_case_close($1,$2)",[tenant,item],"23514");
+    if(remedy!=="replacement"){
+      await db.query("reset role");
+      await db.query("insert into public.case_disputes(case_id,raised_by,description) values($1,$2,'Synthetic unresolved complaint')",[item,clientA]);
+      await as(md);await denied(sql,args(revision,"resolve"),"23514");
+      await db.query("reset role");await db.query("update public.case_disputes set resolved_by=$2,disposition='resolved_without_compensation',resolution_ref='SYNTHETIC' where case_id=$1",[item,reviewer]);await as(md);
+    }
+    await go(revision++,"resolve");const completed=await view();assert.equal(completed.employment,"failed");
+    assert.equal(completed.caseStatus,remedy==="replacement"?"active":"closed_with_resolution");
+    if(remedy==="replacement"){
+      await as(reviewer);await go(revision,"contract",{...contractFixture,employer:"Replacement employer"});
+      assert.equal((await view()).state,"contract");await db.query("reset role");
+      assert.equal((await db.query("select snapshot->>'employment_outcome' outcome from global_private.employment_review_history where case_id=$1 and operation='resolve'",[item])).rows[0].outcome,"failed");
+    }
+  });
+}
+
+test("live configured model proposes and confirms a scoped availability tool",{
+  skip:process.env.PLG_AI_LIVE_ACCEPTANCE!=="1" && "Requires explicit opt-in and the approved running model",
+},async()=>{
+  const {approvedModel,proposeAvailability}=await import("../../app/.server/model-assistant.ts");
+  const model=approvedModel();
+  assert.ok(model && !model.startsWith("openai:"),"This rollback-only check is for local inference. Cloud tests require durable budget reservations.");
+  for(const migration of ["023_assistant_availability","029_model_assistant"]){
+    const source=await readFile("supabase/migrations/202612040"+migration+".sql","utf8");
+    await db.query(source.trim().slice(6,-7));
+  }
+  await grant(tenant,reviewer,"M27","assistant.use");await grant(tenant,reviewer,"M09","crm.assigned");
+  await db.query("insert into global_private.assistant_model_policies values($1,$2,1,true)",[tenant,model]);
+  await as(reviewer);const id=randomUUID();
+  const reservation=(await db.query("select public.global_model_reserve($1,$2) settings",[tenant,id])).rows[0].settings;
+  assert.equal(reservation.previous,false);
+  const choice=await proposeAvailability(reservation.model,"Start accepting new lead assignments for me.",reservation.previous);
+  assert.equal(choice,"accept");
+  await db.query("select public.global_model_proposal($1,$2,$3)",[tenant,id,choice]);
+  assert.equal((await db.query("select public.global_assistant_status($1) enabled",[tenant])).rows[0].enabled,false);
+  await db.query("select public.global_model_confirm($1,$2)",[tenant,id]);
+  assert.equal((await db.query("select public.global_assistant_status($1) enabled",[tenant])).rows[0].enabled,true);
+  assert.equal((await db.query("select public.global_model_history($1) jobs",[tenant])).rows[0].jobs[0].state,"confirmed");
+});
+
+test("subscription packages require independent publication, finance and executive activation",async()=>{
+  const source=await readFile("supabase/migrations/202612040034_subscription_packages.sql","utf8");
+  await db.query(source.trim().slice(6,-7));
+  await grant(tenant,clientA,"M04","subscription.request");await grant(tenant,reviewer,"M20","finance.reconcile");
+  const offer="select public.global_subscription_offer('QA-PACK',$1,'Fixture package',$2,$3,$4,'BDT',array['M10','M17'],'QA-POLICY') id";
+  const publish="select public.global_subscription_publish($1)";
+  const request="select public.global_subscription_request($1,$2,$3,'QA-AGREEMENT')";
+  const decide="select public.global_subscription_decide($1,$2,'QA-EVIDENCE')";
+  const grantsBefore=(await db.query("select count(*)::int n from public.permission_grants")).rows[0].n;
+  await as(md);await denied(offer,["r1","trial",5,0]);
+  await as(md,"aal2");const trial=(await db.query(offer,["r1","trial",5,0])).rows[0].id;
+  await denied(publish,[trial]);await as(dmd,"aal2");await db.query(publish,[trial]);
+  await db.query("reset role");await db.query("set local role anon");
+  const shown=(await db.query("select public.global_subscription_catalog() p")).rows[0].p;
+  assert.equal(shown[0].amount,"0.00");assert.equal(shown[0].proof,undefined);
+  const enrollment=randomUUID();await as(clientB);await denied(request,[tenant,trial,enrollment]);
+  await as(clientA);await denied(request,[secondTenant,trial,enrollment]);await db.query(request,[tenant,trial,enrollment]);await db.query(request,[tenant,trial,enrollment]);
+  await as(md,"aal2");await db.query(decide,[enrollment,"propose"]);await denied(decide,[enrollment,"activate"]);
+  await as(dmd,"aal2");await db.query(decide,[enrollment,"activate"]);
+  await as(clientA);await denied(request,[tenant,trial,randomUUID()],"23505");
+  await as(md,"aal2");const paid=(await db.query(offer,["r1","monthly",null,250])).rows[0].id;
+  await as(dmd,"aal2");await db.query(publish,[paid]);const renewal=randomUUID();
+  await as(clientA);await db.query(request,[tenant,paid,renewal]);
+  await as(md,"aal2");await denied(decide,[renewal,"propose"]);
+  await as(reviewer);await db.query(decide,[renewal,"finance"]);
+  await as(md,"aal2");await db.query(decide,[renewal,"propose"]);
+  await as(dmd,"aal2");await db.query(decide,[renewal,"activate"]);await denied(decide,[renewal,"activate"]);
+  await db.query("reset role");
+  const dates=(await db.query("select a.end_at=b.start_at contiguous,b.end_at=b.start_at+interval '1 month' monthly from global_private.subscription_requests a,global_private.subscription_requests b where a.id=$1 and b.id=$2",[enrollment,renewal])).rows[0];
+  assert.deepEqual(dates,{contiguous:true,monthly:true});
+  assert.equal((await db.query("select ends_at from public.entitlements where org_id=$1 and module='M10'",[tenant])).rows[0].ends_at,null);
+  assert.equal((await db.query("select count(*)::int n from public.permission_grants")).rows[0].n,grantsBefore);
+  await as(md,"aal2");const newer=(await db.query(offer,["r2","monthly",null,260])).rows[0].id;
+  await as(dmd,"aal2");await db.query(publish,[newer]);
+  await as(clientA);await denied(request,[tenant,paid,randomUUID()]);
+  assert.equal((await db.query("select public.global_subscription_desk($1) desk",[tenant])).rows[0].desk.requests.length,2);
+});
+
+test("cloud spend reservations enforce tenant policy, cumulative budget, expiry and daily quota",async()=>{
+  for(const migration of ["023_assistant_availability","029_model_assistant","035_cloud_model_budget"]){
+    const sql=await readFile("supabase/migrations/202612040"+migration+".sql","utf8");await db.query(sql.trim().slice(6,-7));
+  }
+  const model="openai:fixture-model";await grant(tenant,reviewer,"M27","assistant.use");await grant(tenant,reviewer,"M09","crm.assigned");
+  await db.query("insert into global_private.assistant_model_policies values($1,$2,10,true)",[tenant,model]);
+  await db.query("insert into global_private.model_spending_limits values($1,1,3,0.005,0.005,now()+interval '1 day')",[model]);
+  const sql="select public.global_cloud_model_reserve($1,$2,$3) settings",id=randomUUID();
+  await as(clientB);await denied(sql,[tenant,id,model]);
+  await as(reviewer);await denied(sql,[secondTenant,id,model]);await denied(sql,[tenant,id,"openai:other"]);
+  assert.equal((await db.query(sql,[tenant,id,model])).rows[0].settings.cloudReserved,true);
+  await db.query("select public.global_model_proposal($1,$2,'failed')",[tenant,id]);
+  await denied(sql,[tenant,randomUUID(),model],"54000");
+  await db.query("reset role");
+  assert.equal((await db.query("select reserved_usd::text charge from global_private.model_cost_reservations where job=$1",[id])).rows[0].charge,"0.004480000");
+  await db.query("update global_private.model_cost_reservations set booked_at=now()-interval '2 days' where job=$1",[id]);await as(reviewer);
+  await denied(sql,[tenant,randomUUID(),model],"54000");
+  await db.query("reset role");await db.query("update global_private.model_spending_limits set valid_until=now()-interval '1 hour' where model=$1",[model]);
+  await as(reviewer);await denied(sql,[tenant,randomUUID(),model]);
+});

@@ -1,0 +1,19 @@
+import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { session } from "../../.server/platform";
+import { pages } from "../../config/services";
+type Package={id:string;label:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[]};
+export async function loader({ request }:LoaderFunctionArgs){
+  const {client,headers}=session(request);
+  const result=client ? await client.rpc("global_subscription_catalog") : null;
+  return data({ offers:(result?.data??[]) as Package[], unavailable:Boolean(result?.error&&result.error.code!=="PGRST202") },{headers});
+}
+export const meta=()=>[{title:"Organization subscriptions | PROBASH LINK"}];
+export default function PublicSubscriptions(){
+  const {offers,unavailable}=useLoaderData<typeof loader>(),page=pages.subscriptions;
+  return <section className="wrap page narrow"><Link className="back" to="/services">← Service directory</Link>
+    <h1>{page.title}</h1><p className="lead">{page.intro}</p>
+    {unavailable&&<p role="status">Package details are temporarily unavailable.</p>}
+    {offers.map(o=><article className="card" key={o.id}><h2>{o.label}</h2><p>{o.period==="trial"?o.days+" day free trial":o.period} · {o.currency} {o.amount}</p>
+      <p>Version {o.version} · {o.modules.join(", ")}</p></article>)}
+    <div className="linklist">{page.links.map(([label,to])=><Link to={to} key={to}>{label} →</Link>)}</div></section>;
+}

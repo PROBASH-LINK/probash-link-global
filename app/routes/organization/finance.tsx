@@ -1,3 +1,4 @@
+import { employmentLinks } from "../../.server/employment-links";
 import {
   Form,
   Link,
@@ -48,7 +49,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const charges = desk.entry ? await client.rpc("global_case_fee_desk", { target: params.org }) : null;
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
-  return data({ desk, fees, key: randomUUID() }, { headers });
+  const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
+  return data({ desk, fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -101,12 +103,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, fees, key } = useLoaderData<typeof loader>(),
+  const { desk: q, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
+      {settlements.length>0 && <section><h2>Employment settlements</h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}>Review settlement · {row.item}</Link></li>)}</ul></section>}
       <p>
         Each entry uses the approved policy amount and currency. Posting and
         reconciliation require separate reviewers.

@@ -1,3 +1,4 @@
+import { employmentLinks } from "../../.server/employment-links";
 import { randomUUID } from "node:crypto";
 import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
 import {
@@ -25,7 +26,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const [reports, options] = await Promise.all([client.rpc("global_arrival_reports", { target: null }), client.rpc("global_my_arrival_options")]);
   if ([reports, options].some(result => result.error && result.error.code !== "PGRST202"))
     throw data("Post-arrival reports unavailable", { headers, status: 503 });
-  return data({ cases: r.data as Item[], reports: (reports.data ?? []) as ArrivalReport[],
+  const reviewIds = (await employmentLinks(client, null, headers)).map(row => row.item);
+  return data({ reviewIds, cases: r.data as Item[], reports: (reports.data ?? []) as ArrivalReport[],
     options: (options.data ?? []) as { item: string; milestone: string }[], attempt: randomUUID() }, { headers });
 }
 export async function action({ request }: ActionFunctionArgs) {
@@ -67,7 +69,7 @@ export async function action({ request }: ActionFunctionArgs) {
   );
 }
 export default function ClientCases() {
-  const { cases, reports, options, attempt } = useLoaderData<typeof loader>(),
+  const { reviewIds, cases, reports, options, attempt } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -81,6 +83,7 @@ export default function ClientCases() {
         <article className="card" key={c.id}>
           <h2>{c.title}</h2>
           <p>{c.status}</p>
+          {reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
           <ol>
             {c.stages.map((s) => (
               <li key={s.label}>

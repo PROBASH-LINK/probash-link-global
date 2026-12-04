@@ -29,7 +29,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       headers,
     });
   const active = await client.rpc("global_activation_available", { target: null });
-  return data({ ...result.data as Queue, activation: active.data === true }, { headers });
+  const plans=await client.rpc("global_subscription_access",{target:null});
+  return data({ ...result.data as Queue, subscriptions: plans.data===true, activation: active.data === true }, { headers });
 }
 const proposal = z.object({
   target: z.uuid(),
@@ -76,6 +77,7 @@ export default function Approvals() {
     <section className="wrap page narrow">
       <p className="eyebrow">Executive workspace</p>
       <h1>Entitlement approvals</h1>
+      {q.subscriptions && <Link to="/work/subscriptions">Subscription plans and activation</Link>}
       {q.activation && <Link to="/recruitment/activation">Recruitment file approvals</Link>}
       <Link to="/account">Profile &amp; security</Link>
       <p>

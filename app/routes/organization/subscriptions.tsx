@@ -1,0 +1,81 @@
+import { randomUUID } from "node:crypto";
+import { data, Form, Link, useLoaderData, useActionData, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
+import { z } from "zod";
+import { member, posted } from "../../.server/platform";
+
+type Offer={id:string;label:string;plan:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[];proof?:string;publish?:boolean};
+type RequestRow={id:string;organization:string;offer:string;version:string;period:string;currency:string;amount:string;modules:string[];
+  state:string;agreement:string;start:string|null;end:string|null;financeRef:string|null;proposalRef:string|null;decisionRef:string|null;
+  finance:boolean;propose:boolean;activate:boolean;decline:boolean};
+type Desk={executive:boolean;request:boolean;offers:Offer[];drafts:Offer[];requests:RequestRow[]};
+const operations=["finance","propose","activate","decline"] as const;
+const verbs={finance:"Confirm financial evidence",propose:"Propose activation",activate:"Approve and activate",decline:"Decline request"};
+const ref=z.string().trim().min(4).max(160);
+const inputs=z.discriminatedUnion("intent",[
+  z.object({intent:z.literal("draft"),code:z.string().trim().min(2).max(40),version:z.string().trim().min(1).max(60),title:z.string().trim().min(3).max(120),
+    period:z.enum(["trial","monthly","annual"]),days:z.string().regex(/^\d{0,6}$/),price:z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),currency:z.string().regex(/^[A-Z]{3}$/),
+    modules:z.string().trim().min(3).max(160),proof:ref}),
+  z.object({intent:z.literal("publish"),id:z.uuid()}),
+  z.object({intent:z.literal("request"),id:z.uuid(),attempt:z.uuid(),proof:ref}),
+  z.object({intent:z.literal("decision"),id:z.uuid(),operation:z.enum(operations),proof:ref}),
+]);
+function targetOf(request:Request){
+  const org=new URL(request.url).searchParams.get("org");
+  if(org!==null&&!z.uuid().safeParse(org).success)throw data("Organization unavailable",{status:404});
+  return org;
+}
+export async function loader({request}:LoaderFunctionArgs){
+  const {client,headers}=await member(request),target=targetOf(request);
+  const result=await client.rpc("global_subscription_desk",{target});
+  if(result.error)throw data("Subscription workspace unavailable",{headers,status:result.error.code==="42501"?403:503});
+  return data({desk:result.data as Desk,target,attempt:randomUUID()},{headers});
+}
+export async function action({request}:ActionFunctionArgs){
+  const {client,headers}=await member(request),target=targetOf(request),form=inputs.safeParse(await posted(request));
+  if(!form.success)return data({message:"Check your plan, term and evidence reference."},{headers,status:400});
+  const x=form.data;
+  const save=()=>{
+    switch(x.intent){
+      case "draft":return client.rpc("global_subscription_offer",{code:x.code,revision:x.version,title:x.title,term:x.period,days:x.period==="trial"?Number(x.days):null,
+        price:x.price,money:x.currency,package:x.modules.split(/[,\s]+/).filter(Boolean),proof:x.proof});
+      case "publish":return client.rpc("global_subscription_publish",{item:x.id});
+      case "request":return client.rpc("global_subscription_request",{target,chosen:x.id,attempt:x.attempt,proof:x.proof});
+      case "decision":return client.rpc("global_subscription_decide",{item:x.id,operation:x.operation,proof:x.proof});
+    }
+  };
+  const result=await save();
+  return data({message:result.error?"Unable to save. Check current terms, trial history and independent approvals.":"Subscription record saved."},
+    {headers,status:result.error?(result.error.code==="42501"?403:409):200});
+}
+function Terms({offer:o}:{offer:Offer}){
+  return <><h3>{o.label}</h3><p>{o.plan} · {o.version} · {o.period==="trial"?o.days+" day trial":o.period} · {o.currency} {o.amount}</p><p>Modules · {o.modules.join(", ")}</p></>;
+}
+export default function Subscriptions(){
+  const {desk:d,target,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
+  return <section className="wrap page narrow"><Link to={target?"/organization/"+target:"/executive"}>← Workspace</Link>
+    <h1>Subscription management</h1>{result&&<p role="status">{result.message}</p>}
+    {d.executive&&<details className="card"><summary>Create plan version</summary><Form method="post"><input type="hidden" name="intent" value="draft"/>
+      <label>Plan code<input name="code" required minLength={2} maxLength={40}/></label>
+      <label>Version<input name="version" required maxLength={60}/></label><label>Public name<input name="title" required minLength={3} maxLength={120}/></label>
+      <label>Term<select name="period"><option value="trial">Free trial</option><option value="monthly">Monthly</option><option value="annual">Annual</option></select></label>
+      <label>Duration in days for a trial<input name="days" type="number" min={1}/></label>
+      <label>Approved price (zero for trials)<input name="price" type="number" required min={0} step="0.01"/></label>
+      <label>Currency<input name="currency" pattern="[A-Z]{3}" maxLength={3} required/></label><label>Included module codes<input name="modules" required placeholder="M08, M09"/></label>
+      <label>Commercial policy reference<input required name="proof" minLength={4} maxLength={160}/></label><button className="button">Submit for independent publication</button>
+    </Form></details>}
+    {d.drafts.map(o=><article className="card" key={o.id}><Terms offer={o}/><p>Draft · {o.proof}</p>{o.publish&&<Form method="post">
+      <input type="hidden" name="intent" value="publish"/><input type="hidden" name="id" value={o.id}/><button className="button">Approve and publish version</button></Form>}</article>)}
+    {d.request&&<section><h2>Available packages</h2>{!d.offers.length&&<p>No approved packages available.</p>}
+      {d.offers.map(o=><article className="card" key={o.id}><Terms offer={o}/><Form method="post"><input type="hidden" name="intent" value="request"/>
+        <input type="hidden" name="id" value={o.id}/><input type="hidden" name="attempt" value={attempt}/>
+        <label>Agreement or trial request reference<input name="proof" required minLength={4} maxLength={160}/></label><button>Request package</button></Form></article>)}</section>}
+    <h2>Requests and renewals</h2>{!d.requests.length&&<p>No subscription requests in scope.</p>}
+    {d.requests.map(r=><article className="card" key={r.id}><h3>{r.organization} · {r.offer}</h3>
+      <p>{r.state} · {r.period} · {r.version} · {r.currency} {r.amount}</p><p>Modules · {r.modules.join(", ")}</p>
+      <p>Agreement · {r.agreement}</p>{r.financeRef&&<p>Finance · {r.financeRef}</p>}{r.proposalRef&&<p>Proposed · {r.proposalRef}</p>}
+      {r.decisionRef&&<p>Decision · {r.decisionRef}</p>}{r.start&&r.end&&<p>{new Date(r.start).toUTCString()} to {new Date(r.end).toUTCString()}</p>}
+      {operations.some(op=>r[op])&&<Form method="post"><input type="hidden" name="intent" value="decision"/><input type="hidden" name="id" value={r.id}/>
+        <label>Decision or reconciled payment reference<input required name="proof" minLength={4} maxLength={160}/></label>
+        {operations.filter(op=>r[op]).map(op=><button key={op} name="operation" value={op}>{verbs[op]}</button>)}</Form>}
+    </article>)}</section>;
+}

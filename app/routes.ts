@@ -17,6 +17,8 @@ export default [
   route("track/documents/:id", "routes/client/documents.tsx"),
   route("login", "routes/auth/login.tsx"),
   route("auth/callback", "routes/auth/callback.ts"),
+  route("subscriptions", "routes/public/subscriptions.tsx"),
+  route("work/subscriptions", "routes/organization/subscriptions.tsx"),
   route("executive", "routes/executive/approvals.tsx"),
   route("workspace", "routes/organization/workspace.tsx"),
   route("organization/:org/orders", "routes/partner/orders.tsx", {
@@ -32,6 +34,7 @@ export default [
   route("organization/:org/requisitions", "routes/organization/requisitions.tsx"),
   route("organization/:org/hiring", "routes/organization/hiring.tsx", { id: "corporateHiring" }),
   route("track/hiring", "routes/organization/hiring.tsx", { id: "myHiring" }),
+  route("employment/:item/review", "routes/organization/employment-review.tsx"),
   route("track/cases", "routes/client/cases.tsx"),
   route("organization/:org/finance", "routes/organization/finance.tsx"),
   route("organization/:org/processing", "routes/processing-office/desk.tsx"),

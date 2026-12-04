@@ -477,7 +477,7 @@ Before departure, require applicable receiving arrangements and verified represe
 
 Support flight records, receiving assignments, airport confirmation, accommodation, transport, emergency contacts, company handover, employer details, actual position, Iqama, joining evidence and post-arrival follow-up.
 
-Verify actual employment and contract compliance.
+Compare the independently approved employer, location, joining date, profession, pay and currency, hours, overtime and benefits against the actual terms. Retain employer and representative evidence, applicable Iqama and work authorization checks, the client response and corrective action history. Keep the employment outcome separate from replacement, compensation, refund or an approved alternative. Successful closure requires verified employment, resolved complaints and reconciled finances.
 
 Distinguish:
 
