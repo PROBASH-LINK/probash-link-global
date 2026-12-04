@@ -2000,3 +2000,53 @@ test("subscription usage reports only active units and the organization's linked
   await db.query("set local role anon");
   await denied(query,[tenant]);
 });
+
+test("contract capacity protects growth without revoking existing memberships or branches", async () => {
+  for (const file of ["013_corporate_hiring","016_organization_structure","034_subscription_packages","043_subscription_capacity"]) {
+    const source = await readFile("supabase/migrations/202612040"+file+".sql","utf8");
+    await db.query(source.trim().slice(6,-7));
+  }
+  await grant(tenant,clientA,"M05","subscription.request");
+  const offer = "select public.global_subscription_offer_with_limits($1,'v1','QA contract','trial',5,0,'BDT',array['M03'],'QA-POLICY',$2,$3) id";
+  const desk = "select public.global_subscription_terms_desk($1) val";
+  const decide = "select public.global_subscription_decide($1,$2,'QA-EVIDENCE')";
+  async function proposeContract(code, seats, branches) {
+    await as(md,"aal2");
+    const plan = (await db.query(offer,[code,seats,branches])).rows[0].id;
+    assert.equal((await db.query(desk,[tenant])).rows[0].val.drafts.find(o=>o.id===plan).seats,seats);
+    await as(dmd,"aal2");
+    await db.query("select public.global_subscription_publish($1)",[plan]);
+    await as(clientA);
+    const request = randomUUID();
+    await db.query("select public.global_subscription_request($1,$2,$3,'QA-AGREEMENT')",[tenant,plan,request]);
+    await as(md,"aal2");
+    await db.query(decide,[request,"propose"]);
+    await as(dmd,"aal2");
+    return request;
+  }
+  const seat = "insert into public.memberships(org_id,person_id,active) values($1,$2,true)";
+  const branch = "insert into global_private.organization_units(id,org_id,kind,name) values(gen_random_uuid(),$1,'branch',$2)";
+  await db.query(branch,[tenant,"Existing"]);
+  await as(clientA); await denied(offer,["QA-LIMIT",0,0]);
+  const contract = await proposeContract("QA-LIMIT",2,0);
+  await db.query(decide,[contract,"activate"]);
+  await as(clientA);
+  assert.equal((await db.query(desk,[tenant])).rows[0].val.requests[0].branches,0);
+  await denied(desk,[secondTenant]);
+  await db.query("reset role");
+  await denied(seat,[tenant,clientB],"23514");
+  await denied(branch,[tenant,"Additional"],"23514");
+  await db.query("update global_private.organization_units set active=true where org_id=$1",[tenant]);
+  await db.query("update public.memberships set active=false where person_id=$1",[reviewer]);
+  await db.query(seat,[tenant,clientB]);
+  await denied("update public.memberships set active=true where org_id=$1 and person_id=$2",[tenant,reviewer],"23514");
+  await db.query(branch,[secondTenant,"Independent"]);
+  const conflict = await proposeContract("QA-OTHER",3,0);
+  await denied(decide,[conflict,"activate"],"23514");
+  await db.query("reset role");
+  assert.equal((await db.query("select state from global_private.subscription_requests where id=$1",[conflict])).rows[0].state,"proposed");
+  await db.query("update global_private.subscription_requests set start_at=now()-interval '6 days', end_at=now()-interval '1 day' where id=$1",[contract]);
+  await db.query(branch,[tenant,"After expiry"]);
+  await db.query("set local role anon");
+  await denied(desk,[tenant]);
+});

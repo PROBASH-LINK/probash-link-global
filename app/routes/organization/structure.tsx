@@ -69,7 +69,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const denied = r.error.code === "42501";
     return data(
       {
-        message: denied
+        message: r.error.message === "Contract capacity reached"
+          ? "The organization's active branch limit is full. Review the subscription before opening another branch."
+          : denied
           ? "Access unavailable."
           : "The change could not be saved. Check for a duplicate name, a newer revision, or active departments.",
       },

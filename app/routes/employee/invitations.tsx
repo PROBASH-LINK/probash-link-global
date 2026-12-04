@@ -65,7 +65,9 @@ export async function action({ request }: ActionFunctionArgs) {
           });
   return data(
     {
-      message: r.error
+      message: r.error?.message === "Contract capacity reached"
+        ? "The organization's active membership limit is full. The invitation can be accepted once a seat is available."
+        : r.error
         ? "Invitation unavailable. Check scope, expiry and existing membership."
         : "Invitation updated.",
     },

@@ -1,7 +1,8 @@
 import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { session } from "../../.server/platform";
 import { pages } from "../../config/services";
-type Package={id:string;label:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[]};
+import { SubscriptionLimitTerms, type SubscriptionLimits } from "../../components/SubscriptionLimits";
+type Package=SubscriptionLimits & {id:string;label:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[]};
 export async function loader({ request }:LoaderFunctionArgs){
   const {client,headers}=session(request);
   const result=client ? await client.rpc("global_subscription_catalog") : null;
@@ -15,6 +16,6 @@ export default function PublicSubscriptions(){
     {unavailable&&<p role="status">Package details are temporarily unavailable.</p>}
     {!unavailable && offers.length === 0 && <p>No packages have been published.</p>}
     {offers.map(o=><article className="card" key={o.id}><h2>{o.label}</h2><p>{o.period==="trial"?o.days+" day free trial":o.period} · {o.currency} {o.amount}</p>
-      <p>Version {o.version} · {o.modules.join(", ")}</p></article>)}
+      <p>Version {o.version} · {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></article>)}
     <div className="linklist">{page.links.map(([label,to])=><Link to={to} key={to}>{label} →</Link>)}</div></section>;
 }

@@ -3,8 +3,10 @@ import { data, Form, Link, useLoaderData, useActionData, type LoaderFunctionArgs
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
-type Offer={id:string;label:string;plan:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[];proof?:string;publish?:boolean};
-type RequestRow={id:string;organization:string;offer:string;version:string;period:string;currency:string;amount:string;modules:string[];
+import { SubscriptionLimitTerms, type SubscriptionLimits } from "../../components/SubscriptionLimits";
+
+type Offer=SubscriptionLimits & {id:string;label:string;plan:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[];proof?:string;publish?:boolean};
+type RequestRow=SubscriptionLimits & {id:string;organization:string;offer:string;version:string;period:string;currency:string;amount:string;modules:string[];
   state:string;agreement:string;start:string|null;end:string|null;financeRef:string|null;proposalRef:string|null;decisionRef:string|null;
   finance:boolean;propose:boolean;activate:boolean;decline:boolean};
 type Usage = { seats: number; branches: number; files: number | null; bytes: string | null };
@@ -12,10 +14,13 @@ type Desk={executive:boolean;request:boolean;offers:Offer[];drafts:Offer[];reque
 const operations=["finance","propose","activate","decline"] as const;
 const verbs={finance:"Confirm financial evidence",propose:"Propose activation",activate:"Approve and activate",decline:"Decline request"};
 const ref=z.string().trim().min(4).max(160);
+const optionalLimit = z.string().trim().regex(/^\d{0,10}$/).optional()
+  .transform(value => value ? Number(value) : null)
+  .refine(value => value === null || value <= 2147483647);
 const inputs=z.discriminatedUnion("intent",[
   z.object({intent:z.literal("draft"),code:z.string().trim().min(2).max(40),version:z.string().trim().min(1).max(60),title:z.string().trim().min(3).max(120),
     period:z.enum(["trial","monthly","annual"]),days:z.string().regex(/^\d{0,6}$/),price:z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),currency:z.string().regex(/^[A-Z]{3}$/),
-    modules:z.string().trim().min(3).max(160),proof:ref}),
+    seats:optionalLimit,branches:optionalLimit,modules:z.string().trim().min(3).max(160),proof:ref}),
   z.object({intent:z.literal("publish"),id:z.uuid()}),
   z.object({intent:z.literal("request"),id:z.uuid(),attempt:z.uuid(),proof:ref}),
   z.object({intent:z.literal("decision"),id:z.uuid(),operation:z.enum(operations),proof:ref}),
@@ -27,7 +32,7 @@ function targetOf(request:Request){
 }
 export async function loader({request}:LoaderFunctionArgs){
   const {client,headers}=await member(request),target=targetOf(request);
-  const result=await client.rpc("global_subscription_desk",{target});
+  const result=await client.rpc("global_subscription_terms_desk",{target});
   if(result.error)throw data("Subscription workspace unavailable",{headers,status:result.error.code==="42501"?403:503});
   const usage = target ? await client.rpc("global_subscription_usage", { target }) : null;
   return data({
@@ -41,8 +46,8 @@ export async function action({request}:ActionFunctionArgs){
   const x=form.data;
   const save=()=>{
     switch(x.intent){
-      case "draft":return client.rpc("global_subscription_offer",{code:x.code,revision:x.version,title:x.title,term:x.period,days:x.period==="trial"?Number(x.days):null,
-        price:x.price,money:x.currency,package:x.modules.split(/[,\s]+/).filter(Boolean),proof:x.proof});
+      case "draft":return client.rpc("global_subscription_offer_with_limits",{code:x.code,revision:x.version,title:x.title,term:x.period,days:x.period==="trial"?Number(x.days):null,
+        price:x.price,money:x.currency,package:x.modules.split(/[,\s]+/).filter(Boolean),proof:x.proof,seats:x.seats,branches:x.branches});
       case "publish":return client.rpc("global_subscription_publish",{item:x.id});
       case "request":return client.rpc("global_subscription_request",{target,chosen:x.id,attempt:x.attempt,proof:x.proof});
       case "decision":return client.rpc("global_subscription_decide",{item:x.id,operation:x.operation,proof:x.proof});
@@ -53,7 +58,7 @@ export async function action({request}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 function Terms({offer:o}:{offer:Offer}){
-  return <><h3>{o.label}</h3><p>{o.plan} · {o.version} · {o.period==="trial"?o.days+" day trial":o.period} · {o.currency} {o.amount}</p><p>Modules · {o.modules.join(", ")}</p></>;
+  return <><h3>{o.label}</h3><p>{o.plan} · {o.version} · {o.period==="trial"?o.days+" day trial":o.period} · {o.currency} {o.amount}</p><p>Modules · {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></>;
 }
 export default function Subscriptions(){
   const {desk:d,target,attempt,usage,usageUnavailable}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
@@ -76,6 +81,11 @@ export default function Subscriptions(){
       <label>Duration in days for a trial<input name="days" type="number" min={1}/></label>
       <label>Approved price (zero for trials)<input name="price" type="number" required min={0} step="0.01"/></label>
       <label>Currency<input name="currency" pattern="[A-Z]{3}" maxLength={3} required/></label><label>Included module codes<input name="modules" required placeholder="M08, M09"/></label>
+      <fieldset><legend>Contract limits for the whole organization</legend>
+        <p>Enter a maximum only when the agreement specifies one. Zero prevents additions.</p>
+        <label>Maximum active memberships<input type="number" name="seats" min={0} max={2147483647}/></label>
+        <label>Maximum active branches<input type="number" name="branches" min={0} max={2147483647}/></label>
+      </fieldset>
       <label>Commercial policy reference<input required name="proof" minLength={4} maxLength={160}/></label><button className="button">Submit for independent publication</button>
     </Form></details>}
     {d.drafts.map(o=><article className="card" key={o.id}><Terms offer={o}/><p>Draft · {o.proof}</p>{o.publish&&<Form method="post">
@@ -106,7 +116,7 @@ export default function Subscriptions(){
     <h2>Requests and renewals</h2>{!d.requests.length&&<p>No subscription requests in scope.</p>}
     {d.requests.map(r=><article className="card" key={r.id}><h3>{r.organization} · {r.offer}</h3>
       <p>{r.state} · {r.period} · {r.version} · {r.currency} {r.amount}</p><p>Modules · {r.modules.join(", ")}</p>
-      <p>Agreement · {r.agreement}</p>{r.financeRef&&<p>Finance · {r.financeRef}</p>}{r.proposalRef&&<p>Proposed · {r.proposalRef}</p>}
+      <SubscriptionLimitTerms {...r}/><p>Agreement · {r.agreement}</p>{r.financeRef&&<p>Finance · {r.financeRef}</p>}{r.proposalRef&&<p>Proposed · {r.proposalRef}</p>}
       {r.decisionRef&&<p>Decision · {r.decisionRef}</p>}{r.start&&r.end&&<p>{new Date(r.start).toUTCString()} to {new Date(r.end).toUTCString()}</p>}
       {operations.some(op=>r[op])&&<Form method="post"><input type="hidden" name="intent" value="decision"/><input type="hidden" name="id" value={r.id}/>
         <label>Decision or reconciled payment reference<input required name="proof" minLength={4} maxLength={160}/></label>

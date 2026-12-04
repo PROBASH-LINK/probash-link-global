@@ -12,7 +12,7 @@ vi.mock("../../app/.server/platform", () => ({
 
 const offer = {
   id: "test-offer", plan: "TEAM", version: "1", label: "Team plan", period: "monthly",
-  amount: "25.00", currency: "USD", modules: ["M03"],
+  seats: 3, branches: 0, amount: "25.00", currency: "USD", modules: ["M03"],
 };
 
 describe("published subscription packages", () => {
@@ -29,6 +29,8 @@ describe("published subscription packages", () => {
     try {
       const html = renderToStaticMarkup(createElement(RouterProvider, { router }));
       expect(html.includes("Team plan")).toBe(visible);
+      expect(html.includes("<dt>Maximum active branches</dt><dd>0</dd>")).toBe(visible);
+      expect(html.includes("<dt>Maximum active memberships</dt><dd>3</dd>")).toBe(visible);
       expect(html.includes("Request package")).toBe(ordering);
     } finally {
       router.dispose();
