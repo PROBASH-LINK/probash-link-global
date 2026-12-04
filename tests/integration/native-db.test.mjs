@@ -1920,3 +1920,48 @@ test("client case history scopes custody, fees and flights to the verified appli
   await db.query("set local role anon");
   await denied("select public.global_my_case_history($1)",[item]);
 });
+
+test("self-service attendance is tenant-scoped, idempotent and stops on grant expiry", async () => {
+  await rehearseAccountMigration();
+  if (!(await db.query("select to_regclass('global_private.operational_delegations') as present")).rows[0].present) {
+    const delegation = await readFile("supabase/migrations/202612040026_delegated_scopes.sql", "utf8");
+    await db.query(delegation.trim().slice(6,-7));
+  }
+  const sql = await readFile("supabase/migrations/202612040041_employee_attendance.sql", "utf8");
+  await db.query(sql.trim().slice(6,-7));
+  const item = randomUUID(), another = randomUUID();
+  const record = "select public.global_record_attendance($1,$2,$3)";
+  const desk = "select public.global_my_attendance($1) as rows";
+  await grant(tenant,reviewer,"M21","attendance.record");
+  await grant(tenant,reviewer,"M04","staff.delegate");
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true)",[tenant,clientA]);
+  await as(reviewer);
+  const options = (await db.query("select public.global_delegation_desk($1) as desk",[tenant])).rows[0].desk.options;
+  assert.ok(options.includes("attendance.record"));
+  await db.query("select public.global_delegate_scope($1,$2,'attendance.record',now()+interval '1 day')",[tenant,clientA]);
+  await as(clientA);
+  await db.query(record,[tenant,item,"in"]);
+  await db.query(record,[tenant,item,"in"]);
+  await denied(record,[tenant,another,"in"],"23505");
+  await denied(record,[secondTenant,item,"out"]);
+  const started = (await db.query(desk,[tenant])).rows[0].rows;
+  assert.equal(started.length,1);
+  assert.equal(started[0].ended_at,null);
+  await as(reviewer);
+  assert.deepEqual((await db.query(desk,[tenant])).rows[0].rows,[]);
+  await denied(record,[tenant,item,"out"]);
+  await as(clientA);
+  await db.query(record,[tenant,item,"out"]);
+  await db.query(record,[tenant,item,"out"]);
+  await db.query(record,[tenant,item,"in"]);
+  const finished = (await db.query(desk,[tenant])).rows[0].rows;
+  assert.equal(finished.length,1);
+  assert.ok(Date.parse(finished[0].ended_at)>=Date.parse(finished[0].started_at));
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*) n from public.activity_log where org_id=$1 and resource=$2 and event in ('attendance.in','attendance.out')",[tenant,item])).rows[0].n,"2");
+  await db.query("update public.permission_grants set expires_at=now() where org_id=$1 and person_id=$2 and permission='attendance.record'",[tenant,clientA]);
+  await as(clientA);
+  await denied(record,[tenant,another,"in"]);
+  await denied(desk,[tenant]);
+  await denied("select * from global_private.attendance_intervals");
+});

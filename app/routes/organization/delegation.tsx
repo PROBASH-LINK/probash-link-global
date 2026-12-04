@@ -13,7 +13,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (r.error) throw data("Delegated permissions unavailable", { headers, status: r.error.code === "42501" ? 403 : 503 });
   return data({ desk: r.data as Desk, org: params.org }, { headers });
 }
-const input = z.object({ employee: z.uuid(), capability: z.enum(["crm.assigned","crm.unit_view","assistant.use"]),
+const input = z.object({ employee: z.uuid(), capability: z.enum(["crm.assigned","crm.unit_view","assistant.use","attendance.record"]),
   intent: z.enum(["issue","revoke"]), expiry: z.iso.date().optional() });
 export async function action({ request, params }: ActionFunctionArgs) {
   const { client, headers } = await member(request);

@@ -28,6 +28,7 @@ export default [
   }),
   route("track/orders", "routes/partner/orders.tsx", { id: "myOrders" }),
   route("organization/:org/delegation", "routes/organization/delegation.tsx"),
+  route("organization/:org/attendance", "routes/organization/attendance.tsx"),
   route("organization/:org/employees", "routes/organization/employees.tsx"),
   route("organization/:org/structure", "routes/organization/structure.tsx"),
   route("organization/:org/assessments", "routes/organization/assessments.tsx"),
