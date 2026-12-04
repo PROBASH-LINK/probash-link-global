@@ -102,7 +102,13 @@ export default function Approvals() {
       <h1>Entitlement approvals</h1>
       {q.subscriptions && <Link to="/work/subscriptions">Subscription plans and activation</Link>}
       {q.activation && <Link to="/recruitment/activation">Recruitment file approvals</Link>}
-      {q.organizations.length > 0 && <details><summary>Organization reports</summary><ul>{q.organizations.map(org=><li key={org.id}><Link to={"/executive/reports/"+org.id}>{org.name}</Link></li>)}</ul></details>}
+      {q.organizations.length > 0 && <details>
+        <summary>Organization workspaces</summary>
+        <ul>{q.organizations.map(org => <li key={org.id}>
+          {org.name} · <Link to={"/executive/reports/" + org.id}>Reports</Link>
+          {q.subscriptions && <> · <Link to={"/work/subscriptions?org=" + org.id}>Subscription usage</Link></>}
+        </li>)}</ul>
+      </details>}
       <Link to="/account">Profile &amp; security</Link>
       <p>
         Both executive identities must verify MFA. An independent executive

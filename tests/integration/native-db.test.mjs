@@ -1965,3 +1965,38 @@ test("self-service attendance is tenant-scoped, idempotent and stops on grant ex
   await denied(desk,[tenant]);
   await denied("select * from global_private.attendance_intervals");
 });
+
+test("subscription usage reports only active units and the organization's linked file bytes", async () => {
+  for (const [table, file] of [["career_hiring","013_corporate_hiring"],["organization_units","016_organization_structure"],["subscription_offers","034_subscription_packages"]]) {
+    if (!(await db.query("select to_regclass($1) obj",["global_private."+table])).rows[0].obj) {
+      const sql = await readFile("supabase/migrations/202612040"+file+".sql","utf8");
+      await db.query(sql.trim().slice(6,-7));
+    }
+  }
+  await db.query("create schema if not exists storage");
+  await db.query("create table if not exists storage.objects(bucket_id text, name text, metadata jsonb)");
+  const sql = await readFile("supabase/migrations/202612040042_subscription_usage.sql","utf8");
+  await db.query(sql.trim().slice(6,-7));
+  await as(clientA);
+  const application = await submit();
+  await grant(tenant,clientB,"M05","subscription.request");
+  await db.query("insert into global_private.organization_units(id,org_id,kind,name,active) values(gen_random_uuid(),$1,'branch','Open',true),(gen_random_uuid(),$1,'branch','Archived',false),(gen_random_uuid(),$2,'branch','Other',true)",[tenant,secondTenant]);
+  await db.query("insert into storage.objects(bucket_id,name,metadata) values('global-private-applications',$1,'{\"size\":51}'),('global-private-avatars',$1,'{\"size\":700}'),('global-private-applications',$2,'{\"size\":400}')",[clientA+"/"+application+"/sample.pdf",clientB+"/"+application+"/other.pdf"]);
+  const query = "select public.global_subscription_usage($1) val";
+  await as(clientB);
+  const value = (await db.query(query,[tenant])).rows[0].val;
+  assert.deepEqual(value,{ seats:2, branches:1, files:1, bytes:"51" });
+  await denied(query,[secondTenant]);
+  await as(reviewer);
+  await denied(query,[tenant]);
+  await as(md,"aal2");
+  assert.deepEqual((await db.query(query,[secondTenant])).rows[0].val,{seats:0,branches:1,files:0,bytes:"0"});
+  await denied(query,[null]);
+  await db.query("reset role");
+  await db.query("update storage.objects set metadata='{}' where name=$1",[clientA+"/"+application+"/sample.pdf"]);
+  await as(clientB);
+  assert.equal((await db.query(query,[tenant])).rows[0].val.bytes,null);
+  await db.query("reset role");
+  await db.query("set local role anon");
+  await denied(query,[tenant]);
+});

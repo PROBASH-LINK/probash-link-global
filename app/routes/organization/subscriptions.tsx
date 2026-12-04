@@ -7,6 +7,7 @@ type Offer={id:string;label:string;plan:string;version:string;period:string;days
 type RequestRow={id:string;organization:string;offer:string;version:string;period:string;currency:string;amount:string;modules:string[];
   state:string;agreement:string;start:string|null;end:string|null;financeRef:string|null;proposalRef:string|null;decisionRef:string|null;
   finance:boolean;propose:boolean;activate:boolean;decline:boolean};
+type Usage = { seats: number; branches: number; files: number | null; bytes: string | null };
 type Desk={executive:boolean;request:boolean;offers:Offer[];drafts:Offer[];requests:RequestRow[]};
 const operations=["finance","propose","activate","decline"] as const;
 const verbs={finance:"Confirm financial evidence",propose:"Propose activation",activate:"Approve and activate",decline:"Decline request"};
@@ -28,7 +29,11 @@ export async function loader({request}:LoaderFunctionArgs){
   const {client,headers}=await member(request),target=targetOf(request);
   const result=await client.rpc("global_subscription_desk",{target});
   if(result.error)throw data("Subscription workspace unavailable",{headers,status:result.error.code==="42501"?403:503});
-  return data({desk:result.data as Desk,target,attempt:randomUUID()},{headers});
+  const usage = target ? await client.rpc("global_subscription_usage", { target }) : null;
+  return data({
+    desk: result.data as Desk, target, attempt: randomUUID(),
+    usage: (usage?.data ?? null) as Usage | null, usageUnavailable: Boolean(usage?.error),
+  }, { headers });
 }
 export async function action({request}:ActionFunctionArgs){
   const {client,headers}=await member(request),target=targetOf(request),form=inputs.safeParse(await posted(request));
@@ -51,9 +56,19 @@ function Terms({offer:o}:{offer:Offer}){
   return <><h3>{o.label}</h3><p>{o.plan} · {o.version} · {o.period==="trial"?o.days+" day trial":o.period} · {o.currency} {o.amount}</p><p>Modules · {o.modules.join(", ")}</p></>;
 }
 export default function Subscriptions(){
-  const {desk:d,target,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={target?"/organization/"+target:"/executive"}>← Workspace</Link>
+  const {desk:d,target,attempt,usage,usageUnavailable}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
+  return <section className="wrap page narrow"><Link to={target && !d.executive ? "/organization/" + target : "/executive"}>← Workspace</Link>
     <h1>Subscription management</h1>{result&&<p role="status">{result.message}</p>}
+    {usageUnavailable && <p role="status">Organization usage is temporarily unavailable.</p>}
+    {usage && <section aria-labelledby="organization-usage">
+      <h2 id="organization-usage">Organization usage</h2>
+      <dl>
+        <dt>Active memberships</dt><dd>{usage.seats}</dd>
+        <dt>Active branches</dt><dd>{usage.branches}</dd>
+        <dt>Application files</dt><dd>{usage.files ?? "Unavailable"}</dd>
+        <dt>Application storage</dt><dd>{usage.bytes === null ? "Unavailable" : BigInt(usage.bytes).toLocaleString("en-US") + " bytes"}</dd>
+      </dl>
+    </section>}
     {d.executive&&<details className="card"><summary>Create plan version</summary><Form method="post"><input type="hidden" name="intent" value="draft"/>
       <label>Plan code<input name="code" required minLength={2} maxLength={40}/></label>
       <label>Version<input name="version" required maxLength={60}/></label><label>Public name<input name="title" required minLength={3} maxLength={120}/></label>
