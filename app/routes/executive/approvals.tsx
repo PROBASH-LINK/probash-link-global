@@ -1,5 +1,6 @@
 import {
   Form,
+  Link,
   data,
   useActionData,
   useLoaderData,
@@ -74,6 +75,7 @@ export default function Approvals() {
     <section className="wrap page narrow">
       <p className="eyebrow">Executive workspace</p>
       <h1>Entitlement approvals</h1>
+      <Link to="/account">Profile &amp; security</Link>
       <p>
         Both executive identities must verify MFA. An independent executive
         approves the exact organization, module and expiry.

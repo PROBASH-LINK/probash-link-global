@@ -236,8 +236,12 @@ Implement one shared Central Executive Workspace.
 
 Support two independently authenticated executive identities:
 
-- Founder & Managing Director
-- Co-Founder & Deputy Managing Director, subject to formal agreement
+- Founder & Managing Director — platform_founder (MD).
+- Co-Founder & Deputy Managing Director — platform_executive (DMD), subject to formal agreement.
+
+Bind each protected office once to its independently verified Auth UUID. Collect only the confirmed officeholder email addresses at provisioning time. Email is a changeable contact attribute. Preserve UUIDs, roles, memberships, delegated permissions and governance authority through every email change. Require recent reauthentication, MFA and verified email change. Neither executive can unilaterally remove, demote or restrict the other or change the other's credentials. Preserve dual approval and authorized emergency recovery.
+
+Provide Profile & Security Settings in both executive dashboards and to other users within their own permissions. Include personal details, private profile photo, mobile number, secure email change, password and Google identity management, MFA, active sessions, account recovery, security activity and audit history. Limit self-service to the authenticated owner.
 
 The DMD is a platform-level executive, not a single-organization administrator.
 

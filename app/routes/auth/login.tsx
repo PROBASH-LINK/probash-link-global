@@ -16,13 +16,56 @@ export function loader({ request }: LoaderFunctionArgs) {
   };
 }
 export async function action({ request }: ActionFunctionArgs) {
-  await posted(request);
+  const form = await posted(request);
   const { client, headers } = session(request);
   if (!client)
     return data(
       { error: "Isolated authentication is unavailable." },
       { status: 503, headers },
     );
+  if (form.intent === "password" || form.intent === "email_link") {
+    const email = form.email?.trim();
+    if (
+      !email ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    )
+      return data(
+        { error: "Enter a valid email address." },
+        { status: 400, headers },
+      );
+    if (form.intent === "password") {
+      if (!form.password || form.password.length > 1024)
+        return data(
+          { error: "Enter your password." },
+          { status: 400, headers },
+        );
+      const result = await client.auth.signInWithPassword({
+        email,
+        password: form.password,
+      });
+      return result.error
+        ? data(
+            { error: "Unable to sign in with those details." },
+            { status: 403, headers },
+          )
+        : redirect("/account", { headers });
+    }
+    await client.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: "http://localhost:5175/auth/callback",
+      },
+    });
+    return data(
+      {
+        error:
+          "If this account can receive sign-in email, check your inbox in this browser.",
+      },
+      { headers },
+    );
+  }
   const { data: result, error } = await client.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: "http://localhost:5175/auth/callback" },
@@ -45,7 +88,11 @@ export default function Login() {
         Sign in to track applications and access the workspaces assigned to your
         account.
       </p>
-      {interrupted && <p role="alert">Google sign-in was interrupted. Return to this page to try again.</p>}
+      {interrupted && (
+        <p role="alert">
+          Google sign-in was interrupted. Return to this page to try again.
+        </p>
+      )}
       <Form method="post">
         <button className="button" disabled={!available}>
           Continue with Google
@@ -58,6 +105,36 @@ export default function Login() {
         )}
         {result && <p role="alert">{result.error}</p>}
       </Form>
+      {available && (
+        <>
+          <h2>Email sign-in</h2>
+          <Form method="post">
+            <label>
+              Email
+              <input
+                type="email"
+                name="email"
+                autoComplete="username"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+              />
+            </label>
+            <button name="intent" value="password">
+              Sign in with password
+            </button>
+            <button name="intent" value="email_link">
+              Email a sign-in or recovery link
+            </button>
+          </Form>
+        </>
+      )}
       <Link to="/contact">Contact support →</Link>
     </section>
   );

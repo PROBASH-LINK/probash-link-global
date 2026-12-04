@@ -99,41 +99,40 @@ export default function MFA() {
           height="220"
         />
       )}
-      {!current.verified &&
-        (factors.length ? (
-          <Form method="post">
-            <label>
-              Authenticator
-              <select name="factor">
-                {factors.map((f) => (
-                  <option value={f.id} key={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Six-digit code
-              <input
-                name="code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-              />
-            </label>
-            <button className="button" name="intent" value="verify">
-              Verify
-            </button>
-          </Form>
-        ) : (
-          <Form method="post">
-            <button className="button" name="intent" value="enroll">
-              Set up authenticator
-            </button>
-          </Form>
-        ))}
+      {factors.length ? (
+        <Form method="post">
+          <label>
+            Authenticator
+            <select name="factor">
+              {factors.map((f) => (
+                <option value={f.id} key={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Six-digit code
+            <input
+              name="code"
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+            />
+          </label>
+          <button className="button" name="intent" value="verify">
+            Verify
+          </button>
+        </Form>
+      ) : (
+        <Form method="post">
+          <button className="button" name="intent" value="enroll">
+            Set up authenticator
+          </button>
+        </Form>
+      )}
     </section>
   );
 }

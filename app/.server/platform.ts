@@ -112,7 +112,7 @@ export async function contact(p: {
 }) {
   // This restricted intake pool is exclusively for the loopback development site.
   // A deployed adapter must supply a trusted ingress rate key and isolated database.
-  if (authConfigured())
+  if (authConfigured() && process.env.NODE_ENV !== "development")
     throw data("Contact intake is awaiting its isolated server connection.", {
       status: 503,
     });

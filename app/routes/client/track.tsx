@@ -55,6 +55,8 @@ export default function Track() {
       <br />
       <Link to="/track/cases">My employment cases →</Link>
       <br />
+      <Link to="/account">Profile &amp; security</Link>
+      <br />
       <Link to="/workspace">Open assigned workspaces →</Link>
       <Form method="post">
         <button>Sign out</button>

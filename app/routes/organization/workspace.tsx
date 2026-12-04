@@ -102,6 +102,7 @@ export default function Workspace() {
       <nav className="workspaceLinks" aria-label="Assigned workspaces">
         <Link to="/employee/invitations">Staff invitations</Link>
         <Link to="/organizations/register">Organization registration</Link>
+        <Link to="/account">Profile &amp; security</Link>
         <Link to="/auth/mfa">Authenticator</Link>
         <Link to="/track">My applications</Link>
         {access.orders && (

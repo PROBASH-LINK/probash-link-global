@@ -862,3 +862,78 @@ test("corporate hiring enforces tenant scope, offer expiry and applicant withdra
   await as(reviewer);
   await denied(hiringStep, [tenant, id, 2, "schedule", "Interview room", "2099-01-01"]);
 });
+
+async function rehearseAccountMigration() {
+  await db.query("reset role");
+  const check = await db.query("select to_regprocedure('public.global_my_account()') is not null installed");
+  if (!check.rows[0].installed) {
+    const sql = (await readFile("supabase/migrations/202612040014_account_identity.sql", "utf8")).trim();
+    assert.match(sql, /^begin;[\s\S]*commit;$/i);
+    await db.query(sql.slice(6,-7));
+  }
+}
+test("account settings are owner-scoped and peer authority is protected", async () => {
+  await rehearseAccountMigration();
+  await as(md, "aal2");
+  await db.query("select public.global_save_my_profile('Founder fixture','+8801234567890',0)");
+  const desk=async()=> (await db.query("select public.global_my_account() a")).rows[0].a;
+  assert.equal((await desk()).office, "platform_founder");
+  await denied("select public.global_save_my_profile('Stale','',0)", [], "40001");
+  await denied("select * from global_private.account_profiles");
+  await denied("update public.executive_assignments set active=false where person_id=$1",[dmd]);
+  await as(dmd,"aal2");
+  assert.equal((await desk()).office,"platform_executive");
+  assert.equal((await desk()).name,null);
+  assert.deepEqual((await desk()).events,[]);
+
+  await as(md,"aal2");
+  assert.equal((await desk()).office,"platform_founder");
+  assert.equal((await desk()).revision,1);
+  assert.equal((await desk()).events[0].event,"account.profile_saved");
+});
+test("executive bootstrap requires two distinct verified factors and cannot replace a binding", async () => {
+  await rehearseAccountMigration();
+  await db.query("delete from public.executive_assignments where person_id=any($1::uuid[])",[[md,dmd]]);
+  await db.query("update auth.users set email=case when id=$1 then 'first@example.invalid' else 'second@example.invalid' end where id=any($2::uuid[])",[md,[md,dmd]]);
+  await db.query("create table if not exists auth.mfa_factors(user_id uuid,factor_type text,status text)");
+  const command="select global_private.provision_executives($1,$2)";
+  const emails=["first@example.invalid","second@example.invalid"];
+  await denied(command,emails,"P0002");
+  await db.query("insert into auth.mfa_factors(user_id,factor_type,status) select p,'totp','verified' from unnest($1::uuid[]) p",[[md,dmd]]);
+  await db.query(command,emails);
+  await db.query(command,emails);
+  await denied(command,[emails[1],emails[0]],"P0001");
+  assert.equal((await db.query("select count(*)::int n from global_private.executive_binding_audit")).rows[0].n,2);
+  await as(md,"aal2");
+  await denied(command,emails);
+});
+
+test("verified email change requires recent primary authentication, fresh MFA and the matching pending address", async () => {
+  await rehearseAccountMigration();
+  await db.query("alter table auth.users add column if not exists email_change text");
+  if (!(await db.query("select to_regprocedure('public.global_request_my_email(text)') is not null ready")).rows[0].ready) {
+    const sql=(await readFile("supabase/migrations/202612040015_secure_email.sql","utf8")).trim();
+    assert.match(sql,/^begin;[\s\S]*commit;$/i);
+    await db.query(sql.slice(6,-7));
+  }
+  const email="new-executive@example.invalid";
+  const request="select public.global_request_my_email($1)";
+  await as(md,"aal2");
+  await denied(request,[email]);
+  const now=Math.floor(Date.now()/1000);
+  const claims=(primaryAt,totpAt)=>JSON.stringify({sub:md,aal:"aal2",amr:[{method:"password",timestamp:primaryAt},{method:"totp",timestamp:totpAt}]});
+  await db.query("select set_config('request.jwt.claims',$1,true)",[claims(now-1200,now)]);
+  await denied(request,[email]);
+  await db.query("select set_config('request.jwt.claims',$1,true)",[claims(now,now)]);
+  await db.query(request,[email]);
+  await db.query("reset role");
+  await denied("update auth.users set email=$2 where id=$1",[md,email]);
+  await denied("update auth.users set email_change=$2 where id=$1",[dmd,email]);
+  await db.query("update auth.users set email_change=$2 where id=$1",[md,email]);
+  await denied("update auth.users set email='wrong@example.invalid' where id=$1",[md]);
+  await db.query("update auth.users set email=$2,email_change='' where id=$1",[md,email]);
+  await as(md,"aal2");
+  const self=(await db.query("select public.global_my_account() a")).rows[0].a;
+  assert.equal(self.office,"platform_founder");
+  assert.ok(self.events.some(e=>e.event==="account.email_changed"));
+});
