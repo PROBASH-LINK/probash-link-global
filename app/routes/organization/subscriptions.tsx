@@ -65,10 +65,29 @@ export default function Subscriptions(){
     </Form></details>}
     {d.drafts.map(o=><article className="card" key={o.id}><Terms offer={o}/><p>Draft · {o.proof}</p>{o.publish&&<Form method="post">
       <input type="hidden" name="intent" value="publish"/><input type="hidden" name="id" value={o.id}/><button className="button">Approve and publish version</button></Form>}</article>)}
-    {d.request&&<section><h2>Available packages</h2>{!d.offers.length&&<p>No approved packages available.</p>}
-      {d.offers.map(o=><article className="card" key={o.id}><Terms offer={o}/><Form method="post"><input type="hidden" name="intent" value="request"/>
-        <input type="hidden" name="id" value={o.id}/><input type="hidden" name="attempt" value={attempt}/>
-        <label>Agreement or trial request reference<input name="proof" required minLength={4} maxLength={160}/></label><button>Request package</button></Form></article>)}</section>}
+    {(d.executive || d.request) && (
+      <section aria-labelledby="published-packages">
+        <h2 id="published-packages">Published packages</h2>
+        <Link to="/subscriptions">View public subscription catalog</Link>
+        {d.offers.length === 0 && <p>No packages have been published.</p>}
+        {d.offers.map(offer => (
+          <article className="card" key={offer.id}>
+            <Terms offer={offer} />
+            {target && d.request && (
+              <Form method="post">
+                <input type="hidden" name="intent" value="request" />
+                <input type="hidden" name="id" value={offer.id} />
+                <input type="hidden" name="attempt" value={attempt} />
+                <label>Agreement or trial request reference
+                  <input name="proof" required minLength={4} maxLength={160} />
+                </label>
+                <button>Request package</button>
+              </Form>
+            )}
+          </article>
+        ))}
+      </section>
+    )}
     <h2>Requests and renewals</h2>{!d.requests.length&&<p>No subscription requests in scope.</p>}
     {d.requests.map(r=><article className="card" key={r.id}><h3>{r.organization} · {r.offer}</h3>
       <p>{r.state} · {r.period} · {r.version} · {r.currency} {r.amount}</p><p>Modules · {r.modules.join(", ")}</p>
