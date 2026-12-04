@@ -1,0 +1,12 @@
+node_modules/
+build/
+.react-router/
+.vercel/
+.env*
+!.env.example
+.local/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+*.log

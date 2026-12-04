@@ -1,0 +1,173 @@
+import {
+  Form,
+  Link,
+  data,
+  useLoaderData,
+  useActionData,
+  type LoaderFunctionArgs,
+  type ActionFunctionArgs,
+} from "react-router";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { member, posted, readBody } from "../../.server/platform";
+import { ownOrigin } from "../../core/validation/forms";
+const bucket = "global-private-applications";
+async function owned(request: Request, id?: string) {
+  const session = await member(request);
+  if (!z.uuid().safeParse(id).success)
+    throw data("Application unavailable", {
+      status: 404,
+      headers: session.headers,
+    });
+  const { data: record, error } = await session.client
+    .from("applications")
+    .select("id")
+    .eq("id", id!)
+    .eq("applicant_id", session.user.id)
+    .maybeSingle();
+  if (error || !record)
+    throw data("Application unavailable", {
+      status: 404,
+      headers: session.headers,
+    });
+  return { ...session, prefix: session.user.id + "/" + record.id };
+}
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  const { client, headers, prefix } = await owned(request, params.id);
+  const store = client.storage.from(bucket);
+  const { data: files, error } = await store.list(prefix, {
+    limit: 100,
+    sortBy: { column: "created_at", order: "desc" },
+  });
+  if (error)
+    throw data("Private storage unavailable", { status: 503, headers });
+  return data(
+    {
+      files: (files ?? []).map((f) => ({
+        name: f.name,
+        bytes: Number(f.metadata?.size ?? 0),
+        created: f.created_at,
+      })),
+      prefix,
+    },
+    { headers },
+  );
+}
+export async function action({ request, params }: ActionFunctionArgs) {
+  if (!ownOrigin(request)) throw data("Origin unavailable", { status: 403 });
+  const { client, headers, prefix } = await owned(request, params.id);
+  const store = client.storage.from(bucket);
+  const type = request.headers.get("Content-Type") ?? "";
+  if (type.startsWith("application/x-www-form-urlencoded")) {
+    const name = (await posted(request)).name ?? "";
+    if (!/^[0-9a-f-]{36}\.(pdf|png|jpg)$/.test(name))
+      throw data("Unknown document", { status: 400, headers });
+    const r = await store.createSignedUrl(prefix + "/" + name, 60, {
+      download: name,
+    });
+    if (r.error)
+      return data(
+        { message: "Download unavailable.", url: null },
+        { status: 503, headers },
+      );
+    return data(
+      { message: "Download link valid for one minute.", url: r.data.signedUrl },
+      { headers },
+    );
+  }
+  const max = 5 * 1024 * 1024;
+  const length = Number(request.headers.get("Content-Length"));
+  if (
+    !type.startsWith("multipart/form-data") ||
+    !Number.isSafeInteger(length) ||
+    length <= 0 ||
+    length > max + 16000
+  )
+    return data(
+      { message: "Select a PDF, JPEG or PNG up to 5 MB.", url: null },
+      { status: 400, headers },
+    );
+  const bytes = await readBody(request, max + 16000);
+  const form = await new Response(new Uint8Array(bytes), {
+    headers: { "Content-Type": type },
+  }).formData();
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size <= 0 || file.size > max)
+    return data(
+      { message: "Invalid file size.", url: null },
+      { status: 400, headers },
+    );
+  const signature = Buffer.from(await file.slice(0, 8).arrayBuffer());
+  const accepted = signature.subarray(0, 5).equals(Buffer.from("%PDF-"))
+    ? ["pdf", "application/pdf"]
+    : signature.subarray(0, 3).equals(Buffer.from([255, 216, 255]))
+      ? ["jpg", "image/jpeg"]
+      : signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        ? ["png", "image/png"]
+        : null;
+  if (!accepted || file.type !== accepted[1])
+    return data(
+      { message: "The file format could not be verified.", url: null },
+      { status: 400, headers },
+    );
+  const r = await store.upload(
+    prefix + "/" + randomUUID() + "." + accepted[0],
+    file,
+    { contentType: accepted[1], upsert: false },
+  );
+  return data(
+    {
+      message: r.error
+        ? "File could not be stored."
+        : "Private document saved.",
+      url: null,
+    },
+    { status: r.error ? 503 : 200, headers },
+  );
+}
+export default function Documents() {
+  const { files } = useLoaderData<typeof loader>(),
+    r = useActionData<typeof action>();
+  return (
+    <section className="wrap page narrow">
+      <Link to="/track">← Application tracking</Link>
+      <h1>Private documents</h1>
+      <p>
+        Upload synthetic documents for this application. Accepted formats
+        include PDF, JPEG and PNG up to 5 MB.
+      </p>
+      <Form method="post" encType="multipart/form-data">
+        <label>
+          Document
+          <input
+            type="file"
+            name="file"
+            accept="application/pdf,image/jpeg,image/png"
+            required
+          />
+        </label>
+        <button className="button">Upload document</button>
+      </Form>
+      {r && (
+        <p role="status">
+          {r.message}{" "}
+          {r.url && (
+            <a href={r.url} rel="noreferrer">
+              Download document
+            </a>
+          )}
+        </p>
+      )}
+      {!files.length && <p>No private documents uploaded.</p>}
+      {files.map((f) => (
+        <Form key={f.name} method="post">
+          <p>
+            {f.name} · {Math.ceil(f.bytes / 1024)} KB
+          </p>
+          <input type="hidden" name="name" value={f.name} />
+          <button>Prepare private download</button>
+        </Form>
+      ))}
+    </section>
+  );
+}

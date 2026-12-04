@@ -1,0 +1,26 @@
+# Local implementation checkpoint · 04 December 2026
+
+**State: Partial.** Root D:\PROBASH-LINK-GLOBAL opened in VS Code. Branch development/global-local. The SSR preview is running on http://localhost:5175. The independent PostgreSQL 17.11 cluster is bound to 127.0.0.1:55435. Reuse both. See [module status](docs/REQUIREMENTS-MATRIX.md) and [architecture decisions](docs/ARCHITECTURE-DECISIONS.md).
+
+## Verified locally
+
+- Node 24.22.0, npm 11.19.1, React 19.3.1, React Router 7.18.7, Vite 7.3.8, TypeScript 6.0.3, Tailwind 4.3.5, Supabase JS 2.120.0, CLI 3.5.0, Vitest 5.1.2, Playwright 1.65.2. Exact versions and transitive tree in package-lock.json.
+- Recovered original responsive hero and logo. Five reference workspaces and historical policies are documented. Five reference organizations are inactive. Only synthetic public vacancies and a synthetic agency are published in this development system.
+- Chrome exercised the public site, DB-backed job/career catalogues and directory, contact form, private-route sign-in gates and all public destinations. Console and responsive navigation checks at 320/390/768/1024/1440px passed. Locally hosted Inter corrected an incorrect system font fallback. Six public pages passed the specified automated WCAG A/AA checks. Full WCAG conformance and authenticated browser acceptance remain open.
+- Native PostgreSQL tested verified-owner applications, org-scoped review and revocation, private tracking, tenant entitlements, local enquiry throttling, protected entitlement proposals with independent approval, sticky and balanced staff assignment, six-step passport custody/return, versioned financial entries with three-person separation, reversals, staged employment closure/disputes, provider quotations through client acceptance and the private object ownership predicate.
+- Ten versioned migrations replayed on the native database. Storage object-policy installation is conditional on an actual Supabase Storage schema. Native tests used synthetic claims in rolled-back transactions. They do not exercise JWT issuance or real identity providers.
+- Latest test results: 7 unit, 24 database integration/authorization, 15 Chrome end-to-end, total 46 passed, 0 failed, 0 skipped. Lint, strict TypeScript, client and SSR production build passed. npm audit reported zero known dependency vulnerabilities. The local cluster successfully restored to global_recovery_202612040817263191 under a distinct database name; migration digests, selected counts, RLS and grants matched. No production recovery was attempted.
+- A separate nested Git repository named my-react-router-app appeared during development. Its origin was not established. It is excluded from this local repository and preview and has not been edited.
+
+## Backend and policy blockers
+
+- Authenticated Supabase dashboard identified the supplied reference as the existing PROBASH LINK project; a second project named PROBASH LINK STAGING exists. The account reached its two active Free projects limit. The owner selected an independently authorized development project, then supplied the same existing reference again. A separate dev ref is still required. No key was saved, no existing project was linked, no hosted migrations were run, and no production data was read into this workspace.
+- A Docker-compatible Windows runtime was unavailable. Native PostgreSQL supplied database verification. Google OAuth, Auth email confirmation, two real executive sessions, TOTP step-up, signed private downloads, storage policies, live advisors and authenticated browser journeys are awaiting the isolated Supabase environment.
+- No real executive agreement, account grants, published provider prices or live integrations activated. Historical Saudi and agency-specific fee, installment and refund rules are preserved in [BUSINESS-RULES.md](docs/BUSINESS-RULES.md). Current fees, agreements, licences, staffing and country-specific workflows need owner verification. No real messages or financial transactions occurred.
+
+## Resume
+
+1. Inspect this checkpoint, current Git state and running servers. For hosted acceptance, verify an independently identified dev project's organization, purpose, existing schema, cost and credentials through the authorized account. Update the server allowlist only for that verified development target, rehearse its migrations, then run Google/TOTP, separate executive, private object and authenticated workflow journeys. Maintain the original reference as read-only.
+2. Next independent implementation slice: organization registration through reviewed legal identity, scoped staff invitation/activation and branch/department grants. Then complete the HR workflow from shortlist to interview, offer, onboarding and staff activation, with independent decision and identity checks. Current module-specific gaps are itemized for all 28 domains.
+3. Continue specialized country/visa/medical, commissioning/settlements, provider fulfilment, complaint appeals, portfolio reporting, AI/automation, internationalization, private-file lifecycle/limits and protected policy coverage. Apply only verified rules and integrations.
+4. Local acceptance and release gates are still open. No GitHub push, PR, Vercel release or production deployment.

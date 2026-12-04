@@ -1,0 +1,59 @@
+import { test, expect } from "@playwright/test";
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test("public navigation and page fit at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.screenshot({
+      path: "test-results/home-" + width + ".png",
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    if (width <= 850) await page.getByRole("button", { name: "Menu" }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Overseas jobs" })
+      .click();
+    await page
+      .getByRole("link", { name: /Technical operations assistant/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Technical operations assistant" }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+test("distinct careers and public directory", async ({ page }) => {
+  await page.goto("/careers");
+  await expect(
+    page.getByRole("link", { name: /Client relationship executive/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Technical operations assistant")).toHaveCount(0);
+  await page.goto("/directory");
+  await expect(page.getByText("Development Training Agency")).toBeVisible();
+  await expect(page.getByText("AL ISLAH")).toHaveCount(0);
+});
+test("records a local support enquiry", async ({ page }) => {
+  await page.goto("/contact");
+  await page.getByLabel("Reply email").fill("fixture@example.invalid");
+  await page.getByLabel("Subject").fill("Synthetic preview enquiry");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Submit enquiry" }).click();
+  await expect(page.getByRole("status")).toContainText("recorded");
+});
+test("tracking requires sign-in", async ({ page }) => {
+  await page.goto("/track");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(
+    page.getByRole("heading", { name: "Secure login" }),
+  ).toBeVisible();
+});

@@ -1,0 +1,62 @@
+import {
+  Form,
+  Link,
+  useLoaderData,
+  redirect,
+  data,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { member, posted } from "../../.server/platform";
+type Entry = {
+  id: string;
+  kind: string;
+  title: string;
+  status: string;
+  created_at: string;
+};
+export async function loader({ request }: LoaderFunctionArgs) {
+  const { client, headers } = await member(request);
+  const { data: rows, error } = await client.rpc("global_tracking");
+  if (error) throw data("Tracking unavailable", { status: 503, headers });
+  return data({ rows: rows as Entry[] }, { headers });
+}
+export async function action({ request }: ActionFunctionArgs) {
+  await posted(request);
+  const { client, headers } = await member(request);
+  const { error } = await client.auth.signOut({ scope: "local" });
+  if (error) throw data("Unable to sign out", { status: 503, headers });
+  return redirect("/login", { headers });
+}
+export default function Track() {
+  const { rows } = useLoaderData<typeof loader>();
+  return (
+    <section className="wrap page">
+      <p className="eyebrow">Client workspace</p>
+      <h1>Application tracking</h1>
+      {rows.length === 0 ? (
+        <p>No applications or service requests yet.</p>
+      ) : (
+        <ul className="linklist">
+          {rows.map((r) => (
+            <li key={r.id}>
+              {r.kind === "application" && (
+                <Link to={"/track/documents/" + r.id}>Private documents</Link>
+              )}
+              <b>{r.title}</b> · {r.status} ·{" "}
+              {new Date(r.created_at).toISOString().slice(0, 10)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link to="/track/orders">My service orders →</Link>
+      <br />
+      <Link to="/track/cases">My employment cases →</Link>
+      <br />
+      <Link to="/workspace">Open assigned workspaces →</Link>
+      <Form method="post">
+        <button>Sign out</button>
+      </Form>
+    </section>
+  );
+}

@@ -1,0 +1,168 @@
+import {
+  Form,
+  Link,
+  data,
+  useLoaderData,
+  useActionData,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { z } from "zod";
+import { member, posted } from "../../.server/platform";
+type Org = { id: string; name: string };
+type Review = {
+  id: string;
+  title: string;
+  kind: string;
+  statement: string;
+  status: string;
+};
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  const { client, headers } = await member(request);
+  const index = await client.rpc("global_workspaces");
+  if (index.error)
+    throw data("Workspace unavailable", { status: 503, headers });
+  const scope = index.data as { executive: boolean; organizations: Org[] };
+  let reviews: Review[] = [];
+  let reviewAccess = false;
+  let access = {
+    crm: false,
+    processing: false,
+    finance: false,
+    cases: false,
+    orders: false,
+  };
+  if (params.org) {
+    if (!scope.organizations.some((o) => o.id === params.org))
+      throw data("Access denied", { status: 403, headers });
+    const rights = await client.rpc("global_workspace_access", {
+      target: params.org,
+    });
+    if (rights.error)
+      throw data("Workspace access unavailable", { status: 503, headers });
+    access = rights.data as typeof access;
+    const result = await client.rpc("global_review_queue", {
+      target: params.org,
+    });
+    if (result.error && result.error.code !== "42501")
+      throw data("Review queue unavailable", { status: 503, headers });
+    if (!result.error) {
+      reviews = result.data as Review[];
+      reviewAccess = true;
+    }
+  }
+  return data(
+    {
+      scope,
+      reviews,
+      reviewAccess,
+      access,
+      org: params.org,
+    },
+    { headers },
+  );
+}
+const decision = z.object({
+  application: z.uuid(),
+  previous: z.enum(["submitted", "under_review"]),
+  decision: z.enum(["under_review", "shortlisted", "rejected"]),
+});
+export async function action({ request, params }: ActionFunctionArgs) {
+  const input = decision.safeParse(await posted(request));
+  const { client, headers } = await member(request);
+  if (!input.success || !z.uuid().safeParse(params.org).success)
+    return data(
+      { message: "Invalid review decision." },
+      { status: 400, headers },
+    );
+  const result = await client.rpc("global_review", {
+    target: params.org,
+    ...input.data,
+  });
+  return data(
+    {
+      message: result.error
+        ? "Decision unavailable. Refresh the queue."
+        : "Decision recorded.",
+    },
+    { status: result.error ? 409 : 200, headers },
+  );
+}
+export default function Workspace() {
+  const { scope, org, reviews, reviewAccess, access } =
+    useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  return (
+    <section className="wrap page">
+      <p className="eyebrow">Operations</p>
+      <h1>
+        {scope.organizations.find((o) => o.id === org)?.name ?? "My workspaces"}
+      </h1>
+      <nav className="workspaceLinks" aria-label="Assigned workspaces">
+        <Link to="/auth/mfa">Authenticator</Link>
+        <Link to="/track">My applications</Link>
+        {access.orders && (
+          <Link to={"/organization/" + org + "/orders"}>Provider orders</Link>
+        )}
+        {access.cases && (
+          <Link to={"/organization/" + org + "/cases"}>Employment cases</Link>
+        )}
+        {access.finance && (
+          <Link to={"/organization/" + org + "/finance"}>Finance ledger</Link>
+        )}
+        {access.processing && (
+          <Link to={"/organization/" + org + "/processing"}>
+            Processing & custody
+          </Link>
+        )}
+        {access.crm && (
+          <Link to={"/organization/" + org + "/crm"}>Lead inbox</Link>
+        )}
+        {scope.executive && <Link to="/executive">Executive approvals</Link>}
+        {scope.organizations.map((o) => (
+          <Link to={"/organization/" + o.id} key={o.id}>
+            {o.name}
+          </Link>
+        ))}
+      </nav>
+      {result && <p role="status">{result.message}</p>}
+      {org && (
+        <>
+          <h2>Application reviews</h2>
+          {!reviewAccess ? (
+            <p>Review permission is required for this organization.</p>
+          ) : reviews.length === 0 ? (
+            <p>No applications awaiting review.</p>
+          ) : (
+            reviews.map((r) => (
+              <article className="card" key={r.id}>
+                <small>{r.kind}</small>
+                <h3>{r.title}</h3>
+                <p>{r.statement}</p>
+                <p>Status · {r.status}</p>
+                {["submitted", "under_review"].includes(r.status) && (
+                  <Form method="post">
+                    <input type="hidden" name="application" value={r.id} />
+                    <input type="hidden" name="previous" value={r.status} />
+                    <label>
+                      Decision
+                      <select name="decision">
+                        {r.status === "submitted" ? (
+                          <option value="under_review">Begin review</option>
+                        ) : (
+                          <option value="shortlisted">Shortlist</option>
+                        )}
+                        <option value="rejected">Reject</option>
+                      </select>
+                    </label>
+                    <button className="button">Record decision</button>
+                  </Form>
+                )}
+              </article>
+            ))
+          )}
+        </>
+      )}
+    </section>
+  );
+}

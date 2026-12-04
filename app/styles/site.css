@@ -1,0 +1,525 @@
+@import "@fontsource-variable/inter/wght.css";
+@import "tailwindcss" source(none);
+@source "../routes";
+@source "../root.tsx";
+:root {
+  font-family: "Inter Variable", "Segoe UI", Arial, sans-serif;
+  color: #101f39;
+  background: #fafbfd;
+  line-height: 1.6;
+  font-synthesis: none;
+  --ink: #0b1533;
+  --aqua: #00c8e8;
+  --rule: #d5deea;
+  --muted: #485971;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #00859b;
+  outline-offset: 4px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.wrap {
+  width: min(1216px, 90%);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+  z-index: 2;
+}
+.nav,
+.brand,
+nav,
+.actions,
+.heading,
+.footer,
+.footer > div {
+  display: flex;
+  align-items: center;
+}
+.nav {
+  justify-content: space-between;
+  min-height: 80px;
+}
+.brand {
+  gap: 10px;
+  line-height: 1.1;
+  font-size: 1.08rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+}
+.brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.brand small {
+  display: block;
+  font-weight: 600;
+  color: #54708b;
+  font-size: 0.63rem;
+  line-height: 1.7;
+}
+.brand:hover {
+  text-decoration: none;
+}
+nav {
+  gap: clamp(0.7rem, 2.2vw, 2rem);
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+nav .active {
+  color: #006c80;
+}
+.login,
+.button,
+.glass,
+.menu {
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0.65rem 1.15rem;
+}
+.login {
+  color: white;
+  background: var(--ink);
+}
+.menu {
+  display: none;
+  border: 1px solid var(--rule);
+  background: white;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  background: var(--ink);
+  color: white;
+  overflow: hidden;
+}
+.hero picture,
+.hero picture img,
+.hero:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.hero picture img {
+  object-fit: cover;
+  object-position: center;
+}
+.hero:after {
+  content: "";
+  background: linear-gradient(
+    90deg,
+    rgba(8, 20, 44, 0.95) 0%,
+    rgba(7, 23, 44, 0.83) 35%,
+    rgba(6, 22, 40, 0.14) 76%
+  );
+}
+.heroText {
+  padding-block: clamp(4rem, 7vw, 7rem);
+}
+.eyebrow,
+small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.eyebrow {
+  text-transform: uppercase;
+  color: #126a7e;
+  margin: 0 0 0.8rem;
+}
+.hero .eyebrow {
+  color: #85e8f4;
+}
+.eyebrow i {
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+  border-radius: 100%;
+  background: var(--aqua);
+  margin-right: 0.5rem;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+h1 {
+  font-size: clamp(2.4rem, 5.5vw, 5.1rem);
+  margin-bottom: 1rem;
+}
+.hero h1 {
+  font-size: clamp(3.4rem, 6.6vw, 6.2rem);
+  max-width: 13ch;
+}
+.hero em {
+  font-style: normal;
+  color: #65e7f4;
+}
+.intro,
+.lead {
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  max-width: 54ch;
+}
+.intro {
+  color: #e6eef9;
+  max-width: 45ch;
+  margin: 1.2rem 0 2rem;
+}
+.actions {
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.button {
+  background: #55e0ef;
+  color: #0b2135;
+  border: 1px solid transparent;
+}
+.glass {
+  border: 1px solid #97b4c6;
+  background: #0e243dcc;
+  color: white;
+}
+.section {
+  padding-block: clamp(2.8rem, 5vw, 5rem);
+}
+.heading {
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1.5rem;
+}
+.heading a,
+.band a,
+.back,
+.linklist a,
+.page > a {
+  color: #006a7e;
+  font-weight: 650;
+}
+h2 {
+  font-size: clamp(1.9rem, 3.4vw, 3.1rem);
+  margin: 0;
+}
+.cards,
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.card {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: clamp(1.2rem, 2vw, 2rem);
+  display: block;
+  box-shadow: 0 4px 18px #10284406;
+}
+.card:hover {
+  border-color: #729ba9;
+  text-decoration: none;
+}
+.card h2,
+.card h3 {
+  font-size: 1.4rem;
+  margin: 0.75rem 0;
+}
+.card p,
+.steps p,
+.lead,
+.page form p {
+  color: var(--muted);
+}
+.card p {
+  margin: 0;
+}
+.card b {
+  display: block;
+  margin-top: 1.2rem;
+  font-size: 0.92rem;
+  color: #006a7e;
+}
+.card small {
+  text-transform: uppercase;
+  color: #537084;
+}
+.icon {
+  background: #def7fa;
+  color: #0b6578;
+  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+.band {
+  background: #eaf1f6;
+  border-block: 1px solid var(--rule);
+}
+.steps {
+  list-style: decimal inside;
+  padding: 0;
+  margin: 2rem 0;
+}
+.steps b {
+  margin-left: 0.4rem;
+}
+.steps p {
+  margin: 0.5rem 0;
+}
+.page {
+  padding-block: clamp(2.8rem, 6vw, 6rem);
+  min-height: 65vh;
+}
+.page h1 {
+  margin: 1rem 0;
+}
+.page .cards {
+  margin-top: 1.5rem;
+}
+.narrow {
+  max-width: 730px;
+}
+.lead {
+  margin-bottom: 1.7rem;
+}
+.linklist {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  gap: 0.6rem;
+}
+.linklist a,
+.linklist li,
+.notice {
+  display: block;
+  border: 1px solid var(--rule);
+  background: #edf6fa;
+  padding: 0.9rem 1.15rem;
+  border-radius: 7px;
+}
+.notice {
+  font-size: 0.94rem;
+}
+.page form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: white;
+  margin: 1.5rem 0;
+}
+.page form > button {
+  justify-self: start;
+}
+.page form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 650;
+}
+.page form .check {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 450;
+}
+input:not([type="checkbox"]),
+textarea,
+select {
+  width: 100%;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #879ab0;
+  border-radius: 5px;
+  padding: 0.65rem;
+}
+.page textarea {
+  min-height: 110px;
+}
+.page form p {
+  margin: 0;
+}
+.footer {
+  justify-content: space-between;
+  gap: 2rem;
+  padding-block: 2rem;
+}
+.footer > div {
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+footer {
+  background: #fff;
+  border-top: 1px solid var(--rule);
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -8rem;
+  z-index: 5;
+  background: white;
+  padding: 1rem;
+}
+.skip:focus {
+  top: 0.5rem;
+}
+@media (max-width: 850px) {
+  .menu {
+    display: inline-flex;
+  }
+  nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    padding: 1rem 5%;
+    background: white;
+    box-shadow: 0 6px 12px #10284418;
+  }
+  nav.open {
+    display: grid;
+  }
+  nav a {
+    padding: 0.55rem 0;
+  }
+  .nav {
+    min-height: 66px;
+  }
+  .cards,
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 640px) {
+  .wrap {
+    width: 90%;
+  }
+  .heroText {
+    padding: 2.4rem 0 1.8rem;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .hero picture {
+    position: relative;
+    z-index: 0;
+    display: block;
+    aspect-ratio: 2.3;
+  }
+  .hero picture img {
+    position: static;
+    object-position: center 25%;
+  }
+  .hero:after {
+    display: none;
+  }
+  .hero h1 {
+    font-size: clamp(3.25rem, 12vw, 4.2rem);
+  }
+  .hero .intro {
+    margin: 1rem 0 1.4rem;
+  }
+  .cards,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .heading {
+    align-items: flex-start;
+  }
+  .heading > a {
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  .actions {
+    gap: 0.55rem;
+  }
+  .footer > div {
+    gap: 0.75rem 1rem;
+  }
+  .card {
+    padding: 1.35rem;
+  }
+  .page form {
+    padding: 1.05rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card,
+  .button {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s;
+  }
+  .card:hover {
+    background: #f7fbfc;
+  }
+}
+.workspaceLinks {
+  display: flex;
+  position: static;
+  width: auto;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+  box-shadow: none;
+  background: transparent;
+}
+.workspaceLinks a {
+  color: #006a7e;
+  text-decoration: underline;
+}

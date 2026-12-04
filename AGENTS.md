@@ -1,0 +1,4 @@
+# PROBASH LINK GLOBAL
+Develop only in D:\PROBASH-LINK-GLOBAL. Keep reference projects read-only. Read WORK-CHECKPOINT.md before edits. Use the existing VS Code workspace and strict loopback preview on port 5175. Preserve verified architecture, branding, business rules, RLS and tenant scope.
+Work in vertical slices through source, migrations, server authorization, UI, affected tests, browser review and checkpoint. Use synthetic fixtures. Keep real data, keys, uploads, generated output and local environment files out of Git.
+Verify the exact backend before any hosted operation. Real executive assignments, external delivery, financial transactions and production mutations require explicit approval. Release locally through full checks, authorization, GitHub PR, Vercel preview and separate production approval. Communicate progress in Bangla.

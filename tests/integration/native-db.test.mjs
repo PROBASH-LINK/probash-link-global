@@ -1,0 +1,693 @@
+import test, { before, after, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+
+const tenant = "10000000-0000-4000-8000-000000000001";
+const job = "20000000-0000-4000-8000-000000000001";
+const career = "20000000-0000-4000-8000-000000000002";
+const [clientA, clientB, reviewer, md, dmd, secondTenant] = Array.from(
+  { length: 6 },
+  () => randomUUID(),
+);
+let db;
+before(async () => {
+  db = new pg.Client({
+    host: "127.0.0.1",
+    port: 55435,
+    database: "postgres",
+    user: "global_dev_owner",
+    password: await readFile(".local/db-admin.password", "utf8"),
+  });
+  await db.connect();
+  const path = (await db.query("show data_directory")).rows[0].data_directory
+    .replaceAll("\\", "/")
+    .toLowerCase();
+  assert.equal(path, "d:/probash-link-global/.local/postgres");
+});
+after(async () => {
+  await db?.end();
+});
+beforeEach(async () => {
+  await db.query("begin");
+  await db.query(
+    "insert into auth.users(id,email_confirmed_at) select uid,now() from unnest($1::uuid[]) uid",
+    [[clientA, clientB, reviewer, md, dmd]],
+  );
+  await db.query(
+    "insert into public.organizations(id,code,display_name,active) values($1,$2,$2,true)",
+    [secondTenant, secondTenant],
+  );
+  await db.query(
+    "insert into public.executive_assignments values($1,'MD',true),($2,'DMD',true)",
+    [md, dmd],
+  );
+  await db.query(
+    "insert into public.memberships(org_id,person_id,active) values($1,$2,true)",
+    [tenant, reviewer],
+  );
+  await db.query(
+    "insert into public.entitlements values($1,'M10',now(),null)",
+    [tenant],
+  );
+  await db.query(
+    "insert into public.permission_grants values($1,$2,'recruitment.review',null)",
+    [tenant, reviewer],
+  );
+});
+afterEach(() => db.query("rollback"));
+async function as(id, aal = "aal1") {
+  await db.query("reset role");
+  await db.query("select set_config('request.jwt.claims',$1,true)", [
+    JSON.stringify({ sub: id, aal }),
+  ]);
+  await db.query("set local role authenticated");
+}
+async function submit(listing = job) {
+  return (
+    await db.query(
+      "select public.global_apply($1,'Synthetic application statement') as id",
+      [listing],
+    )
+  ).rows[0].id;
+}
+async function denied(sql, params = [], code = "42501") {
+  await db.query("savepoint expected_denial");
+  await assert.rejects(
+    () => db.query(sql, params),
+    (e) => e.code === code,
+  );
+  await db.query("rollback to savepoint expected_denial");
+}
+async function propose() {
+  await as(md, "aal2");
+  return (
+    await db.query(
+      "select public.global_propose($1,'M21',now()+interval '7 days') as id",
+      [tenant],
+    )
+  ).rows[0].id;
+}
+
+test("public catalog only shows active published profiles", async () => {
+  await db.query("set local role anon");
+  const value = (await db.query("select public.global_catalog() c")).rows[0].c;
+  assert.deepEqual(
+    value.organizations.map((x) => x.name),
+    ["Development Training Agency"],
+  );
+  assert.equal(value.listings.length, 2);
+});
+test("anonymous role cannot read applications or execute privileged actions", async () => {
+  await db.query("set local role anon");
+  await denied("select * from public.applications");
+  await denied("select public.global_approve($1)", [randomUUID()]);
+});
+test("submission retries retain one application and one audit event", async () => {
+  await as(clientA);
+  const id = await submit();
+  assert.equal(await submit(), id);
+  await db.query("reset role");
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from public.activity_log where resource=$1",
+        [id],
+      )
+    ).rows[0].n,
+    1,
+  );
+});
+test("applicants see only their own tracking", async () => {
+  await as(clientA);
+  await submit();
+  assert.equal(
+    (await db.query("select public.global_tracking() t")).rows[0].t.length,
+    1,
+  );
+  await as(clientB);
+  assert.equal(
+    (await db.query("select public.global_tracking() t")).rows[0].t.length,
+    0,
+  );
+});
+test("unverified identity cannot apply", async () => {
+  await db.query("update auth.users set email_confirmed_at=null where id=$1", [
+    clientA,
+  ]);
+  await as(clientA);
+  await denied(
+    "select public.global_apply($1,'Synthetic application statement')",
+    [job],
+  );
+});
+test("organization queue separates overseas and corporate review permissions", async () => {
+  await as(clientA);
+  await submit();
+  await submit(career);
+  await as(reviewer);
+  const rows = (
+    await db.query("select public.global_review_queue($1) q", [tenant])
+  ).rows[0].q;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].kind, "jobs");
+  await denied("select public.global_review_queue($1)", [secondTenant]);
+});
+test("authorized decisions are current-state checked and visible in tracking", async () => {
+  await as(clientA);
+  const id = await submit();
+  await as(reviewer);
+  await db.query(
+    "select public.global_review($1,$2,'submitted','under_review')",
+    [tenant, id],
+  );
+  await denied(
+    "select public.global_review($1,$2,'submitted','rejected')",
+    [tenant, id],
+    "P0001",
+  );
+  await as(clientA);
+  assert.equal(
+    (await db.query("select public.global_tracking() t")).rows[0].t[0].status,
+    "under_review",
+  );
+});
+test("membership revocation takes effect before next operation", async () => {
+  await as(reviewer);
+  await db.query("select public.global_review_queue($1)", [tenant]);
+  await db.query("reset role");
+  await db.query(
+    "update public.memberships set active=false where person_id=$1",
+    [reviewer],
+  );
+  await as(reviewer);
+  await denied("select public.global_review_queue($1)", [tenant]);
+});
+test("complaint intake is private and works without organization subscription", async () => {
+  await as(clientA);
+  const key = randomUUID(),
+    args = [
+      key,
+      "complaint",
+      "Synthetic complaint",
+      "Confidential training case",
+    ];
+  const sql = "select public.global_request($1,$2,$3,$4) id";
+  const first = await db.query(sql, args);
+  assert.equal((await db.query(sql, args)).rows[0].id, first.rows[0].id);
+  await denied(
+    sql,
+    [key, "travel", "Synthetic enquiry", "Different request payload"],
+    "P0001",
+  );
+  await as(clientB);
+  assert.equal(
+    (await db.query("select * from public.service_requests")).rowCount,
+    0,
+  );
+});
+test("AAL1 executive cannot open the approval queue", async () => {
+  await as(md);
+  await denied("select public.global_executive_queue()");
+});
+test("proposer cannot approve their own protected request", async () => {
+  const id = await propose();
+  await denied("select public.global_approve($1)", [id]);
+});
+test("independent verified executive activates once and records both actors", async () => {
+  const id = await propose();
+  await as(dmd, "aal2");
+  await db.query("select public.global_approve($1)", [id]);
+  await denied("select public.global_approve($1)", [id]);
+  await db.query("reset role");
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from public.entitlements where org_id=$1 and module='M21'",
+        [tenant],
+      )
+    ).rows[0].n,
+    1,
+  );
+  assert.equal(
+    (
+      await db.query(
+        "select count(distinct actor)::int n from public.activity_log where resource=$1",
+        [id],
+      )
+    ).rows[0].n,
+    2,
+  );
+});
+test("expired approval cannot execute", async () => {
+  const id = await propose();
+  await db.query("reset role");
+  await db.query(
+    "update public.governance_changes set expires_at=now()-interval '1 minute' where id=$1",
+    [id],
+  );
+  await as(dmd, "aal2");
+  await denied("select public.global_approve($1)", [id]);
+});
+test("revoking proposer blocks the outstanding protected change", async () => {
+  const id = await propose();
+  await db.query("reset role");
+  await db.query(
+    "update public.executive_assignments set active=false where person_id=$1",
+    [md],
+  );
+  await as(dmd, "aal2");
+  await denied("select public.global_approve($1)", [id]);
+});
+test("restricted web login can record, retry and rate-limit synthetic intake without reading it", async () => {
+  await db.query("set local role global_public_web");
+  const key = randomUUID(),
+    bucket = "a".repeat(64),
+    sql =
+      "select global_private.contact_submit($1,$2,'support','fixture@example.invalid','Synthetic subject')";
+  await db.query(sql, [key, bucket]);
+  await db.query(sql, [key, bucket]);
+  for (let i = 0; i < 4; i++) await db.query(sql, [randomUUID(), bucket]);
+  await denied(sql, [randomUUID(), bucket], "PL429");
+  await denied("select * from global_private.contact_intake");
+  await db.query("reset role");
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from global_private.contact_intake where throttle_key=$1",
+        [bucket],
+      )
+    ).rows[0].n,
+    5,
+  );
+});
+async function grant(org, person, domain, capability) {
+  await db.query("reset role");
+  await db.query(
+    "insert into public.memberships(org_id,person_id,active) values ($1,$2,true) on conflict do nothing",
+    [org, person],
+  );
+  await db.query(
+    "insert into public.entitlements values($1,$2,now(),null) on conflict do nothing",
+    [org, domain],
+  );
+  await db.query(
+    "insert into public.permission_grants values($1,$2,$3,null) on conflict do nothing",
+    [org, person, capability],
+  );
+}
+test("CRM allocates eligible staff evenly and retains the assignee on duplicate intake", async () => {
+  await grant(tenant, reviewer, "M09", "crm.intake");
+  for (const person of [clientA, clientB]) {
+    await grant(tenant, person, "M09", "crm.assigned");
+    await as(person);
+    await db.query("select public.global_crm_availability($1,true)", [tenant]);
+  }
+  await as(reviewer);
+  const intake = "select public.global_crm_intake($1,$2,'Training lead') id";
+  const a = (await db.query(intake, [tenant, "fixture-A"])).rows[0].id;
+  await db.query(intake, [tenant, "fixture-B"]);
+  assert.equal((await db.query(intake, [tenant, "fixture-A"])).rows[0].id, a);
+  for (const person of [clientA, clientB]) {
+    await as(person);
+    const rows = (
+      await db.query("select public.global_crm_queue($1) q", [tenant])
+    ).rows[0].q.leads;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].mine, true);
+    await db.query(
+      "select public.global_crm_progress($1,$2,'new','contacted')",
+      [tenant, rows[0].id],
+    );
+  }
+  await as(reviewer);
+  await denied("select public.global_crm_queue($1)", [secondTenant]);
+});
+test("CRM retains pending enquiry when no eligible agent is available", async () => {
+  await grant(tenant, reviewer, "M09", "crm.intake");
+  await as(reviewer);
+  await db.query(
+    "select public.global_crm_intake($1,'test-source','New enquiry')",
+    [tenant],
+  );
+  const row = (await db.query("select public.global_crm_queue($1) q", [tenant]))
+    .rows[0].q.leads[0];
+  assert.equal(row.assigned, false);
+});
+async function custodyFixture() {
+  await as(clientA);
+  const application = await submit();
+  await db.query("reset role");
+  await db.query(
+    "update public.applications set status='shortlisted' where id=$1",
+    [application],
+  );
+  await grant(tenant, reviewer, "M14", "processing.send");
+  await grant(secondTenant, clientB, "M14", "processing.receive");
+  const agreement = (
+    await db.query(
+      "insert into public.processing_agreements(source_org,processing_org,licensed_agency,designated_officer,valid_from,valid_until,approved) values($1,$2,$2,$3,now(),now()+interval '30 days',true) returning id",
+      [tenant, secondTenant, clientB],
+    )
+  ).rows[0].id;
+  await as(reviewer);
+  const id = (
+    await db.query(
+      "select public.global_processing_request($1,$2,$3,now()+interval '5 days','request-01') as id",
+      [tenant, application, agreement],
+    )
+  ).rows[0].id;
+  return { id, application, agreement };
+}
+test("processing acceptance, handover, receiving and return preserve original ownership and six receipts", async () => {
+  const { id, application } = await custodyFixture();
+  const step = "select public.global_custody_step($1,$2,$3,$4)";
+  await denied(step, [tenant, id, "received", "invalid-receipt"]);
+  for (const [person, org, status] of [
+    [clientB, secondTenant, "accepted"],
+    [reviewer, tenant, "offered"],
+    [clientB, secondTenant, "received"],
+    [clientB, secondTenant, "return_offered"],
+    [reviewer, tenant, "returned"],
+  ]) {
+    await as(person);
+    await db.query(step, [org, id, status, "receipt-" + status]);
+  }
+  const item = (
+    await db.query("select public.global_processing_desk($1) q", [tenant])
+  ).rows[0].q.cases[0];
+  assert.equal(item.mine, true);
+  assert.equal(item.history.length, 6);
+  assert.equal(item.status, "returned");
+  await db.query("reset role");
+  assert.equal(
+    (
+      await db.query("select org_id from public.applications where id=$1", [
+        application,
+      ])
+    ).rows[0].org_id,
+    tenant,
+  );
+});
+test("external officer access is case-bound and ends with the agreement", async () => {
+  const { id, agreement } = await custodyFixture();
+  await grant(secondTenant, dmd, "M14", "processing.receive");
+  await as(dmd);
+  assert.equal(
+    (
+      await db.query("select public.global_processing_desk($1) q", [
+        secondTenant,
+      ])
+    ).rows[0].q.cases.length,
+    0,
+  );
+  await denied(
+    "select public.global_custody_step($1,$2,'accepted','receipt-other')",
+    [secondTenant, id],
+  );
+  await db.query("reset role");
+  await db.query(
+    "update public.processing_agreements set approved=false where id=$1",
+    [agreement],
+  );
+  await as(clientB);
+  await denied(
+    "select public.global_custody_step($1,$2,'accepted','receipt-revoked')",
+    [secondTenant, id],
+  );
+});
+async function financeFixture() {
+  await grant(tenant, clientA, "M20", "finance.enter");
+  await grant(tenant, clientB, "M20", "finance.approve");
+  await grant(tenant, reviewer, "M20", "finance.reconcile");
+  const policy = (
+    await db.query(
+      "insert into public.finance_policies(org_id,book,label,version,currency,amount,effective_from,approved) values($1,'recruitment','Synthetic fixture','TEST-1','BDT',123.45,now(),true) returning id",
+      [tenant],
+    )
+  ).rows[0].id;
+  await as(clientA);
+  return policy;
+}
+test("posting and reconciliation require three separate identities; a reversal nets the amount to zero", async () => {
+  const policy = await financeFixture(),
+    key = randomUUID();
+  const enter = "select public.global_finance_enter($1,$2,$3,$4,$5) id";
+  const args = [tenant, policy, null, "fixture-receipt", key],
+    entry = (await db.query(enter, args)).rows[0].id;
+  assert.equal((await db.query(enter, args)).rows[0].id, entry);
+  await grant(tenant, clientA, "M20", "finance.approve");
+  await as(clientA);
+  await denied("select public.global_finance_confirm($1,$2,'post')", [
+    tenant,
+    entry,
+  ]);
+  await as(clientB);
+  await db.query("select public.global_finance_confirm($1,$2,'post')", [
+    tenant,
+    entry,
+  ]);
+  await grant(tenant, clientB, "M20", "finance.reconcile");
+  await as(clientB);
+  await denied("select public.global_finance_confirm($1,$2,'reconcile')", [
+    tenant,
+    entry,
+  ]);
+  await as(reviewer);
+  await db.query("select public.global_finance_confirm($1,$2,'reconcile')", [
+    tenant,
+    entry,
+  ]);
+  await as(clientA);
+  const reversal = (
+    await db.query(enter, [
+      tenant,
+      null,
+      entry,
+      "fixture-correction",
+      randomUUID(),
+    ])
+  ).rows[0].id;
+  await as(clientB);
+  await db.query("select public.global_finance_confirm($1,$2,'post')", [
+    tenant,
+    reversal,
+  ]);
+  await db.query("reset role");
+  const posted = await db.query(
+    "select sum(amount)::text balance,count(*)::int n from public.finance_entries where org_id=$1 and posted_at is not null",
+    [tenant],
+  );
+  assert.equal(posted.rows[0].balance, "0.00");
+  assert.equal(posted.rows[0].n, 2);
+});
+test("revoking policy prevents posting a pending entry and finance access remains tenant scoped", async () => {
+  const policy = await financeFixture(),
+    entry = (
+      await db.query(
+        "select public.global_finance_enter($1,$2,null,'fixture-receipt',$3) as id",
+        [tenant, policy, randomUUID()],
+      )
+    ).rows[0].id;
+  await db.query("reset role");
+  await db.query(
+    "update public.finance_policies set approved=false where id=$1",
+    [policy],
+  );
+  await as(clientB);
+  await denied("select public.global_finance_confirm($1,$2,'post')", [
+    tenant,
+    entry,
+  ]);
+  await denied("select public.global_finance_desk($1)", [secondTenant]);
+});
+test("country workflow requires independently verified employment, contract, reconciliation and resolved dispute before closure", async () => {
+  await as(clientA);
+  const application = await submit();
+  await db.query("reset role");
+  await db.query(
+    "update public.applications set status='shortlisted' where id=$1",
+    [application],
+  );
+  await grant(tenant, reviewer, "M19", "case.manage");
+  await grant(tenant, reviewer, "M19", "case.close");
+  for (const domain of ["M17", "M18", "M20"]) {
+    await grant(tenant, clientB, domain, "stage.record");
+    await grant(tenant, md, domain, "stage.verify");
+  }
+  await grant(tenant, reviewer, "M22", "dispute.resolve");
+  await grant(tenant, dmd, "M22", "dispute.resolve");
+  const w = (
+    await db.query(
+      "insert into public.country_workflows(country,version,approved) values('ZZ','TEST-1',true) returning id",
+    )
+  ).rows[0].id;
+  const stages = [
+    ["arrival", "M17"],
+    ["employment_verified", "M18"],
+    ["contract_verified", "M18"],
+    ["financial_reconciliation", "M20"],
+  ];
+  for (const [i, [code, domain]] of stages.entries())
+    await db.query("insert into public.country_stages values($1,$2,$3,$3,$4)", [
+      w,
+      i + 1,
+      code,
+      domain,
+    ]);
+  await as(reviewer);
+  const id = (
+    await db.query(
+      "select public.global_case_open($1,$2,$3,$4,now()+interval '10 days') id",
+      [tenant, application, w, clientB],
+    )
+  ).rows[0].id;
+  await as(clientA);
+  assert.equal(
+    (await db.query("select public.global_my_cases() q")).rows[0].q[0].stages
+      .length,
+    4,
+  );
+  const dispute = (
+    await db.query(
+      "select public.global_case_dispute($1,$2,'Synthetic confidential complaint') id",
+      [id, reviewer],
+    )
+  ).rows[0].id;
+  await as(clientB);
+  await denied(
+    "select public.global_stage_record($1,$2,3,'out-of-sequence',false)",
+    [tenant, id],
+  );
+  for (let step = 1; step <= stages.length; step++) {
+    await as(clientB);
+    await db.query(
+      "select public.global_stage_record($1,$2,$3,'synthetic-evidence',false)",
+      [tenant, id, step],
+    );
+    await as(md, "aal2");
+    await db.query("select public.global_stage_record($1,$2,$3,null,true)", [
+      tenant,
+      id,
+      step,
+    ]);
+    if (step === 1) {
+      await as(reviewer);
+      await denied(
+        "select public.global_case_close($1,$2)",
+        [tenant, id],
+        "P0001",
+      );
+    }
+  }
+  await as(reviewer);
+  await denied("select public.global_case_close($1,$2)", [tenant, id], "P0001");
+  await denied(
+    "select public.global_resolve_dispute($1,$2,'resolved_with_compensation','test-resolution')",
+    [tenant, dispute],
+  );
+  await as(dmd, "aal2");
+  const desk = (
+    await db.query("select public.global_case_desk($1) q", [tenant])
+  ).rows[0].q;
+  assert.equal(desk.cases[0].disputes.length, 1);
+  await db.query(
+    "select public.global_resolve_dispute($1,$2,'resolved_with_compensation','test-resolution')",
+    [tenant, dispute],
+  );
+  await as(reviewer);
+  await db.query("select public.global_case_close($1,$2)", [tenant, id]);
+  await as(clientA);
+  assert.equal(
+    (await db.query("select public.global_my_cases() q")).rows[0].q[0].status,
+    "closed_successfully",
+  );
+  await db.query(
+    "select public.global_case_dispute($1,null,'Subsequent training concern')",
+    [id],
+  );
+  assert.equal(
+    (await db.query("select public.global_my_cases() q")).rows[0].q[0].status,
+    "active",
+  );
+});
+
+test("service request is matched to the chosen entitled provider and requires client acceptance before delivery", async () => {
+  await grant(tenant, reviewer, "M23", "order.fulfil");
+  const offer = (
+    await db.query(
+      "insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'travel','Synthetic travel service','test-contract',true,now()+interval '30 days') returning id",
+      [tenant],
+    )
+  ).rows[0].id;
+  await as(clientA);
+  const req = (
+    await db.query(
+      "select public.global_request($1,'travel','Trip enquiry','Synthetic group itinerary') id",
+      [randomUUID()],
+    )
+  ).rows[0].id;
+  const options = (await db.query("select public.global_order_options() q"))
+    .rows[0].q;
+  assert.equal(options.offers.length, 1);
+  const order = (
+    await db.query("select public.global_order_open($1,$2) id", [req, offer])
+  ).rows[0].id;
+  await as(clientB);
+  await denied("select public.global_order_step($1,'accepted',null)", [order]);
+  await as(reviewer);
+  await db.query(
+    "select public.global_order_quote($1,$2,'Synthetic itinerary details',100.25,'BDT',now()+interval '5 days')",
+    [tenant, order],
+  );
+  await denied("select public.global_order_step($1,'delivered','receipt')", [
+    order,
+  ]);
+  await as(clientA);
+  await db.query("select public.global_order_step($1,'accepted',null)", [
+    order,
+  ]);
+  await as(reviewer);
+  await db.query(
+    "select public.global_order_step($1,'delivered','training-delivery-ref')",
+    [order],
+  );
+  await as(clientA);
+  await db.query("select public.global_order_step($1,'completed',null)", [
+    order,
+  ]);
+  const row = (await db.query("select public.global_orders(null) q")).rows[0]
+    .q[0];
+  assert.equal(row.status, "completed");
+  assert.equal(row.amount, "100.25");
+  await as(clientB);
+  assert.equal(
+    (await db.query("select public.global_orders(null) q")).rows[0].q.length,
+    0,
+  );
+});
+
+test("private document policy predicate binds verified owner and application", async () => {
+  await as(clientA);
+  const application = await submit();
+  const filename = randomUUID() + ".pdf";
+  const path = clientA + "/" + application + "/" + filename;
+  const check = async (name) =>
+    (
+      await db.query("select global_private.own_application_file($1) allowed", [
+        name,
+      ])
+    ).rows[0].allowed;
+  assert.equal(await check(path), true);
+  assert.equal(
+    await check(clientA + "/" + randomUUID() + "/" + filename),
+    false,
+  );
+  await as(clientB);
+  assert.equal(await check(path), false);
+  assert.equal(
+    await check(clientB + "/" + application + "/" + filename),
+    false,
+  );
+});

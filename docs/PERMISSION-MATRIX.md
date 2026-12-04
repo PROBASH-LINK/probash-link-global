@@ -1,0 +1,41 @@
+# Permission and scope matrix
+
+Proposed authorization contract for the approved modules. Unit and integration results belong in WORK-CHECKPOINT.md. The assignments below describe eligible authorities. Real executive authority, signed partner agreements, employee activation, plan exceptions and case grants each require independent approval.
+
+| Principal | Eligible operations | Required scope and evidence |
+| --- | --- | --- |
+| Anonymous visitor | Read approved public pages and published opportunity fields, submit public intake or a tracking challenge | Public allowlist, abuse controls, schema validation and uniform tracking response |
+| Verified client | Read personally bound application, status history, approved financial and receiving information, submit authorized evidence or complaint | Active verified client binding to each resource. Exclude internal notes, unapproved results and other subjects' documents |
+| Employee / staff | Self-service, assigned tasks, authorized evidence and confidential complaints | Active employee-account binding, membership, entitlement and scoped permission. Self-service rules apply to support personnel |
+| Officer / manager | Work explicitly granted stages, queues, teams or branches | Active membership, exact permission, branch/department/assignment bounds and evidence requirements |
+| Organization administrator | Delegated membership, invitation, assignment and organization management | Own organization and delegation ceiling. Actor cannot issue higher authority, extend beyond grant expiry or change protected roles alone |
+| Processing officer / external agency | Accept or handle assigned files, stage evidence and custody receipts | Active agreement, named processing office, exact case assignment, responsible officer and field allowlist |
+| Partner / representative | Fulfil contracted services, confirm assigned receipt or airport handover | Active verified membership and case/order-bound agreement. Do not infer portfolio-wide privileges from being a counterparty |
+| Founder / DMD | Approved central operations, scoped reporting, authorized organization and staff management | Independent verified assignment and current governance terms. Determine platform and organization scope per action. Require MFA for privileged work |
+| Authorized dual-approval signers | Vote and execute protected changes | Distinct qualified executive identities, eligible independent review, immutable payload and expiry. Revalidate approval, membership and assurance at execution |
+| Financial maker, checker and reconciler | Enter obligation, approve posting or perform reconciliation respectively | Separate actors where duties conflict, exact tenant and policy version, approved currency, append-only posting, MFA at required step |
+| Independent investigator | Secret evidence, investigation, appeal and closure | Authorized assignment, purpose and sensitivity clearance. Check conflict of interest against complaint subjects and original decision on appeal |
+| Automation / AI | Act on a bounded task through the same domain service available to its actor | Purpose-bound actor, current grant, configured provider, budget, consent and explicit approval for sensitive effects. Recheck on retry |
+| Restore operator | Restore an approved backup to the authorized target and log validation | Independent scope, verified backup and separate production authorization. Any production-destructive proposal follows protected governance |
+
+## Decision and enforcement
+
+1. Validate the authenticated identity against the identity service and server-verified subject. Fetch authoritative membership, platform assignment, expiry and revocation from database records. Ignore user-editable metadata and untrusted organization headers.
+2. Resolve the requested action, effective entitlement, permission and resource. Check owner organization, branch, department or explicit third-party case grant. A request body or URL may select a resource but cannot prove rights to it.
+3. Check field sensitivity, action preconditions, verified multi-factor assurance, delegation ceiling, conflicting duties, protected approval payload, expiry and exceptional essential-service access. Missing policy is a denial. Preserve complaint and authorized statutory/export access according to approved policy.
+4. Route guarded writes through private server-side services and transaction-scoped database operations. Use caller-scoped credentials for ordinary access. Restrict function execution grants; keep elevated functions narrowly scoped, use a pinned search path and recheck identity, scope and authorization inside each privileged function. Set row-level security and least-privilege grants on exposed tables and views.
+5. Scope storage objects through database evidence bindings. Both table visibility and private storage authorization must succeed. Authorize each upload, download and evidence-version attachment. Bound signed link expiry by current authority and document sensitivity.
+6. Lock the protected resource where concurrent requests conflict. Record transitions and audit facts in the same transaction as the change. Recheck access when opening sensitive views, accepting approvals, sending asynchronous effects or reusing cached results.
+
+## High-risk actions
+
+| Action | Positive condition | Denial or hold |
+| --- | --- | --- |
+| Executive removal, demotion, authority reduction, agreement cancellation, ownership transfer or protected policy change | Frozen canonical payload, distinct qualified signers with step-up, bounded validity, transactional execution and retained history | Same signer identity, altered target/payload, policy downgrade, expired grant or proposal, missing required signer |
+| Major financial commitment, infrastructure transfer or destructive production action | Governance agreement specifies threshold and signers; both approvals and separate real-world release/production authority documented | Missing threshold, unexpected charges, production target mismatch or unsettled dispute |
+| Executive proposal involving an interested party | Signed governance policy explicitly defines eligibility, abstention and dispute process. Independent verification separates proposing, approval and execution duties | Conflicted or self-approving identities cannot authorize their own change. Unresolvable deadlock enters documented lawful independent review |
+| Emergency recovery | Verified authority and independent lawful recovery procedure with time-bounded custody and immutable event history | Hidden credential, permanent personal override or unilateral protected action |
+| Delegate or invite | Check issuer authority, maximum expiry, allowed roles, organization and resource boundaries, verified recipient identity and single-use invitation | Scope expansion, duplicate conflicting binding or expired invite |
+| View confidential allegation, health or payroll field | Explicit field permission and authorized case/employee context | General dashboards, unscoped membership, job designation alone or a complaint subject acting as sole closer |
+| Expired subscription | Essential complaint/statutory access or authorized export path expresses a documented exception | Ordinary operations requiring expired entitlement |
+| Reconcile or reverse | Independent authorized actor, original immutable reference, decimal currency, reason and approved policy | Silent modification/deletion of posted entries or maker approving their own transaction |

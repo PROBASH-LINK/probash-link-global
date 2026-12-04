@@ -1,0 +1,137 @@
+import {
+  Form,
+  data,
+  useActionData,
+  useLoaderData,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { z } from "zod";
+import { member, posted } from "../../.server/platform";
+type Queue = {
+  organizations: { id: string; name: string }[];
+  changes: {
+    id: string;
+    org: string;
+    module: string;
+    until: string;
+    expires: string;
+    canApprove: boolean;
+  }[];
+};
+export async function loader({ request }: LoaderFunctionArgs) {
+  const { client, headers } = await member(request);
+  const result = await client.rpc("global_executive_queue");
+  if (result.error)
+    throw data("Executive assignment and verified MFA required", {
+      status: result.error.code === "42501" ? 403 : 503,
+      headers,
+    });
+  return data(result.data as Queue, { headers });
+}
+const proposal = z.object({
+  target: z.uuid(),
+  domain: z.string().regex(/^M(0[1-9]|1[0-9]|2[0-8])$/),
+  until_date: z.iso.date(),
+});
+export async function action({ request }: ActionFunctionArgs) {
+  const form = await posted(request);
+  const { client, headers } = await member(request);
+  if (form.intent === "approve" && z.uuid().safeParse(form.id).success) {
+    const r = await client.rpc("global_approve", { change_id: form.id });
+    return data(
+      {
+        message: r.error
+          ? "Approval unavailable. Refresh to see current requests."
+          : "Approval executed.",
+      },
+      { status: r.error ? 409 : 200, headers },
+    );
+  }
+  const input = proposal.safeParse(form);
+  if (form.intent !== "propose" || !input.success)
+    return data(
+      { message: "Check the organization, module and expiry date." },
+      { status: 400, headers },
+    );
+  const r = await client.rpc("global_propose", {
+    ...input.data,
+    until_date: input.data.until_date + "T00:00:00Z",
+  });
+  return data(
+    {
+      message: r.error
+        ? "Proposal could not be recorded."
+        : "Proposal recorded for independent approval.",
+    },
+    { status: r.error ? 409 : 200, headers },
+  );
+}
+export default function Approvals() {
+  const q = useLoaderData<typeof loader>(),
+    result = useActionData<typeof action>();
+  return (
+    <section className="wrap page narrow">
+      <p className="eyebrow">Executive workspace</p>
+      <h1>Entitlement approvals</h1>
+      <p>
+        Both executive identities must verify MFA. An independent executive
+        approves the exact organization, module and expiry.
+      </p>
+      {result && <p role="status">{result.message}</p>}
+      <Form method="post">
+        <input type="hidden" name="intent" value="propose" />
+        <label>
+          Organization
+          <select name="target">
+            {q.organizations.map((o) => (
+              <option value={o.id} key={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Module
+          <select name="domain">
+            {Array.from(
+              { length: 28 },
+              (_, i) => "M" + String(i + 1).padStart(2, "0"),
+            ).map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Access expires at midnight UTC
+          <input type="date" name="until_date" required />
+        </label>
+        <button className="button">Submit proposal</button>
+      </Form>
+      <h2>Pending proposals</h2>
+      {q.changes.length === 0 ? (
+        <p>No pending proposals.</p>
+      ) : (
+        q.changes.map((c) => (
+          <article className="card" key={c.id}>
+            <h3>
+              {c.org} · {c.module}
+            </h3>
+            <p>
+              Access until {c.until}. Proposal expires {c.expires}.
+            </p>
+            {c.canApprove ? (
+              <Form method="post">
+                <input type="hidden" name="intent" value="approve" />
+                <input type="hidden" name="id" value={c.id} />
+                <button className="button">Approve and activate</button>
+              </Form>
+            ) : (
+              <p>Awaiting the other executive.</p>
+            )}
+          </article>
+        ))
+      )}
+    </section>
+  );
+}

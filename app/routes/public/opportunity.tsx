@@ -1,0 +1,74 @@
+import {
+  Form,
+  useLoaderData,
+  useActionData,
+  data,
+  redirect,
+  type LoaderFunctionArgs,
+  type ActionFunctionArgs,
+} from "react-router";
+import { catalog, member, posted } from "../../.server/platform";
+import { applicationInput } from "../../core/validation/forms";
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  const kind = new URL(request.url).pathname.startsWith("/jobs/")
+    ? "jobs"
+    : "careers";
+  const listing = (await catalog(request)).listings.find(
+    (x) => x.id === params.id && x.kind === kind,
+  );
+  if (!listing) throw new Response(null, { status: 404 });
+  return listing;
+}
+export async function action(args: ActionFunctionArgs) {
+  const { request, params } = args;
+  const form = await posted(request);
+  const { client, headers } = await member(request);
+  const input = applicationInput.safeParse({
+    id: params.id,
+    statement: form.statement,
+  });
+  if (!input.success)
+    return data(
+      { error: "Enter a statement of 10 to 3,000 characters." },
+      { status: 400, headers },
+    );
+  const listing = await loader(args);
+  const result = await client.rpc("global_apply", {
+    listing: listing.id,
+    motivation: input.data.statement,
+  });
+  if (result.error)
+    return data(
+      { error: "Application could not be saved." },
+      { status: 409, headers },
+    );
+  return redirect("/track", { headers });
+}
+export default function Opportunity() {
+  const x = useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  return (
+    <section className="wrap page narrow">
+      <p className="eyebrow">
+        {x.kind === "jobs" ? "Overseas opportunity" : "Corporate opportunity"}
+      </p>
+      <h1>{x.title}</h1>
+      <p>
+        {x.organization} · {x.location}
+      </p>
+      <p className="lead">{x.summary}</p>
+      <Form method="post">
+        <label>
+          Application statement
+          <textarea name="statement" minLength={10} maxLength={3000} required />
+        </label>
+        <p>
+          A verified account is required. Use synthetic information in this
+          preview.
+        </p>
+        {result && <p role="alert">{result.error}</p>}
+        <button className="button">Submit application</button>
+      </Form>
+    </section>
+  );
+}

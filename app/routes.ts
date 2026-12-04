@@ -1,0 +1,33 @@
+import { index, route, type RouteConfig } from "@react-router/dev/routes";
+export default [
+  index("routes/public/home.tsx"),
+  route("services", "routes/public/services.tsx"),
+  route("directory", "routes/public/directory.tsx"),
+  route("jobs", "routes/public/listings.tsx", { id: "jobs" }),
+  route("careers", "routes/public/listings.tsx", { id: "careers" }),
+  route("jobs/:id", "routes/public/opportunity.tsx", { id: "job" }),
+  route("careers/:id", "routes/public/opportunity.tsx", { id: "career" }),
+  route("contact", "routes/public/contact.tsx"),
+  route("auth/mfa", "routes/auth/mfa.tsx"),
+  route("track/documents/:id", "routes/client/documents.tsx"),
+  route("login", "routes/auth/login.tsx"),
+  route("auth/callback", "routes/auth/callback.ts"),
+  route("executive", "routes/executive/approvals.tsx"),
+  route("workspace", "routes/organization/workspace.tsx"),
+  route("organization/:org/orders", "routes/partner/orders.tsx", {
+    id: "providerOrders",
+  }),
+  route("track/orders", "routes/partner/orders.tsx", { id: "myOrders" }),
+  route("organization/:org/cases", "routes/organization/cases.tsx"),
+  route("track/cases", "routes/client/cases.tsx"),
+  route("organization/:org/finance", "routes/organization/finance.tsx"),
+  route("organization/:org/processing", "routes/processing-office/desk.tsx"),
+  route("organization/:org/crm", "routes/organization/crm.tsx"),
+  route("organization/:org", "routes/organization/workspace.tsx", {
+    id: "organization",
+  }),
+  route("track", "routes/client/track.tsx"),
+  route("request/:category", "routes/client/request.tsx"),
+  route("complaints", "routes/client/request.tsx", { id: "complaints" }),
+  route(":page", "routes/public/info.tsx"),
+] satisfies RouteConfig;

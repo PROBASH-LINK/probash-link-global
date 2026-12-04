@@ -1,0 +1,6 @@
+-- Development fixtures. Reference organizations are deliberately inactive.
+insert into public.organizations(code,display_name) values ('al-islah','AL ISLAH'),('fly-ayman','FLY AYMAN'),('mahmuda','MAHMUDA GLOBAL'),('srp','SRP INTERNATIONAL'),('thawabet','THAWABET') on conflict(code) do nothing;
+insert into public.organizations(id,code,display_name,active,directory_visible) values('10000000-0000-4000-8000-000000000001','training-agency','Development Training Agency',true,true) on conflict(code) do nothing;
+insert into public.opportunities(id,org_id,kind,title,location,summary,published) values
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','jobs','Technical operations assistant','Overseas · training listing','Synthetic opportunity for testing the overseas application workflow.',true),
+('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','careers','Client relationship executive','Dhaka · training listing','Synthetic corporate vacancy for testing the separate careers workflow.',true) on conflict(id) do nothing;
