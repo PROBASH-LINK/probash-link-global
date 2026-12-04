@@ -1,0 +1,69 @@
+import { randomUUID } from "node:crypto";
+import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import { z } from "zod";
+import { member, posted } from "../../.server/platform";
+
+type Leg = {item:string;step:number;label:string;bmetRequired:boolean;receiverRequired:boolean;plan:boolean;officer:boolean;approve:boolean;released:boolean;
+  mine:boolean;receivers:{id:string;label:string}[]|null;leg:string|null;number:string|null;origin:string|null;destination:string|null;departs:string|null;arrives:string|null;
+  ticket:string|null;bmet:string|null;contact:boolean;state:string|null;arrival:string|null};
+export async function loader({request,params}:LoaderFunctionArgs) {
+  const {client,headers}=await member(request);
+  const result=await client.rpc("global_flight_desk",{target:params.org});
+  if(result.error) throw data("Flight desk unavailable",{headers,status:result.error.code==="42501" ? 403 : 503});
+  return data({org:params.org,legs:(result.data as Leg[]).map(l=>({...l,attempt:randomUUID()}))},{headers});
+}
+const reference=z.string().trim().min(4).max(140), airport=z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/);
+const commands=z.discriminatedUnion("intent",[
+  z.object({intent:z.literal("plan"),item:z.uuid(),step:z.coerce.number().int().positive(),attempt:z.uuid(),number:z.string().trim().min(2).max(16),
+    from:airport,to:airport,departs:z.iso.datetime({local:true}),arrives:z.iso.datetime({local:true}),ticket:reference,
+    bmet:z.union([reference,z.literal("")]),receiver:z.union([z.uuid(),z.literal("")])}),
+  z.object({intent:z.literal("control"),leg:z.uuid(),operation:z.enum(["accept","approve","cancel","depart","receive"]),proof:reference}),
+]);
+const utc=(stamp:string)=>stamp.endsWith("Z") ? stamp : stamp+"Z";
+export async function action({request,params}:ActionFunctionArgs) {
+  const {client,headers}=await member(request);
+  const form=commands.safeParse(await posted(request));
+  if (!form.success) return data({message:"Check the flight details and evidence references."},{headers,status:400});
+  const x=form.data,target=params.org;
+  const result=x.intent==="plan" ? await client.rpc("global_flight_plan",{target,item:x.item,step:x.step,attempt:x.attempt,
+    number_text:x.number,from_airport:x.from,to_airport:x.to,departure:utc(x.departs),arrival:utc(x.arrives),ticket:x.ticket,bmet:x.bmet||null,receiver:x.receiver||null}) :
+    await client.rpc("global_flight_step",{target,leg:x.leg,operation:x.operation,proof:x.proof});
+  return data({message:result.error ? "Flight update unavailable. Check the assignment, clearances and current state." : "Flight record saved."},
+    {headers,status:result.error ? (result.error.code==="42501" ? 403 : 409) : 200});
+}
+export default function Departures() {
+  const {org,legs}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}>← Organization workspace</Link>
+    <h1>Departures and airport receiving</h1>{result && <p role="status">{result.message}</p>}
+    {!legs.length && <p>No flight assignments available.</p>}
+    {legs.map(l=><article className="card" key={l.item+":"+l.step}><h2>{l.label}</h2><p>Traveler case · {l.item}</p>
+      {l.plan && <Form method="post"><input type="hidden" name="intent" value="plan"/><input type="hidden" name="attempt" value={l.attempt}/>
+        <input type="hidden" name="item" value={l.item}/><input type="hidden" name="step" value={l.step}/>
+        <label>Flight number<input name="number" required minLength={2} maxLength={16}/></label>
+        <label>Origin airport code<input name="from" required minLength={3} maxLength={3}/></label>
+        <label>Destination airport code<input name="to" required minLength={3} maxLength={3}/></label>
+        <label>Scheduled departure (UTC)<input type="datetime-local" name="departs" required/></label>
+        <label>Scheduled arrival (UTC)<input type="datetime-local" name="arrives" required/></label>
+        <label>Issued ticket reference<input name="ticket" required minLength={4} maxLength={140}/></label>
+        <label>BMET clearance reference<input name="bmet" required={l.bmetRequired} minLength={4} maxLength={140}/></label>
+        <label>Airport representative<select name="receiver" required={l.receiverRequired} defaultValue=""><option value="">Select if applicable</option>
+          {l.receivers?.map(p=><option key={p.id} value={p.id}>{p.label} · {p.id}</option>)}</select></label><button className="button">Record issued itinerary</button>
+      </Form>}
+      {l.leg && <><h3>{l.number} · {l.origin} → {l.destination}</h3>
+        <p>{l.departs && new Date(l.departs).toUTCString()} → {l.arrives && new Date(l.arrives).toUTCString()}</p>
+        {l.ticket && <p>Ticket · {l.ticket}</p>}{l.bmet && <p>BMET clearance · {l.bmet}</p>}
+        <p>{l.state} · {l.released ? "Release approved" : "Awaiting release"}</p>
+        {l.contact && <p>Receiver contact confirmed</p>}{l.arrival && <p>Airport receiving evidence · {l.arrival}</p>}
+        {((l.state==="scheduled" && (l.officer || l.approve || (l.mine && !l.contact))) || (l.mine && l.state==="departed")) &&
+          <Form method="post"><input type="hidden" name="intent" value="control"/><input type="hidden" name="leg" value={l.leg}/>
+            <label>Evidence or confirmation reference<input name="proof" minLength={4} maxLength={140} required/></label>
+            {l.mine && l.state==="scheduled" && !l.contact && <button name="operation" value="accept">Confirm my receiving contact</button>}
+            {l.approve && <button name="operation" value="approve">Approve ticket and clearance for departure</button>}
+            {l.officer && l.state==="scheduled" && <>{l.released && <button name="operation" value="depart">Record actual departure</button>}
+              <button name="operation" value="cancel">Record cancellation</button></>}
+            {l.mine && l.state==="departed" && <button name="operation" value="receive">Confirm airport receiving</button>}
+          </Form>}
+      </>}
+    </article>)}
+  </section>;
+}

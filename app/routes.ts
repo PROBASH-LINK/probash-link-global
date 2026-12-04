@@ -35,6 +35,7 @@ export default [
   route("track/cases", "routes/client/cases.tsx"),
   route("organization/:org/finance", "routes/organization/finance.tsx"),
   route("organization/:org/processing", "routes/processing-office/desk.tsx"),
+  route("organization/:org/departures", "routes/organization/departures.tsx"),
   route("organization/:org/training", "routes/organization/training.tsx"),
   route("organization/:org/crm", "routes/organization/crm.tsx"),
   route("organization/:org/assistant", "routes/organization/model-assistant.tsx"),
