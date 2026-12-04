@@ -3,13 +3,21 @@ import {
   Link,
   redirect,
   data,
+  useFetcher,
+  useNavigation,
   useLoaderData,
   useActionData,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
 import { z } from "zod";
+import { authenticatorImage } from "../../.server/authenticator-qr";
 import { member, posted } from "../../.server/platform";
+export const headers = () => ({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+});
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const [level, list] = await Promise.all([
@@ -34,11 +42,12 @@ export async function action({ request }: ActionFunctionArgs) {
   const response = (
     message: string,
     status: number,
-    setup: { factor: string; qr: string } | null = null,
+    setup: { factor: string; qr: string | null; secret: string } | null = null,
   ) => data({ message, setup }, { status, headers });
   if (form.intent === "enroll") {
     const factors = await client.auth.mfa.listFactors();
-    if (factors.error || factors.data.totp.length)
+    if (factors.error) return response("Authenticator status unavailable.", 503);
+    if (factors.data.totp.length)
       return response("Use your enrolled authenticator.", 409);
     const r = await client.auth.mfa.enroll({
       factorType: "totp",
@@ -46,17 +55,11 @@ export async function action({ request }: ActionFunctionArgs) {
       issuer: "PROBASH LINK GLOBAL",
     });
     if (r.error) return response("Enrollment unavailable.", 503);
-    const qr = r.data.totp.qr_code;
-    return response(
-      "Scan the code with your authenticator, then verify a current code.",
-      200,
-      {
-        factor: r.data.id,
-        qr: qr.startsWith("data:image/svg+xml")
-          ? qr
-          : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr),
-      },
-    );
+    const { qr_code: image, secret } = r.data.totp;
+    if (!secret) return response("Enrollment unavailable.", 503);
+    return response("Add this account to your authenticator, then verify a current code.", 200, {
+      factor: r.data.id, qr: authenticatorImage(image), secret,
+    });
   }
   const code = z
     .string()
@@ -69,20 +72,19 @@ export async function action({ request }: ActionFunctionArgs) {
     factorId: factor.data,
     code: code.data,
   });
-  if (!result.error && new URL(request.url).searchParams.get("next") === "executive")
-    return redirect("/executive", { headers });
-  return response(
-    result.error
-      ? "Verification failed. Use a current authenticator code."
-      : "MFA verified for this session.",
-    result.error ? 403 : 200,
-  );
+  if (result.error)
+    return response("Verification failed. Use a current authenticator code.", 403);
+  const next = new URL(request.url).searchParams.get("next");
+  return redirect(next === "executive" ? "/executive" : "/auth/mfa", { headers });
 }
 export default function MFA() {
   const current = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
-  const factors = r?.setup
-    ? [{ id: r.setup.factor, name: "New authenticator" }]
+  const navigation = useNavigation();
+  const verification = useFetcher<typeof action>();
+  const setup = !current.verified && !current.factors.length ? r?.setup : null;
+  const factors = setup
+    ? [{ id: setup.factor, name: "New authenticator" }]
     : current.factors;
   return (
     <section className="wrap page narrow">
@@ -94,17 +96,27 @@ export default function MFA() {
           : "Executive approvals require an authenticator verification."}
       </p>
       {current.verified && <Link to="/account">Continue to profile and account setup</Link>}
-      {r && <p role="status">{r.message}</p>}
-      {r?.setup && (
-        <img
-          src={r.setup.qr}
-          alt="Authenticator enrollment QR code"
-          width="220"
-          height="220"
-        />
+      {verification.data ? <p role="status">{verification.data.message}</p> :
+        r && !current.verified && <p role="status">{r.message}</p>}
+      {setup && (
+        <>
+          {setup.qr && <img
+            src={setup.qr}
+            alt="Scan with your authenticator app"
+            width="220"
+            height="220"
+            style={{ backgroundColor: "white", padding: 12, maxWidth: "100%", height: "auto" }}
+          />}
+          <details>
+            <summary>Enter a setup key manually</summary>
+            <p>In your authenticator app, add a time-based key for your PROBASH LINK GLOBAL account.
+              Enter this private setup key there. Keep it to yourself.</p>
+            <code style={{ overflowWrap: "anywhere" }}>{setup.secret}</code>
+          </details>
+        </>
       )}
-      {factors.length ? (
-        <Form method="post">
+      {current.verified ? null : factors.length ? (
+        <verification.Form method="post">
           <label>
             Authenticator
             <select name="factor">
@@ -126,13 +138,13 @@ export default function MFA() {
               required
             />
           </label>
-          <button className="button" name="intent" value="verify">
+          <button className="button" name="intent" value="verify" disabled={verification.state !== "idle"}>
             Verify
           </button>
-        </Form>
+        </verification.Form>
       ) : (
         <Form method="post">
-          <button className="button" name="intent" value="enroll">
+          <button className="button" name="intent" value="enroll" disabled={navigation.state !== "idle"}>
             Set up authenticator
           </button>
         </Form>
