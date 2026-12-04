@@ -57,3 +57,9 @@ test("tracking requires sign-in", async ({ page }) => {
     page.getByRole("heading", { name: "Secure login" }),
   ).toBeVisible();
 });
+test("cancelled Google sign-in returns a safe local status", async ({ page }) => {
+  await page.goto("/auth/callback?error=access_denied&error_description=synthetic-provider-detail");
+  await expect(page).toHaveURL("http://localhost:5175/login?reason=oauth");
+  await expect(page.getByRole("alert")).toContainText("Google sign-in was interrupted");
+  await expect(page.getByText("synthetic-provider-detail")).toHaveCount(0);
+});

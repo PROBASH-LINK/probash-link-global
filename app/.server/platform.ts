@@ -12,10 +12,11 @@ import { ownOrigin } from "../core/validation/forms";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 export function authConfigured() {
-  return (
-    process.env.SUPABASE_URL === "http://127.0.0.1:55431" &&
-    Boolean(process.env.SUPABASE_PUBLISHABLE_KEY)
-  );
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (url === "http://127.0.0.1:55431") return Boolean(key);
+  return url === "https://sbrgxhsbpvtatayizjbg.supabase.co" &&
+    Boolean(key?.startsWith("sb_publishable_"));
 }
 export function session(request: Request) {
   const headers = new Headers({

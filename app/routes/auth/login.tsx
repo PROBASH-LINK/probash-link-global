@@ -6,10 +6,14 @@ import {
   data,
   redirect,
   type ActionFunctionArgs,
+  type LoaderFunctionArgs,
 } from "react-router";
 import { authConfigured, posted, session } from "../../.server/platform";
-export function loader() {
-  return { available: authConfigured() };
+export function loader({ request }: LoaderFunctionArgs) {
+  return {
+    available: authConfigured(),
+    interrupted: new URL(request.url).searchParams.get("reason") === "oauth",
+  };
 }
 export async function action({ request }: ActionFunctionArgs) {
   await posted(request);
@@ -31,7 +35,7 @@ export async function action({ request }: ActionFunctionArgs) {
   return redirect(result.url, { headers });
 }
 export default function Login() {
-  const { available } = useLoaderData<typeof loader>(),
+  const { available, interrupted } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -41,6 +45,7 @@ export default function Login() {
         Sign in to track applications and access the workspaces assigned to your
         account.
       </p>
+      {interrupted && <p role="alert">Google sign-in was interrupted. Return to this page to try again.</p>}
       <Form method="post">
         <button className="button" disabled={!available}>
           Continue with Google

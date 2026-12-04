@@ -128,6 +128,8 @@ Exercise the authorized workflow. Post approved balanced ledger entries, receipt
 
 Exercise the authorized workflow. Publish a corporate vacancy, assess applicants, approve an offer, onboard and manage employment. Validate the persisted result using a separate read. Applying or accepting an offer grants no system authority. Activation requires independent approved assignment. Repeat with an unrelated tenant or identity and check that denied operations have no business-side effects.
 
+Local M21 coverage uses synthetic applications and a separate approver. The transaction suite checks future interview scheduling, assessment privacy, independent offer approval, stale revisions, withdrawal, offer expiry, cross-organization denial and onboarding without a membership grant. Hosted authenticated browser acceptance remains open.
+
 <a id="ac-22"></a>
 
 ### AC-22 · Complaints, Compensation & Disputes

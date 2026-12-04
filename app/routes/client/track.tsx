@@ -43,12 +43,14 @@ export default function Track() {
               {r.kind === "application" && (
                 <Link to={"/track/documents/" + r.id}>Private documents</Link>
               )}
-              <b>{r.title}</b> · {r.status} ·{" "}
+              <b>{r.title}</b> · {r.status === "shortlisted" ? "Initial review: shortlisted" : r.status} ·{" "}
               {new Date(r.created_at).toISOString().slice(0, 10)}
             </li>
           ))}
         </ul>
       )}
+      <Link to="/track/hiring">My career interviews and offers →</Link>
+      <br />
       <Link to="/track/orders">My service orders →</Link>
       <br />
       <Link to="/track/cases">My employment cases →</Link>

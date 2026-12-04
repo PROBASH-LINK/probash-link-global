@@ -21,6 +21,8 @@ export default [
   }),
   route("track/orders", "routes/partner/orders.tsx", { id: "myOrders" }),
   route("organization/:org/cases", "routes/organization/cases.tsx"),
+  route("organization/:org/hiring", "routes/organization/hiring.tsx", { id: "corporateHiring" }),
+  route("track/hiring", "routes/organization/hiring.tsx", { id: "myHiring" }),
   route("track/cases", "routes/client/cases.tsx"),
   route("organization/:org/finance", "routes/organization/finance.tsx"),
   route("organization/:org/processing", "routes/processing-office/desk.tsx"),

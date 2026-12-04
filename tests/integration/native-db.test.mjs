@@ -782,3 +782,83 @@ test("revoked invitation cannot be accepted", async () => {
   await as(clientA);
   await denied("select public.global_staff_accept($1)", [id]);
 });
+
+const hiringStep = "select public.global_hiring_step($1,$2,$3,$4,$5,$6)";
+async function shortlistCareer() {
+  await db.query("reset role");
+  // Exercise a pending migration inside this test's rollback transaction.
+  const installed = await db.query("select to_regprocedure('public.global_hiring_desk(uuid)') is not null installed");
+  if (!installed.rows[0].installed) {
+    const sql = (await readFile("supabase/migrations/202612040013_corporate_hiring.sql", "utf8")).trim();
+    assert.match(sql, /^begin;[\s\S]*commit;$/i);
+    await db.query(sql.slice(6, -7));
+  }
+  await grant(tenant, reviewer, "M21", "careers.review");
+  await as(clientA);
+  const id = await submit(career);
+  await as(reviewer);
+  await db.query("select public.global_review($1,$2,'submitted','under_review')", [tenant, id]);
+  await db.query("select public.global_review($1,$2,'under_review','shortlisted')", [tenant, id]);
+  return id;
+}
+async function hiringDesk(org = null) {
+  return (await db.query("select public.global_hiring_desk($1) entries", [org])).rows[0].entries;
+}
+test("corporate hiring separates assessor, approver, applicant and employee access", async () => {
+  const id = await shortlistCareer();
+  const future = "2099-12-01T10:00:00Z";
+  await grant(tenant, reviewer, "M21", "careers.approve");
+  await grant(tenant, dmd, "M21", "careers.approve");
+  await grant(tenant, dmd, "M21", "careers.onboard");
+  await as(reviewer);
+  assert.equal((await hiringDesk(tenant))[0].stage, "shortlisted");
+  await db.query(hiringStep, [tenant, id, 0, "schedule", "Video interview", future]);
+  await denied(hiringStep, [tenant, id, 0, "schedule", "Meeting room", future], "40001");
+  await denied(hiringStep, [tenant, id, 1, "recommend", "Synthetic assessment", null]);
+  await db.query("reset role");
+  await db.query("update global_private.career_hiring set interview_at=now()-interval '1 hour' where application_id=$1", [id]);
+  await as(reviewer);
+  await db.query(hiringStep, [tenant, id, 1, "recommend", "Synthetic assessment", null]);
+  assert.equal((await hiringDesk(tenant))[0].approve, false);
+  await denied(hiringStep, [tenant, id, 2, "offer", "Synthetic offer terms", future]);
+  await as(dmd);
+  await db.query(hiringStep, [tenant, id, 2, "offer", "Synthetic offer terms", future]);
+  await denied(hiringStep, [tenant, id, 3, "onboard", "TEST-REF", null]);
+  await as(clientB);
+  assert.deepEqual(await hiringDesk(), []);
+  await denied(hiringStep, [null, id, 3, "accept", null, null]);
+  await as(clientA);
+  const offer = (await hiringDesk())[0];
+  assert.equal(offer.assessment, null);
+  assert.equal(offer.terms, "Synthetic offer terms");
+  await db.query(hiringStep, [null, id, 3, "accept", null, null]);
+  await as(dmd);
+  await db.query(hiringStep, [tenant, id, 4, "onboard", "TEST-REF", null]);
+  await denied(hiringStep, [tenant, id, 5, "onboard", "TEST-REF", null]);
+  await as(clientA);
+  assert.equal((await hiringDesk())[0].stage, "onboarded");
+  assert.deepEqual((await db.query("select public.global_workspaces() w")).rows[0].w.organizations, []);
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int n from global_private.corporate_employees where application_id=$1", [id])).rows[0].n, 1);
+  assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and event like 'careers.%'", [id])).rows[0].n, 5);
+});
+test("corporate hiring enforces tenant scope, offer expiry and applicant withdrawal", async () => {
+  const id = await shortlistCareer();
+  await grant(secondTenant, clientB, "M21", "careers.review");
+  await as(clientB);
+  await denied("select public.global_hiring_desk($1)", [tenant]);
+  assert.deepEqual(await hiringDesk(secondTenant), []);
+  await denied(hiringStep, [secondTenant, id, 0, "schedule", "Interview room", "2099-01-01"]);
+  await db.query("reset role");
+  await db.query("insert into global_private.career_hiring(application_id,stage,offer_until) values($1,'offered',now()-interval '1 day')", [id]);
+  await as(clientA);
+  assert.equal((await hiringDesk())[0].stage, "expired");
+  await denied(hiringStep, [null, id, 1, "accept", null, null]);
+  await db.query("reset role");
+  await db.query("update global_private.career_hiring set stage='scheduled' where application_id=$1", [id]);
+  await as(clientA);
+  await db.query(hiringStep, [null, id, 1, "withdraw", null, null]);
+  assert.equal((await hiringDesk())[0].stage, "withdrawn");
+  await as(reviewer);
+  await denied(hiringStep, [tenant, id, 2, "schedule", "Interview room", "2099-01-01"]);
+});
