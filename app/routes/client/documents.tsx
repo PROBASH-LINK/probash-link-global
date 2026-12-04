@@ -12,6 +12,7 @@ import { z } from "zod";
 import { member, posted, readBody } from "../../.server/platform";
 import { ownOrigin } from "../../core/validation/forms";
 const bucket = "global-private-applications";
+const pageSize = 25;
 async function owned(request: Request, id?: string) {
   const session = await member(request);
   if (!z.uuid().safeParse(id).success)
@@ -35,20 +36,31 @@ async function owned(request: Request, id?: string) {
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { client, headers, prefix } = await owned(request, params.id);
   const store = client.storage.from(bucket);
+  const rawPage = new URL(request.url).searchParams.get("page") ?? "1";
+  const page = Number(rawPage);
+  const offset = (page - 1) * pageSize;
+  if (
+    !/^[1-9]\d*$/.test(rawPage) ||
+    !Number.isSafeInteger(offset) ||
+    offset > 2147483647 - pageSize
+  )
+    throw data("Invalid document page", { status: 400, headers });
   const { data: files, error } = await store.list(prefix, {
-    limit: 100,
+    offset,
+    limit: pageSize + 1,
     sortBy: { column: "created_at", order: "desc" },
   });
   if (error)
     throw data("Private storage unavailable", { status: 503, headers });
   return data(
     {
-      files: (files ?? []).map((f) => ({
+      files: (files ?? []).slice(0, pageSize).map((f) => ({
         name: f.name,
         bytes: Number(f.metadata?.size ?? 0),
         created: f.created_at,
       })),
-      prefix,
+      page,
+      hasNext: (files?.length ?? 0) > pageSize,
     },
     { headers },
   );
@@ -76,21 +88,32 @@ export async function action({ request, params }: ActionFunctionArgs) {
     );
   }
   const max = 5 * 1024 * 1024;
-  const length = Number(request.headers.get("Content-Length"));
+  const lengthHeader = request.headers.get("Content-Length");
+  const length = lengthHeader === null ? null : Number(lengthHeader);
   if (
     !type.startsWith("multipart/form-data") ||
-    !Number.isSafeInteger(length) ||
-    length <= 0 ||
-    length > max + 16000
+    (length !== null &&
+      (!Number.isSafeInteger(length) || length <= 0 || length > max + 16000))
   )
     return data(
       { message: "Select a PDF, JPEG or PNG up to 5 MB.", url: null },
       { status: 400, headers },
     );
   const bytes = await readBody(request, max + 16000);
-  const form = await new Response(new Uint8Array(bytes), {
-    headers: { "Content-Type": type },
-  }).formData();
+  let form: FormData;
+  try {
+    form = await new Response(new Uint8Array(bytes), {
+      headers: { "Content-Type": type },
+    }).formData();
+  } catch {
+    return data(
+      {
+        message: "The upload could not be read. Select the file again.",
+        url: null,
+      },
+      { status: 400, headers },
+    );
+  }
   const file = form.get("file");
   if (!(file instanceof File) || file.size <= 0 || file.size > max)
     return data(
@@ -126,7 +149,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Documents() {
-  const { files } = useLoaderData<typeof loader>(),
+  const { files, page, hasNext } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -158,7 +181,13 @@ export default function Documents() {
           )}
         </p>
       )}
-      {!files.length && <p>No private documents uploaded.</p>}
+      {!files.length && (
+        <p>
+          {page === 1
+            ? "No private documents uploaded."
+            : "There are no documents on this page."}
+        </p>
+      )}
       {files.map((f) => (
         <Form key={f.name} method="post">
           <p>
@@ -168,6 +197,15 @@ export default function Documents() {
           <button>Prepare private download</button>
         </Form>
       ))}
+      {(page > 1 || hasNext) && (
+        <nav className="workspaceLinks" aria-label="Document pages">
+          {page > 1 && (
+            <Link to={"?page=" + (page - 1)}>Previous documents</Link>
+          )}
+          <span aria-current="page">Page {page}</span>
+          {hasNext && <Link to={"?page=" + (page + 1)}>Next documents</Link>}
+        </nav>
+      )}
     </section>
   );
 }
