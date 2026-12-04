@@ -25,7 +25,8 @@ export default defineConfig({
     host: "localhost",
     port: 5175,
     strictPort: true,
-    watch: { ignored: ["**/.local/**", "**/my-react-router-app/**"] },
+    // Test runners manage these files. On Windows an editor lock on a test can stop the preview watcher.
+    watch: { ignored: ["**/.local/**", "**/my-react-router-app/**", "**/tests/**", "**/test-results/**"] },
     fs: {
       deny: [
         ".env",
