@@ -840,6 +840,28 @@ test("corporate hiring separates assessor, approver, applicant and employee acce
   await db.query("reset role");
   assert.equal((await db.query("select count(*)::int n from global_private.corporate_employees where application_id=$1", [id])).rows[0].n, 1);
   assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and event like 'careers.%'", [id])).rows[0].n, 5);
+  const migration = (await readFile("supabase/migrations/202612040019_hire_membership.sql", "utf8")).trim();
+  await db.query(migration.slice(6,-7));
+  const inviteHire = "select public.global_invite_hire($1,$2)";
+  await as(dmd);
+  await denied(inviteHire,[tenant,id]);
+  await grant(tenant,dmd,"M04","staff.invite");
+  await as(dmd);
+  await db.query(inviteHire,[tenant,id]);
+  await db.query(inviteHire,[tenant,id]);
+  await db.query("reset role");
+  const invites = (await db.query("select invitation_id from global_private.hire_invitations where application_id=$1",[id])).rows;
+  assert.equal(invites.length,1);
+  const invite = invites[0].invitation_id;
+  await denied("update public.staff_invitations set status='accepted',recipient=$2 where id=$1",[invite,clientB]);
+  await as(clientB);
+  await denied("select public.global_staff_accept($1)",[invite]);
+  await as(clientA);
+  await db.query("select public.global_staff_accept($1)",[invite]);
+  assert.equal((await db.query("select public.global_workspaces() w")).rows[0].w.organizations[0].id,tenant);
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int n from public.permission_grants where person_id=$1",[clientA])).rows[0].n,0);
+
 });
 test("corporate hiring enforces tenant scope, offer expiry and applicant withdrawal", async () => {
   const id = await shortlistCareer();
@@ -970,4 +992,145 @@ test("organization structure isolates branches, prevents stale changes and prote
   await db.query("reset role");
   await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2",[tenant,reviewer]);
   await as(reviewer);await denied("select public.global_structure_desk($1)",[tenant]);
+});
+
+async function rehearseStaffPlacement() {
+  await rehearseAccountMigration();
+  for (const [rpc, file] of [
+    ["public.global_hiring_desk(uuid)", "202612040013_corporate_hiring.sql"],
+    ["public.global_structure_desk(uuid)", "202612040016_organization_structure.sql"],
+    ["public.global_placement_desk(uuid)", "202612040017_employee_placement.sql"],
+  ]) {
+    if (!(await db.query("select to_regprocedure($1) is not null installed", [rpc])).rows[0].installed) {
+      const sql = (await readFile("supabase/migrations/" + file, "utf8")).trim();
+      assert.match(sql, /^begin;[\s\S]*commit;$/i);
+      await db.query(sql.slice(6, -7));
+    }
+  }
+}
+test("employee placement follows active membership and limits roster and workspace visibility", async () => {
+  await rehearseStaffPlacement();
+  const branch = randomUUID(), dept = randomUUID(), foreign = randomUUID();
+  await grant(tenant, reviewer, "M04", "staff.place");
+  await grant(tenant, reviewer, "M03", "organization.structure");
+  await grant(tenant, clientA, "M09", "crm.assigned");
+  await grant(tenant, md, "M09", "crm.assigned");
+  await grant(secondTenant, clientB, "M03", "organization.structure");
+  const structure = "select public.global_structure_change($1,$2,$3,$4,$5,$6)";
+  const move = "select public.global_place_employee($1,$2,$3,$4)";
+  const desk = "select public.global_placement_desk($1) d";
+  const rights = async () => (await db.query("select public.global_workspace_access($1) d", [tenant])).rows[0].d;
+  await as(clientB);
+  await db.query(structure, [secondTenant, foreign, "branch", "Elsewhere", null, 0]);
+  await as(reviewer);
+  await db.query(structure, [tenant, branch, "branch", "North", null, 0]);
+  await db.query(structure, [tenant, dept, "department", "Operations", branch, 0]);
+  const roster = (await db.query(desk, [tenant])).rows[0].d;
+  assert.equal(roster.employees.length, 2);
+  assert.equal((await rights()).placement, true);
+  await denied(move, [tenant, md, dept, 0]);
+  await denied(move, [tenant, clientB, dept, 0]);
+  await denied(move, [tenant, clientA, foreign, 0]);
+  await db.query(move, [tenant, clientA, branch, 0]);
+  await db.query(move, [tenant, clientA, dept, 1]);
+  await db.query(move, [tenant, clientA, dept, 1]);
+  await denied(move, [tenant, clientA, null, 0], "40001");
+  await denied(structure, [tenant, dept, "archive", null, null, 1], "23514");
+  await as(clientA);
+  await denied(desk, [tenant]);
+  await denied(move, [tenant, clientA, null, 2]);
+  assert.equal((await rights()).unitName, "North / Operations");
+  assert.equal((await rights()).placement, false);
+  await as(clientB);
+  assert.equal((await rights()).unitName, null);
+  await as(reviewer);
+  await db.query(move, [tenant, clientA, null, 2]);
+  await db.query(structure, [tenant, dept, "archive", null, null, 1]);
+  await denied(move, [tenant, clientA, dept, 3]);
+  await db.query("reset role");
+  await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2", [tenant,clientA]);
+  await as(reviewer);
+  await denied(move, [tenant, clientA, branch, 3]);
+  assert.equal((await db.query(desk, [tenant])).rows[0].d.employees.length, 1);
+});
+
+test("central CRM balances eligible organizations, retains ownership and requires referral consent", async () => {
+  const sql = (await readFile("supabase/migrations/202612040018_central_crm.sql","utf8")).trim();
+  await db.query(sql.slice(6,-7));
+  const route = "select public.global_central_crm('phone',$1,$2,$3) id";
+  const title = "Synthetic central enquiry";
+  for (const [org, worker] of [[tenant,clientA],[secondTenant,clientB]]) {
+    await grant(org, reviewer, "M09", "crm.route");
+    await grant(org, reviewer, "M09", "crm.intake");
+    await grant(org, worker, "M09", "crm.assigned");
+  }
+  await as(reviewer);
+  await denied(route,["ref-one", title, true],"P0002");
+  await denied(route,["ref-one", title, false]);
+  for (const [org, worker] of [[tenant,clientA],[secondTenant,clientB]]) {
+    await as(worker);
+    await db.query("select public.global_crm_availability($1,true)",[org]);
+  }
+  await as(reviewer);
+  const original = (await db.query(route,["ref-one",title,true])).rows[0].id;
+  assert.equal((await db.query(route,["ref-one",title,true])).rows[0].id,original);
+  await denied(route,["ref-one","Different enquiry",true],"23505");
+  await db.query(route,["ref-two",title,true]);
+  await db.query("reset role");
+  const leads = (await db.query("select org_id,assignee from public.crm_leads where subject=$1",[title])).rows;
+  assert.deepEqual(new Map(leads.map(l=>[l.org_id,l.assignee])),new Map([[tenant,clientA],[secondTenant,clientB]]));
+  await as(clientA);
+  await denied(route,["ref-one",title,true]);
+  await denied("select * from global_private.central_crm_routes");
+  assert.equal((await db.query("select public.global_central_crm_access() ok")).rows[0].ok,false);
+});
+
+test("medical and visa stage payments require the configured policy and reconciled evidence", async () => {
+  const sql = (await readFile("supabase/migrations/202612040020_case_stage_fees.sql","utf8")).trim();
+  await db.query(sql.slice(6,-7));
+  await as(clientA);
+  const application = await submit();
+  await grant(tenant,reviewer,"M20","finance.enter");
+  await grant(tenant,md,"M20","finance.approve");
+  await grant(tenant,dmd,"M20","finance.reconcile");
+  for (const module of ["M13","M15"]) {
+    await grant(tenant,clientB,module,"stage.record");
+    await grant(tenant,md,module,"stage.verify");
+  }
+  const workflow = randomUUID(), item = randomUUID(), policy = randomUUID();
+  await db.query("insert into public.country_workflows(id,country,version,approved) values($1,'ZZ','payment-fixture',true)",[workflow]);
+  await db.query("insert into public.country_stages values($1,1,'medical','Medical','M13'),($1,2,'visa','Visa','M15')",[workflow]);
+  await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from,approved) values($1,$2,'recruitment','Fixture only','TEST','BDT',12.34,now(),true)",[policy,tenant]);
+  await db.query("insert into global_private.workflow_stage_fees values($1,$2,1,$3),($1,$2,2,$3)",[tenant,workflow,policy]);
+  await db.query("insert into public.employment_cases(id,application_id,workflow_id,owner_org) values($1,$2,$3,$4)",[item,application,workflow,tenant]);
+  await db.query("insert into public.case_stages(case_id,owner_org,position,code,label,domain,responsible,due_at) select $1,$2,position,code,label,domain,$3,now()+interval '1 day' from public.country_stages where workflow_id=$4",[item,tenant,clientB,workflow]);
+  const enter = "select public.global_case_fee_enter($1,$2,$3,$4,$5) id";
+  const record = "select public.global_stage_record($1,$2,$3,$4,$5)";
+  const key = randomUUID(), args = [tenant,item,1,"TEST-RECEIPT",key];
+  await as(clientB);
+  await denied(enter,args);
+  await db.query(record,[tenant,item,1,"MEDICAL-REF",false]);
+  await as(md);
+  await denied(record,[tenant,item,1,null,true],"23514");
+  await as(reviewer);
+  assert.equal((await db.query("select public.global_case_fee_desk($1) d",[tenant])).rows[0].d.length,2);
+  const receipt = (await db.query(enter,args)).rows[0].id;
+  assert.equal((await db.query(enter,args)).rows[0].id,receipt);
+  await denied(enter,[tenant,item,2,"TEST-RECEIPT",key],"23505");
+  await as(md);
+  await db.query("select public.global_finance_confirm($1,$2,'post')",[tenant,receipt]);
+  await denied(record,[tenant,item,1,null,true],"23514");
+  await as(dmd);
+  await db.query("select public.global_finance_confirm($1,$2,'reconcile')",[tenant,receipt]);
+  await as(md);
+  await db.query(record,[tenant,item,1,null,true]);
+  await as(clientB);
+  await db.query(record,[tenant,item,2,"VISA-REF",false]);
+  await as(md);
+  await denied(record,[tenant,item,2,null,true],"23514");
+  await as(reviewer);
+  await db.query("select public.global_finance_enter($1,null,$2,'TEST-REVERSAL',$3)",[tenant,receipt,randomUUID()]);
+  assert.equal((await db.query("select public.global_case_fee_desk($1) d",[tenant])).rows[0].d[0].settled,false);
+  await db.query("reset role");
+  await denied("update public.employment_cases set status='closed_successfully' where id=$1",[item],"23514");
 });

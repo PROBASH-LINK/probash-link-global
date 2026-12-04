@@ -38,7 +38,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       status: error.code === "42501" ? 403 : 503,
       headers,
     });
-  return data({ rows: rows as Entry[], org: params.org }, { headers });
+  const inviteAccess = params.org && (rows as Entry[]).some(row => row.stage === "onboarded")
+    ? await client.rpc("global_hire_invitation_access", { target: params.org })
+    : null;
+  return data({ rows: rows as Entry[], org: params.org, canInvite: inviteAccess?.data === true }, { headers });
 }
 
 const input = z.object({
@@ -57,6 +60,7 @@ const input = z.object({
     "decline",
     "withdraw",
     "onboard",
+    "invite",
   ]),
   note: z.string().trim().max(4000).optional(),
   time: z
@@ -78,6 +82,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
   )
     return invalid();
   const { application, expected, operation, note, time } = fields.data;
+  if (operation === "invite") {
+    const invitation = await client.rpc("global_invite_hire", { target: params.org, application });
+    return data({ message: invitation.error ? "Invitation unavailable. Check existing membership and permissions." : "The employee can now accept their staff invitation." },
+      { headers, status: invitation.error ? 409 : 200 });
+  }
   const eventTime = time ? new Date(time + ":00Z") : null;
   if (
     eventTime &&
@@ -126,7 +135,7 @@ function utc(value: string) {
   return new Date(value).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 export default function Hiring() {
-  const { rows, org } = useLoaderData<typeof loader>();
+  const { rows, org, canInvite } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page">
@@ -256,6 +265,13 @@ export default function Hiring() {
                 </button>
               </Form>
             )}
+          {canInvite && entry.stage === "onboarded" && (
+            <Form method="post">
+              <RecordId entry={entry} />
+              <button name="operation" value="invite">Invite to organization workspace</button>
+            </Form>
+          )}
+          {!org && entry.stage === "onboarded" && <Link to="/employee/invitations">View staff invitations</Link>}
           {entry.onboard && entry.stage === "accepted" && (
             <Form method="post">
               <RecordId entry={entry} />

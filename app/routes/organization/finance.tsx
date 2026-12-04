@@ -10,6 +10,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
+type StageFee = { item: string; step: number; label: string; version: string; currency: string; amount: string; settled: boolean; pending: boolean };
 type Desk = {
   entry: boolean;
   approve: boolean;
@@ -43,7 +44,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       status: q.error.code === "42501" ? 403 : 503,
       headers,
     });
-  return data({ desk: q.data as Desk, key: randomUUID() }, { headers });
+  const desk = q.data as Desk;
+  const charges = desk.entry ? await client.rpc("global_case_fee_desk", { target: params.org }) : null;
+  if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
+  const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
+  return data({ desk, fees, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -58,6 +63,15 @@ const confirm = z.object({
 export async function action({ request, params }: ActionFunctionArgs) {
   const form = await posted(request);
   const { client, headers } = await member(request);
+  if (form.intent === "case_fee") {
+    const fee = z.object({ item: z.uuid(), step: z.coerce.number().int().positive(), key: z.uuid(),
+      reference: z.string().trim().min(4).max(140) }).safeParse(form);
+    if (!fee.success) return data({ message: "Check the stage and receipt reference." }, { headers, status: 400 });
+    const r = await client.rpc("global_case_fee_enter", { target: params.org, item: fee.data.item, step: fee.data.step,
+      receipt: fee.data.reference, attempt: fee.data.key });
+    return data({ message: r.error ? "Stage receipt unavailable." : "Stage receipt recorded for independent review." },
+      { headers, status: r.error ? 409 : 200 });
+  }
   const c = create.safeParse(form),
     d = confirm.safeParse(form);
   const target = params.org;
@@ -87,7 +101,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, key } = useLoaderData<typeof loader>(),
+  const { desk: q, fees, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -98,6 +112,21 @@ export default function Finance() {
         reconciliation require separate reviewers.
       </p>
       {result && <p role="status">{result.message}</p>}
+      {fees.length > 0 && <h2>Case stage payments</h2>}
+      {fees.map(fee => <article key={fee.item + ":" + fee.step} className="card">
+        <h3>{fee.label}</h3>
+        <p>Case {fee.item} · {fee.version} · {fee.currency} {fee.amount}</p>
+        {fee.settled ? <p>Reconciled</p> : fee.pending ? <p>Awaiting financial review</p> : (
+          <Form method="post">
+            <input type="hidden" name="intent" value="case_fee" />
+            <input type="hidden" name="item" value={fee.item} />
+            <input type="hidden" name="step" value={fee.step} />
+            <input type="hidden" name="key" value={fee.key} />
+            <label>Receipt reference<input name="reference" minLength={4} maxLength={140} required /></label>
+            <button>Record stage receipt</button>
+          </Form>
+        )}
+      </article>)}
       {q.entry &&
         (q.policies.length ? (
           <Form method="post">

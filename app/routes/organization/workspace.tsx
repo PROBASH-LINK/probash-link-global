@@ -26,6 +26,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let reviews: Review[] = [];
   let reviewAccess = false;
   let access = {
+    placement: false,
+    unitName: null as string | null,
     structure: false,
     hiring: false,
     crm: false,
@@ -100,6 +102,7 @@ export default function Workspace() {
       <h1>
         {scope.organizations.find((o) => o.id === org)?.name ?? "My workspaces"}
       </h1>
+      {access.unitName && <p>Assigned location · {access.unitName}</p>}
       <nav className="workspaceLinks" aria-label="Assigned workspaces">
         <Link to="/employee/invitations">Staff invitations</Link>
         <Link to="/organizations/register">Organization registration</Link>
@@ -120,6 +123,7 @@ export default function Workspace() {
             Processing & custody
           </Link>
         )}
+        {access.placement && <Link to={"/organization/" + org + "/employees"}>Staff assignments</Link>}
         {access.structure && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
         {access.hiring && <Link to={"/organization/" + org + "/hiring"}>Corporate hiring</Link>}
         {access.crm && (
