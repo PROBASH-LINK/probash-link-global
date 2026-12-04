@@ -523,3 +523,69 @@ footer {
   color: #006a7e;
   text-decoration: underline;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    color: #e8edf7;
+    background: #0b1533;
+    --muted: #b9c8de;
+    --rule: #40546f;
+  }
+
+  header,
+  footer,
+  #navigation,
+  .card,
+  .menu,
+  .page form,
+  .skip {
+    background: #15243c;
+  }
+
+  .band,
+  .linklist a,
+  .linklist li,
+  .notice,
+  .card:hover {
+    background: #1c304a;
+  }
+
+  .eyebrow,
+  .heading a,
+  .band a,
+  .back,
+  .linklist a,
+  .page > a,
+  .workspaceLinks a,
+  .card b,
+  nav .active {
+    color: #65e7f4;
+  }
+
+  .brand small,
+  .card small {
+    color: #b9c8de;
+  }
+
+  .page > .button {
+    color: #0b2135;
+  }
+
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    background: #101d34;
+    color: #e8edf7;
+    border-color: #8095af;
+  }
+
+  .login {
+    background: #e8edf7;
+    color: #0b1533;
+  }
+
+  :focus-visible {
+    outline-color: #65e7f4;
+  }
+}

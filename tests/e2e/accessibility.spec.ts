@@ -62,3 +62,33 @@ test("public service destinations and protected entry points", async ({
     expect(new URL(page.url()).pathname, path).toBe("/login");
   }
 });
+
+test("appearance follows the device while the catalogue stays open", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/jobs");
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await expect(page.getByRole("heading", { name: "Overseas jobs" })).toBeVisible();
+  const report = await new AxeBuilder({ page }).withTags(["wcag2aa"]).analyze();
+  expect(report.violations.map((violation) => violation.id)).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveCSS("color-scheme", "light");
+});
+
+test("Escape dismisses the mobile menu and restores keyboard focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  const navigation = page.getByRole("navigation", { name: "Main" });
+  await expect(navigation).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(navigation.getByRole("link", { name: "Services", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(navigation).toBeHidden();
+});

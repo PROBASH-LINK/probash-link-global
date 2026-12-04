@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Links,
   Meta,
@@ -54,13 +54,22 @@ export function Brand() {
 }
 export default function App() {
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const navigation = useNavigation();
   return (
     <>
-      <header>
+      <header
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && open) {
+            setOpen(false);
+            menuButton.current?.focus();
+          }
+        }}
+      >
         <div className="wrap nav">
           <Brand />
           <button
+            ref={menuButton}
             className="menu"
             aria-expanded={open}
             aria-controls="navigation"
