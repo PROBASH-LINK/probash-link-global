@@ -1,0 +1,185 @@
+import { randomUUID } from "node:crypto";
+import {
+  Form,
+  Link,
+  data,
+  useActionData,
+  useLoaderData,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { z } from "zod";
+import { member, posted } from "../../.server/platform";
+type Unit = {
+  id: string;
+  kind: "branch" | "department";
+  parent: string | null;
+  name: string;
+  active: boolean;
+  revision: number;
+};
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  const { client, headers } = await member(request);
+  if (!z.uuid().safeParse(params.org).success)
+    throw data("Organization unavailable", { status: 404, headers });
+  const r = await client.rpc("global_structure_desk", { target: params.org });
+  if (r.error)
+    throw data("Organization structure unavailable", {
+      status: r.error.code === "42501" ? 403 : 503,
+      headers,
+    });
+  return data(
+    {
+      units: r.data as Unit[],
+      org: params.org!,
+      branchId: randomUUID(),
+      departmentId: randomUUID(),
+    },
+    { headers },
+  );
+}
+const command = z.object({
+  unit: z.uuid(),
+  operation: z.enum(["branch", "department", "rename", "archive"]),
+  name: z.string().trim().min(2).max(120).optional(),
+  parent: z.uuid().optional(),
+  revision: z
+    .string()
+    .regex(/^\d{1,9}$/)
+    .transform(Number),
+});
+export async function action({ request, params }: ActionFunctionArgs) {
+  const parsed = command.safeParse(await posted(request));
+  const { client, headers } = await member(request);
+  if (!parsed.success || !z.uuid().safeParse(params.org).success)
+    return data(
+      { message: "Check the name and branch selection." },
+      { status: 400, headers },
+    );
+  const x = parsed.data;
+  const r = await client.rpc("global_structure_change", {
+    target: params.org,
+    unit: x.unit,
+    operation: x.operation,
+    label: x.name ?? null,
+    parent: x.parent ?? null,
+    expected: x.revision,
+  });
+  if (r.error) {
+    const denied = r.error.code === "42501";
+    return data(
+      {
+        message: denied
+          ? "Access unavailable."
+          : "The change could not be saved. Check for a duplicate name, a newer revision, or active departments.",
+      },
+      { status: denied ? 403 : 409, headers },
+    );
+  }
+  return data({ message: "Organization structure saved." }, { headers });
+}
+function Editing({ unit }: { unit: Unit }) {
+  return (
+    <details>
+      <summary>Manage {unit.name}</summary>
+      <Form method="post">
+        <input type="hidden" name="unit" value={unit.id} />
+        <input type="hidden" name="revision" value={unit.revision} />
+        <label>
+          New name
+          <input
+            name="name"
+            defaultValue={unit.name}
+            minLength={2}
+            maxLength={120}
+            required
+          />
+        </label>
+        <button name="operation" value="rename">
+          Rename
+        </button>
+      </Form>
+      <Form method="post">
+        <input type="hidden" name="unit" value={unit.id} />
+        <input type="hidden" name="revision" value={unit.revision} />
+        <button name="operation" value="archive">
+          Archive {unit.kind}
+        </button>
+      </Form>
+    </details>
+  );
+}
+export default function Structure() {
+  const { units, org, branchId, departmentId } = useLoaderData<typeof loader>(),
+    res = useActionData<typeof action>();
+  const branches = units.filter((u) => u.kind === "branch" && u.active),
+    archived = units.filter((u) => !u.active);
+  return (
+    <section className="wrap page narrow">
+      <Link to={"/organization/" + org}>← Organization workspace</Link>
+      <h1>Branches and departments</h1>
+      {res && <p role="status">{res.message}</p>}
+      <Form method="post">
+        <input type="hidden" name="unit" value={branchId} />
+        <input type="hidden" name="revision" value="0" />
+        <label>
+          Branch name
+          <input name="name" required minLength={2} maxLength={120} />
+        </label>
+        <button name="operation" value="branch">
+          Add branch
+        </button>
+      </Form>
+      {branches.length > 0 && (
+        <Form method="post">
+          <input type="hidden" name="unit" value={departmentId} />
+          <input type="hidden" name="revision" value="0" />
+          <label>
+            Branch
+            <select name="parent">
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Department name
+            <input name="name" required minLength={2} maxLength={120} />
+          </label>
+          <button name="operation" value="department">
+            Add department
+          </button>
+        </Form>
+      )}
+      {!branches.length && <p>No active branches.</p>}
+      {branches.map((b) => (
+        <article className="card" key={b.id}>
+          <h2>{b.name}</h2>
+          <Editing unit={b} />
+          {units
+            .filter((d) => d.active && d.parent === b.id)
+            .map((d) => (
+              <div key={d.id}>
+                <h3>{d.name}</h3>
+                <Editing unit={d} />
+              </div>
+            ))}
+        </article>
+      ))}
+      {archived.length > 0 && (
+        <details>
+          <summary>Archived units</summary>
+          <ul>
+            {archived.map((u) => (
+              <li key={u.id}>
+                {u.name} · {u.kind}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}

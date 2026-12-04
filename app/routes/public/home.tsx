@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { services } from "../../config/services";
 export const meta = () => [
@@ -9,6 +10,20 @@ export const meta = () => [
   },
 ];
 export default function Home() {
+  useEffect(() => {
+    function handleInvite() {
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      const expired = fragment.get("error_code") === "otp_expired";
+      if (!expired && fragment.get("type") !== "invite") return;
+
+      // Remove provider credentials from history before starting a fresh email sign-in.
+      window.history.replaceState(null, "", window.location.pathname);
+      window.location.replace(expired ? "/login?reason=invite_expired" : "/login?reason=invite");
+    }
+    window.addEventListener("hashchange", handleInvite);
+    handleInvite();
+    return () => window.removeEventListener("hashchange", handleInvite);
+  }, []);
   return (
     <>
       <section className="hero">

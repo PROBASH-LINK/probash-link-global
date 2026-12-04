@@ -23,6 +23,7 @@ export default [
     id: "providerOrders",
   }),
   route("track/orders", "routes/partner/orders.tsx", { id: "myOrders" }),
+  route("organization/:org/structure", "routes/organization/structure.tsx"),
   route("organization/:org/cases", "routes/organization/cases.tsx"),
   route("organization/:org/hiring", "routes/organization/hiring.tsx", { id: "corporateHiring" }),
   route("track/hiring", "routes/organization/hiring.tsx", { id: "myHiring" }),

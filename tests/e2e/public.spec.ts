@@ -63,3 +63,16 @@ test("cancelled Google sign-in returns a safe local status", async ({ page }) =>
   await expect(page.getByRole("alert")).toContainText("Google sign-in was interrupted");
   await expect(page.getByText("synthetic-provider-detail")).toHaveCount(0);
 });
+test("invitation links remove provider fragments on the open homepage", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/#type=invite&access_token=fixture");
+  await expect(page).toHaveURL("http://localhost:5175/login?reason=invite");
+  await expect(page.getByRole("status")).toContainText("invited email address");
+});
+test("expired invitation links open email recovery", async ({ page }) => {
+  await page.goto("/#error=access_denied&error_code=otp_expired");
+  await expect(page).toHaveURL("http://localhost:5175/login?reason=invite_expired");
+  await expect(page.getByRole("alert")).toContainText("expired");
+  await expect(page.getByRole("button", { name: "Email a sign-in or recovery link" })).toBeEnabled();
+});

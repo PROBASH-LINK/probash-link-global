@@ -32,8 +32,11 @@ after(async () => {
 beforeEach(async () => {
   await db.query("begin");
   await db.query(
-    "insert into auth.users(id,email_confirmed_at) select uid,now() from unnest($1::uuid[]) uid",
-    [[clientA, clientB, reviewer, md, dmd]],
+    "insert into auth.users(id,email,email_confirmed_at) select uid,address,now() from unnest($1::uuid[],$2::text[]) f(uid,address)",
+    [
+      [clientA, clientB, reviewer, md, dmd],
+      ["recipient@example.invalid", "other@example.invalid", "issuer@example.invalid", "first@example.invalid", "second@example.invalid"],
+    ],
   );
   await db.query(
     "insert into public.organizations(id,code,display_name,active) values($1,$2,$2,true)",
@@ -735,10 +738,6 @@ test("independent executive verifies organization legal identity without activat
 });
 async function issueInvitation() {
   await grant(tenant, reviewer, "M04", "staff.invite");
-  await db.query(
-    "update auth.users set email=case when id=$1 then 'recipient@example.invalid' when id=$2 then 'issuer@example.invalid' else 'other@example.invalid' end where id=any($3::uuid[])",
-    [clientA, reviewer, [clientA, clientB, reviewer]],
-  );
   await as(reviewer);
   return (
     await db.query(
@@ -894,7 +893,6 @@ test("account settings are owner-scoped and peer authority is protected", async 
 test("executive bootstrap requires two distinct verified factors and cannot replace a binding", async () => {
   await rehearseAccountMigration();
   await db.query("delete from public.executive_assignments where person_id=any($1::uuid[])",[[md,dmd]]);
-  await db.query("update auth.users set email=case when id=$1 then 'first@example.invalid' else 'second@example.invalid' end where id=any($2::uuid[])",[md,[md,dmd]]);
   await db.query("create table if not exists auth.mfa_factors(user_id uuid,factor_type text,status text)");
   const command="select global_private.provision_executives($1,$2)";
   const emails=["first@example.invalid","second@example.invalid"];
@@ -936,4 +934,40 @@ test("verified email change requires recent primary authentication, fresh MFA an
   const self=(await db.query("select public.global_my_account() a")).rows[0].a;
   assert.equal(self.office,"platform_founder");
   assert.ok(self.events.some(e=>e.event==="account.email_changed"));
+});
+
+test("organization structure isolates branches, prevents stale changes and protects active departments", async () => {
+  await db.query("reset role");
+  for (const [rpc,file] of [
+    ["public.global_hiring_desk(uuid)","202612040013_corporate_hiring.sql"],
+    ["public.global_structure_desk(uuid)","202612040016_organization_structure.sql"],
+  ]) {
+    if (!(await db.query("select to_regprocedure($1) is not null installed", [rpc])).rows[0].installed) {
+      const sql=(await readFile("supabase/migrations/"+file,"utf8")).trim();
+      assert.match(sql,/^begin;[\s\S]*commit;$/i);
+      await db.query(sql.slice(6,-7));
+    }
+  }
+  const branch=randomUUID(), dept=randomUUID();
+  const step="select public.global_structure_change($1,$2,$3,$4,$5,$6)";
+  await grant(tenant,reviewer,"M03","organization.structure");
+  await grant(secondTenant,clientB,"M03","organization.structure");
+  await as(reviewer);
+  const create=[tenant,branch,"branch","Training HQ",null,0];
+  await db.query(step,create);await db.query(step,create);
+  await as(clientB);
+  await denied("select public.global_structure_desk($1)",[tenant]);
+  await denied(step,[secondTenant,dept,"department","Operations",branch,0]);
+  await as(reviewer);
+  await db.query(step,[tenant,dept,"department","Operations",branch,0]);
+  await denied(step,[tenant,branch,"archive",null,null,1],"P0001");
+  await db.query(step,[tenant,dept,"rename","Client services",null,1]);
+  await denied(step,[tenant,dept,"rename","Stale update",null,1],"40001");
+  await db.query(step,[tenant,dept,"archive",null,null,2]);
+  await db.query(step,[tenant,branch,"archive",null,null,1]);
+  const units=(await db.query("select public.global_structure_desk($1) u",[tenant])).rows[0].u;
+  assert.equal(units.length,2);assert.ok(units.every(u=>u.active===false));
+  await db.query("reset role");
+  await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2",[tenant,reviewer]);
+  await as(reviewer);await denied("select public.global_structure_desk($1)",[tenant]);
 });

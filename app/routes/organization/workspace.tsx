@@ -26,6 +26,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let reviews: Review[] = [];
   let reviewAccess = false;
   let access = {
+    structure: false,
     hiring: false,
     crm: false,
     processing: false,
@@ -119,6 +120,7 @@ export default function Workspace() {
             Processing & custody
           </Link>
         )}
+        {access.structure && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
         {access.hiring && <Link to={"/organization/" + org + "/hiring"}>Corporate hiring</Link>}
         {access.crm && (
           <Link to={"/organization/" + org + "/crm"}>Lead inbox</Link>
