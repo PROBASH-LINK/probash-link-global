@@ -11,6 +11,8 @@ import {
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
+import { googleEnabled } from "../../.server/google-provider";
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const { client, user, headers } = await member(request);
   const proof = await client.rpc("global_account_step_up");
@@ -19,6 +21,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return data(
     {
       ready: proof.data === true,
+      google: await googleEnabled(),
       providers: (user.identities ?? []).map((i) => i.provider),
     },
     { headers },
@@ -75,6 +78,7 @@ export async function action({ request }: ActionFunctionArgs) {
       : msg("Password updated.");
   }
   if (fields.intent === "link_google") {
+    if (!(await googleEnabled())) return msg("Google linking is currently unavailable.", 503);
     const r = await client.auth.linkIdentity({
       provider: "google",
       options: { redirectTo: callback, skipBrowserRedirect: true },
@@ -102,7 +106,7 @@ export async function action({ request }: ActionFunctionArgs) {
   return msg("Unknown security action.", 400);
 }
 export default function Credentials() {
-  const { ready, providers } = useLoaderData<typeof loader>(),
+  const { ready, providers, google } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -172,7 +176,7 @@ export default function Credentials() {
                 Unlink Google
               </button>
             ) : (
-              <button name="intent" value="link_google">
+              <button name="intent" value="link_google" disabled={!google}>
                 Link Google account
               </button>
             )}

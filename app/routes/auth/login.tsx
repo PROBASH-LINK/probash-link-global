@@ -9,9 +9,12 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { authConfigured, posted, session } from "../../.server/platform";
-export function loader({ request }: LoaderFunctionArgs) {
+import { googleEnabled } from "../../.server/google-provider";
+
+export async function loader({ request }: LoaderFunctionArgs) {
   return {
     available: authConfigured(),
+    google: await googleEnabled(),
     reason: new URL(request.url).searchParams.get("reason"),
   };
 }
@@ -66,6 +69,7 @@ export async function action({ request }: ActionFunctionArgs) {
       { headers },
     );
   }
+  if (!(await googleEnabled())) return data({ error: "Google sign-in is currently unavailable. Use email sign-in." }, { status: 503, headers });
   const { data: result, error } = await client.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: "http://localhost:5175/auth/callback" },
@@ -78,7 +82,7 @@ export async function action({ request }: ActionFunctionArgs) {
   return redirect(result.url, { headers });
 }
 export default function Login() {
-  const { available, reason } = useLoaderData<typeof loader>(),
+  const { available, google, reason } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -100,9 +104,10 @@ export default function Login() {
         </p>
       )}
       <Form method="post">
-        <button className="button" disabled={!available}>
+        <button className="button" disabled={!google}>
           Continue with Google
         </button>
+        {available && !google && <p>Google sign-in is currently unavailable. Use email sign-in below.</p>}
         {!available && (
           <p className="notice">
             Sign-in is unavailable until the isolated development identity

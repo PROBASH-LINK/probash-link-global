@@ -1,3 +1,5 @@
+import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
+import { randomUUID } from "node:crypto";
 import {
   Form,
   Link,
@@ -9,6 +11,8 @@ import {
 } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
+type Clearance = { item: string; step: number; result: string | null; canRecord: boolean };
+type Assignment = { item: string; step: number; officer: string; due: string; choices: {id: string; name: string | null}[] };
 type Stage = {
   position: number;
   label: string;
@@ -41,7 +45,15 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       status: r.error.code === "42501" ? 403 : 503,
       headers,
     });
-  return data(r.data as Desk, { headers });
+  const desk = r.data as Desk;
+  const choices = desk.manage ? await client.rpc("global_stage_assignments", { target: params.org }) : null;
+  if (choices?.error && choices.error.code !== "PGRST202") throw data("Stage assignments unavailable", { headers, status: 503 });
+  const clearance = await client.rpc("global_clearance_desk", { target: params.org });
+  if (clearance.error && clearance.error.code !== "PGRST202") throw data("Clearance records unavailable", { headers, status: 503 });
+  const clearances = ((clearance.data ?? []) as Clearance[]).map(row => ({ ...row, attempt: randomUUID() }));
+  const reports = await client.rpc("global_arrival_reports", { target: params.org });
+  if (reports.error && reports.error.code !== "PGRST202") throw data("Post-arrival reports unavailable", { headers, status: 503 });
+  return data({ ...desk, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
 }
 const id = z.uuid(),
   ref = z.string().trim().min(4).max(180),
@@ -56,6 +68,10 @@ const command = z.discriminatedUnion("intent", [
   }),
   z.object({ intent: z.literal("record"), item: id, step, reference: ref }),
   z.object({ intent: z.literal("verify"), item: id, step }),
+  z.object({ intent: z.literal("review_arrival"), report: id, outcome: z.enum(["verified","returned"]), reference: ref }),
+  z.object({ intent: z.literal("clearance"), item: id, step, attempt: id, outcome: z.enum(["cleared", "further_information", "refused"]), reference: ref }),
+  z.object({ intent: z.literal("assign"), item: id, step, officer: id, previous: id,
+    priorDue: z.iso.datetime({ offset: true }), deadline: z.iso.datetime({ local: true }) }),
   z.object({ intent: z.literal("close"), item: id }),
   z.object({
     intent: z.literal("resolve"),
@@ -103,6 +119,16 @@ export async function action({ request, params }: ActionFunctionArgs) {
           outcome: x.outcome,
           evidence_ref: x.reference,
         });
+      case "review_arrival":
+        return client.rpc("global_review_arrival", {target, report_id: x.report, outcome: x.outcome, evidence_ref: x.reference});
+      case "clearance":
+        return client.rpc("global_clearance_result", { target, item: x.item, step: x.step, attempt_id: x.attempt,
+          outcome: x.outcome, evidence_ref: x.reference });
+      case "assign":
+        return client.rpc("global_assign_stage", {
+          target, item: x.item, step: x.step, officer: x.officer, prior_officer: x.previous,
+          prior_deadline: x.priorDue, deadline: x.deadline + "Z",
+        });
       case "close":
         return client.rpc("global_case_close", { target, item: x.item });
     }
@@ -120,6 +146,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
 export default function Cases() {
   const q = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
+  const clearances = new Map(q.clearances.map(row => [row.item + ":" + row.step, row]));
+  const assignments = new Map(q.assignments.map(a => [a.item + ":" + a.step, a]));
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
@@ -181,8 +209,10 @@ export default function Cases() {
                     : "Pending evidence"}{" "}
                 · Due {s.due}
               </p>
+              <AssignmentForm assignment={assignments.get(c.id + ":" + s.position)} />
               {s.evidence && <p>Evidence · {s.evidence}</p>}
-              {(s.canRecord || s.canVerify) && (
+              <ClearanceForm clearance={clearances.get(c.id + ":" + s.position)} />
+              {((s.canRecord && !clearances.has(c.id + ":" + s.position)) || s.canVerify) && (
                 <Form method="post">
                   <input
                     type="hidden"
@@ -199,6 +229,7 @@ export default function Cases() {
               )}
             </section>
           ))}
+          <ArrivalReports reports={q.reports.filter(row => row.item === c.id)} />
           {c.disputes.map((d) => (
             <section key={d.id}>
               <h3>Dispute</h3>
@@ -243,4 +274,44 @@ function Reference() {
       <input name="reference" required minLength={4} maxLength={180} />
     </label>
   );
+}
+function AssignmentForm({ assignment }: { assignment?: Assignment }) {
+  if (!assignment?.choices.length) return null;
+  return <details><summary>Assign officer and deadline</summary>
+    <Form method="post">
+      <input type="hidden" name="intent" value="assign" />
+      <input type="hidden" name="item" value={assignment.item} />
+      <input type="hidden" name="step" value={assignment.step} />
+      <input type="hidden" name="previous" value={assignment.officer} />
+      <input type="hidden" name="priorDue" value={assignment.due} />
+      <label>Responsible officer
+        <select name="officer" required defaultValue={assignment.officer}>
+          {assignment.choices.map(p => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+        </select>
+      </label>
+      <label>Deadline (UTC)
+        <input name="deadline" type="datetime-local" required defaultValue={new Date(assignment.due).toISOString().slice(0,16)} />
+      </label>
+      <button>Save stage assignment</button>
+    </Form>
+  </details>;
+}
+function ClearanceForm({ clearance }: { clearance?: Clearance & { attempt: string } }) {
+  if (!clearance) return null;
+  return <>
+    {clearance.result && <p>Last official outcome · {clearance.result.replaceAll("_", " ")}</p>}
+    {clearance.canRecord && <Form method="post">
+      <input type="hidden" name="intent" value="clearance" />
+      <input type="hidden" name="item" value={clearance.item} />
+      <input type="hidden" name="step" value={clearance.step} />
+      <input type="hidden" name="attempt" value={clearance.attempt} />
+      <label>Official clearance outcome<select name="outcome" required defaultValue="">
+        <option value="" disabled>Select an outcome</option>
+        <option value="cleared">Cleared</option><option value="further_information">Further information requested</option>
+        <option value="refused">Refused</option>
+      </select></label>
+      <Reference />
+      <button>Record clearance outcome</button>
+    </Form>}
+  </>;
 }

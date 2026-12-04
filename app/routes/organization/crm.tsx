@@ -1,3 +1,4 @@
+import { AvailabilityAssistant } from "../../components/AvailabilityAssistant";
 import {
   Form,
   Link,
@@ -26,13 +27,16 @@ type Inbox = {
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const r = await client.rpc("global_crm_queue", { target: params.org });
-  if (r.error)
-    throw data("CRM unavailable", {
-      headers,
-      status: r.error.code === "42501" ? 403 : 503,
-    });
-  const routing = await client.rpc("global_central_crm_access");
-  return data({ ...r.data as Inbox, routing: routing.data === true }, { headers });
+  const unit = await client.rpc("global_unit_crm_summary", { target: params.org });
+  if (unit.error && !["42501", "PGRST202"].includes(unit.error.code))
+    throw data("Branch workload unavailable", { headers, status: 503 });
+  if (r.error && (r.error.code !== "42501" || unit.error))
+    throw data("CRM unavailable", { headers, status: r.error.code === "42501" ? 403 : 503 });
+  const inbox: Inbox = r.data ?? { manager: false, worker: false, accepting: false, leads: [] };
+  const routing = inbox.manager ? await client.rpc("global_central_crm_access") : null;
+  const assistant = inbox.worker ? await client.rpc("global_assistant_access", { target: params.org }) : null;
+  return data({ ...inbox, assistant: assistant?.data === true, routing: routing?.data === true,
+    unitSummary: unit.error ? null : unit.data as { name: string; status: string; count: number }[] }, { headers });
 }
 const command = z.discriminatedUnion("intent", [
   z.object({
@@ -42,6 +46,7 @@ const command = z.discriminatedUnion("intent", [
     title: z.string().trim().min(4).max(140),
     consent: z.literal("yes"),
   }),
+  z.object({ intent: z.literal("assistant_availability"), previous: z.enum(["yes", "no"]), accepting: z.enum(["yes", "no"]) }),
   z.object({
     intent: z.literal("availability"),
     accepting: z.enum(["yes", "no"]),
@@ -65,6 +70,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return data({ message: "Check your entry." }, { headers, status: 400 });
   const x = input.data,
     target = params.org;
+  if (x.intent === "assistant_availability") {
+    const wanted = x.accepting === "yes";
+    const change = await client.rpc("global_assistant_availability", { target, expected: x.previous === "yes", accepting: wanted });
+    if (change.error) return data({ message: "The assistant could not update your availability." },
+      { headers, status: change.error.code === "42501" ? 403 : 409 });
+    const state = await client.rpc("global_assistant_status", { target });
+    if (state.error || state.data !== wanted) return data({ message: "Refresh to check your current availability." }, { headers, status: 409 });
+    return data({ message: wanted ? "You are accepting leads." : "New assignments paused." }, { headers });
+  }
   if (x.intent === "central") {
     const routed = await client.rpc("global_central_crm", {
       channel_name: x.channel, source_ref: x.reference, subject_text: x.title, consent: true,
@@ -111,6 +125,7 @@ export default function CRM() {
       <Link to="/workspace">← My workspaces</Link>
       <h1>Lead inbox</h1>
       {result && <p role="status">{result.message}</p>}
+      {q.assistant && <AvailabilityAssistant accepting={q.accepting} />}
       {q.worker && (
         <Form method="post">
           <input type="hidden" name="intent" value="availability" />
@@ -160,8 +175,18 @@ export default function CRM() {
           <button className="button">Save enquiry</button>
         </Form>
       )}
-      <h2>Leads</h2>
-      {q.leads.length === 0 && <p>No leads available.</p>}
+      {q.unitSummary && <section>
+        <h2>Assigned unit workload</h2>
+        {!q.unitSummary.length ? <p>No enquiries recorded for your assigned unit.</p> : (
+          <table><thead><tr><th>Unit</th><th>Status</th><th>Enquiries</th></tr></thead>
+            <tbody>{q.unitSummary.map((row, index) => <tr key={index}>
+              <td>{row.name}</td><td>{row.status}</td><td>{row.count}</td>
+            </tr>)}</tbody>
+          </table>
+        )}
+      </section>}
+      {(q.worker || q.manager) && <h2>Leads</h2>}
+      {(q.worker || q.manager) && q.leads.length === 0 && <p>No leads available.</p>}
       {q.leads.map((l) => (
         <article key={l.id} className="card">
           <small>{l.reference}</small>

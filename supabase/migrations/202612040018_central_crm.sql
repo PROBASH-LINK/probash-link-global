@@ -13,7 +13,7 @@ revoke all on global_private.central_crm_routes from public,anon,authenticated;
 
 create function global_private.can_route_crm(target uuid) returns boolean
 language sql stable security definer set search_path='' as $$
-  select global_private.allowed(target,'M09','crm.route') and global_private.allowed(target,'M09','crm.intake')
+  select global_private.allowed(target,'M08','crm.route') and global_private.allowed(target,'M09','crm.intake')
 $$;
 revoke all on function global_private.can_route_crm(uuid) from public,anon,authenticated;
 

@@ -23,7 +23,7 @@ create function public.global_place_employee(target uuid, employee uuid, destina
 returns void language plpgsql security definer set search_path = '' as $$
 declare m public.memberships;
 begin
-  if not global_private.allowed(target,'M04','staff.place') then raise insufficient_privilege; end if;
+  if employee=auth.uid() or not global_private.allowed(target,'M04','staff.place') then raise insufficient_privilege; end if;
   perform pg_advisory_xact_lock(hashtextextended(target::text,16));
   select * into m from public.memberships where org_id=target and person_id=employee and active for update;
   if not found or exists (select 1 from public.executive_assignments where person_id=employee and active)
@@ -48,7 +48,7 @@ begin
       'id',m.person_id,'name',p.display_name,'designation',m.designation,'unit',m.unit_id,'revision',m.placement_revision
     ) order by p.display_name,m.person_id) from public.memberships m
     left join global_private.account_profiles p on p.person_id=m.person_id
-    where m.org_id=target and m.active and not exists (
+    where m.org_id=target and m.active and m.person_id<>auth.uid() and not exists (
       select 1 from public.executive_assignments e where e.person_id=m.person_id and e.active
     )), '[]'::jsonb),
     'units', coalesce((select jsonb_agg(jsonb_build_object('id',u.id,'name',concat_ws(' / ',b.name,u.name))
