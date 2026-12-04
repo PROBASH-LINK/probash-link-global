@@ -1756,3 +1756,119 @@ test("cloud spend reservations enforce tenant policy, cumulative budget, expiry 
   await db.query("reset role");await db.query("update global_private.model_spending_limits set valid_until=now()-interval '1 hour' where model=$1",[model]);
   await as(reviewer);await denied(sql,[tenant,randomUUID(),model]);
 });
+
+test("complaint appeal preserves original decision, enforces reviewer separation, escalates and reconciles a refund",async()=>{
+  const {item}=await employmentFixture();
+  await db.query("reset role");
+  const sql=await readFile("supabase/migrations/202612040036_dispute_appeals.sql","utf8");
+  await db.query(sql.trim().slice(6,-7));
+  const independent=randomUUID();
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'appeals@example.invalid',now())",[independent]);
+  for(const id of [reviewer,md,independent]) await grant(tenant,id,"M22","dispute.resolve");
+  await grant(tenant,clientB,"M22","dispute.resolve");
+  await as(clientA);
+  const complaint=(await db.query("select public.global_case_dispute($1,$2,'Synthetic grievance for appeal') id",[item,clientB])).rows;
+  const id=complaint[0].id;
+  await as(reviewer); await db.query("select public.global_resolve_dispute($1,$2,'resolved_without_compensation','INITIAL-REF')",[tenant,id]);
+  const step="select public.global_appeal_step($1,$2,$3,$4,$5,$6,$7)";
+  const args=(org,rev,op,detail=null,date=null)=>[org,id,rev,op,"TEST-"+op,detail,date];
+  const future=new Date(Date.now()+86400000);
+  await as(clientA);await db.query(step,args(null,0,"submit","Original remedy disputed"));
+  await as(reviewer);await denied(step,args(tenant,1,"claim",null,future));
+  await as(clientB);await denied(step,args(secondTenant,1,"claim",null,future));
+  await as(md);await db.query(step,args(tenant,1,"claim",null,future));
+  await denied(step,args(tenant,1,"decide","refund"),"40001");
+  await db.query("reset role");await db.query("update global_private.dispute_appeals set due_at=now()-interval '1 minute' where dispute_id=$1",[id]);
+  await as(md);await denied(step,args(tenant,2,"decide","refund"));
+  await as(clientA);await db.query(step,args(null,2,"escalate"));
+  await as(md);await denied(step,args(tenant,3,"claim",null,future));
+  await as(independent);await db.query(step,args(tenant,3,"claim",null,future));await db.query(step,args(tenant,4,"decide","refund"));
+  await db.query(step,args(tenant,5,"correct"));await denied(step,args(tenant,6,"finalize"));
+  await as(dmd);const finance=(await db.query("select public.global_appeals($1) rows",[tenant])).rows[0].rows;
+  assert.deepEqual(finance[0].actions,["finance"]);assert.equal(finance[0].reason,null);
+  await db.query(step,args(tenant,6,"finance"));await as(independent);await db.query(step,args(tenant,7,"finalize"));
+  await as(clientA);const [result]=(await db.query("select public.global_appeals(null) rows")).rows[0].rows;
+  assert.equal(result.originalRef,"INITIAL-REF");assert.equal(result.state,"final");assert.equal(result.history.length,8);
+});
+
+for (const successful of [true,false]) {
+  test("appeal blocks and releases "+(successful?"successful":"exceptional")+" case closure", async()=>{
+    const {item,stages}=await employmentFixture();
+    await stages();
+    await db.query((await readFile("supabase/migrations/202612040036_dispute_appeals.sql","utf8")).trim().slice(6,-7));
+    await db.query("insert into global_private.employment_reviews(case_id,state,terms,actual_permits,contract_ref,author,employment_outcome) values($1,$2,$3,$4,'ORIGINAL-CONTRACT',$5,$6)",
+      [item,successful?"verified":"resolved",contractFixture,permitEvidence,reviewer,successful?"verified":"failed"]);
+    const close="select public.global_case_finish($1,$2)";
+    const status=async()=>(await db.query("select status from public.employment_cases where id=$1",[item])).rows[0].status;
+    const initial=successful?"closed_successfully":"closed_with_resolution";
+    await as(md);await db.query(close,[tenant,item]);await db.query("reset role");assert.equal(await status(),initial);
+    await grant(tenant,clientB,"M22","dispute.resolve");await grant(tenant,md,"M22","dispute.resolve");await grant(tenant,dmd,"M22","dispute.resolve");
+    await as(clientA);const id=(await db.query("select public.global_case_dispute($1,$2,'Synthetic closure dispute') id",[item,clientB])).rows[0].id;
+    await db.query("reset role");assert.equal(await status(),"active");
+    await as(dmd);await db.query("select public.global_resolve_dispute($1,$2,'resolved_without_compensation','ORIGINAL')",[tenant,id]);
+    await as(md);await db.query(close,[tenant,item]);
+    const step="select public.global_appeal_step($1,$2,$3,$4,'SYNTHETIC-REF',$5,$6)";
+    await as(clientA);await db.query(step,[null,id,0,"submit","Request independent review",null]);
+    await as(md);await denied(close,[tenant,item],"23514");
+    await db.query(step,[tenant,id,1,"claim",null,new Date(Date.now()+86400000)]);
+    await db.query(step,[tenant,id,2,"decide","uphold",null]);await denied(close,[tenant,item],"23514");
+    await db.query(step,[tenant,id,3,"finalize",null,null]);await db.query(close,[tenant,item]);
+    await db.query("reset role");assert.equal(await status(),initial);
+  });
+}
+
+test("executive report snapshots isolate organizations, preserve independent currencies, and require an active MFA executive",async()=>{
+  const migration=await readFile("supabase/migrations/202612040037_executive_reports.sql","utf8");
+  await db.query(migration.trim().slice(6,-7));
+  for(const [org,currency,amount] of [[tenant,"BDT","12.50"],[tenant,"SAR","10.00"],[secondTenant,"BDT","900.00"]]){
+    const policy=randomUUID();
+    await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from) values($1::uuid,$2,'recruitment',$1::uuid::text,'test',$3,$4,now())",[policy,org,currency,amount]);
+    await db.query("insert into public.finance_entries(org_id,policy_id,policy_version,book,currency,amount,reference,retry_key,maker,checker,reconciler,posted_at,reconciled_at) values($1,$2,'test','recruitment',$3,$4,'REPORT-FIXTURE',$5,$6,$7,$8,now(),now())",[org,policy,currency,amount,randomUUID(),reviewer,md,dmd]);
+  }
+  const call="select public.global_create_executive_report($1,(now() at time zone 'UTC')::date,(now() at time zone 'UTC')::date,$2) id", id=randomUUID();
+  const read="select public.global_executive_reports($1,$2) result";
+  await as(md);await denied(call,[tenant,id]);await as(reviewer,"aal2");await denied(read,[tenant,null]);
+  await as(md,"aal2");await db.query(call,[tenant,id]);await db.query(call,[tenant,id]);
+  await denied(call,[secondTenant,id]);await denied(read,[secondTenant,id]);
+  const report=(await db.query(read,[tenant,id])).rows[0].result[0];
+  assert.deepEqual(report.metrics.ledger.map(row=>[row.currency,row.net]),[["BDT","12.50"],["SAR","10.00"]]);
+  await db.query("reset role");await db.query("update public.finance_entries set amount=amount+1 where org_id=$1",[tenant]);
+  await as(dmd,"aal2");assert.deepEqual((await db.query(read,[tenant,id])).rows[0].result[0],report);
+  assert.equal((await db.query(read,[tenant,null])).rows[0].result[0].metrics,null);
+  await denied("select * from global_private.executive_reports");
+});
+
+test("waiting CRM leads use the intake allocator once and retain their tenant and handler",async()=>{
+  const m=await readFile("supabase/migrations/202612040038_waiting_crm_leads.sql","utf8");
+  await db.query(m.trim().slice(6,-7));
+  await grant(tenant,reviewer,"M09","crm.intake");await grant(secondTenant,md,"M09","crm.intake");
+  await grant(tenant,clientA,"M09","crm.assigned");await as(reviewer);
+  const id=(await db.query("select public.global_crm_intake($1,'waiting-test','Synthetic waiting enquiry') id",[tenant])).rows[0].id;
+  const call="select public.global_assign_waiting_lead($1,$2) assigned";
+  assert.equal((await db.query(call,[tenant,id])).rows[0].assigned,false);
+  await as(md);await denied(call,[secondTenant,id]);await as(clientA);await denied(call,[tenant,id]);
+  await db.query("select public.global_crm_availability($1,true)",[tenant]);await as(reviewer);
+  assert.equal((await db.query(call,[tenant,id])).rows[0].assigned,true);
+  await db.query(call,[tenant,id]);await db.query("reset role");
+  assert.equal((await db.query("select assignee from public.crm_leads where id=$1",[id])).rows[0].assignee,clientA);
+  assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and event='crm.waiting_assigned'",[id])).rows[0].n,1);
+});
+
+test("unnamed-subject complaint requires independent triage and routes original decisions through appeals",async()=>{
+  const {item}=await employmentFixture();
+  await db.query("reset role");
+  if(!(await db.query("select to_regclass('global_private.account_profiles') present")).rows[0].present)
+    await db.query((await readFile("supabase/migrations/202612040014_account_identity.sql","utf8")).trim().slice(6,-7));
+  for(const migration of ["036_dispute_appeals","039_dispute_triage"])
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,md,"M22","dispute.resolve");await grant(tenant,reviewer,"M22","dispute.resolve");await grant(secondTenant,dmd,"M22","dispute.resolve");
+  await as(clientA);const id=(await db.query("select public.global_case_dispute($1,null,'Concern without a named subject') id",[item])).rows[0].id;
+  const claim="select public.global_assign_dispute($1,$2,$3,null,'CONFLICT-CHECK')";
+  const decide="select public.global_resolve_assigned_dispute($1,$2,'resolved_without_compensation','DECISION-REF')";
+  await as(md);await denied(claim,[tenant,id,md]);await denied(claim,[tenant,id,dmd]);await denied(claim,[tenant,id,clientA]);
+  const choices=(await db.query("select public.global_dispute_triage($1) list",[tenant])).rows[0].list[0].choices;
+  assert.ok(choices.some(person=>person.id===reviewer));
+  await db.query(claim,[tenant,id,reviewer]);await denied(decide,[tenant,id]);await as(dmd);await denied(decide,[secondTenant,id]);
+  await as(reviewer);await db.query(decide,[tenant,id]);await as(clientA);
+  assert.deepEqual((await db.query("select public.global_appeals(null) list")).rows[0].list[0].actions,["submit"]);
+});

@@ -75,6 +75,7 @@ export default function ClientCases() {
     <section className="wrap page narrow">
       <Link to="/track">← Application tracking</Link>
       <h1>My employment cases</h1>
+      {cases.some(c=>c.disputes.some(d=>d.outcome)) && <Link to="/track/appeals">Review a complaint decision or appeal</Link>}
       {result && <p role="status">{result.message}</p>}
       {cases.length === 0 && (
         <p>No employment case has been opened for your applications.</p>

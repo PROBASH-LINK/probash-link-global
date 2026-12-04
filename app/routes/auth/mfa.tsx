@@ -1,6 +1,7 @@
 import {
   Form,
   Link,
+  redirect,
   data,
   useLoaderData,
   useActionData,
@@ -21,7 +22,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     {
       verified: level.data.currentLevel === "aal2",
       factors: list.data.all
-        .filter((f) => f.factor_type === "totp")
+        .filter((f) => f.factor_type === "totp" && f.status === "verified")
         .map((f) => ({ id: f.id, name: f.friendly_name ?? "Authenticator" })),
     },
     { headers },
@@ -68,6 +69,8 @@ export async function action({ request }: ActionFunctionArgs) {
     factorId: factor.data,
     code: code.data,
   });
+  if (!result.error && new URL(request.url).searchParams.get("next") === "executive")
+    return redirect("/executive", { headers });
   return response(
     result.error
       ? "Verification failed. Use a current authenticator code."
@@ -90,6 +93,7 @@ export default function MFA() {
           ? "This session has passed MFA."
           : "Executive approvals require an authenticator verification."}
       </p>
+      {current.verified && <Link to="/account">Continue to profile and account setup</Link>}
       {r && <p role="status">{r.message}</p>}
       {r?.setup && (
         <img

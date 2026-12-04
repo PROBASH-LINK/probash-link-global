@@ -109,6 +109,7 @@ export default function Finance() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
+      {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
       {settlements.length>0 && <section><h2>Employment settlements</h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}>Review settlement · {row.item}</Link></li>)}</ul></section>}
       <p>
         Each entry uses the approved policy amount and currency. Posting and

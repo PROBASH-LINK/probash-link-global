@@ -39,6 +39,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     unitSummary: unit.error ? null : unit.data as { name: string; status: string; count: number }[] }, { headers });
 }
 const command = z.discriminatedUnion("intent", [
+  z.object({ intent: z.literal("assign_waiting"), id: z.uuid() }),
   z.object({
     intent: z.literal("central"),
     channel: z.enum(["phone", "web", "whatsapp", "facebook"]),
@@ -70,6 +71,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return data({ message: "Check your entry." }, { headers, status: 400 });
   const x = input.data,
     target = params.org;
+  if (x.intent === "assign_waiting") {
+    const result = await client.rpc("global_assign_waiting_lead", {target, item:x.id});
+    if (result.error) return data({message:"Assignment unavailable. Refresh your inbox."},{headers,status:409});
+    return data({message:result.data ? "This enquiry has a handler." : "No eligible employee is accepting enquiries yet."},{headers});
+  }
   if (x.intent === "assistant_availability") {
     const wanted = x.accepting === "yes";
     const change = await client.rpc("global_assistant_availability", { target, expected: x.previous === "yes", accepting: wanted });
@@ -200,6 +206,7 @@ export default function CRM() {
                 ? "Assigned"
                 : "Awaiting assignment"}
           </p>
+          {q.manager && !l.assigned && l.status === "new" && <Form method="post"><input name="intent" type="hidden" value="assign_waiting"/><input name="id" type="hidden" value={l.id}/><button>Assign available employee</button></Form>}
           {l.mine && l.status !== "closed" && (
             <Form method="post">
               <input type="hidden" name="intent" value="progress" />

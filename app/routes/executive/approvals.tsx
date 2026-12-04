@@ -2,6 +2,7 @@ import {
   Form,
   Link,
   data,
+  redirect,
   useActionData,
   useLoaderData,
   type ActionFunctionArgs,
@@ -23,6 +24,13 @@ type Queue = {
 export async function loader({ request }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const result = await client.rpc("global_executive_queue");
+  if (result.error?.code === "42501") {
+    const profile = await client.rpc("global_my_account");
+    if (profile.error) throw data("Unable to check your assignment.", { status: 503, headers });
+    if (!profile.data?.office) return redirect("/account?onboarding=invite", { headers });
+    const level = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (!level.error && level.data.currentLevel !== "aal2") return redirect("/auth/mfa?next=executive", { headers });
+  }
   if (result.error)
     throw data("Executive assignment and verified MFA required", {
       status: result.error.code === "42501" ? 403 : 503,
@@ -79,6 +87,7 @@ export default function Approvals() {
       <h1>Entitlement approvals</h1>
       {q.subscriptions && <Link to="/work/subscriptions">Subscription plans and activation</Link>}
       {q.activation && <Link to="/recruitment/activation">Recruitment file approvals</Link>}
+      {q.organizations.length > 0 && <details><summary>Organization reports</summary><ul>{q.organizations.map(org=><li key={org.id}><Link to={"/executive/reports/"+org.id}>{org.name}</Link></li>)}</ul></details>}
       <Link to="/account">Profile &amp; security</Link>
       <p>
         Both executive identities must verify MFA. An independent executive

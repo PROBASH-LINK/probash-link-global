@@ -62,7 +62,8 @@ export async function member(request: Request) {
     data: { user },
     error,
   } = await client.auth.getUser();
-  if (error || !user?.email_confirmed_at) throw redirect("/login", { headers });
+  if (error || !user) throw redirect("/login", { headers });
+  if (!user.email_confirmed_at) throw redirect("/login?reason=confirm_email", { headers });
   return { client, headers, user };
 }
 let pool: Pool | undefined;

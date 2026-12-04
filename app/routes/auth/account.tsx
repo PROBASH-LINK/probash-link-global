@@ -35,6 +35,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return data(
     {
       account: profile.data as Account,
+      invited: Boolean(user.invited_at),
       email: user.email ?? "",
       photoVersion:
         photos.data?.find((p) => p.name === "profile")?.updated_at ?? null,
@@ -101,7 +102,7 @@ export async function action({ request }: ActionFunctionArgs) {
   return message("Unknown account action.", 400);
 }
 export default function AccountSettings() {
-  const { account, email, providers, mfa, photoVersion } =
+  const { account, email, providers, mfa, photoVersion, invited } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const events = [...account.securityEvents, ...account.events].sort((a, b) =>
@@ -112,6 +113,7 @@ export default function AccountSettings() {
     <section className="wrap page narrow">
       <Link to="/workspace">← Workspace</Link>
       <h1>Profile &amp; security</h1>
+      {invited && !account.office && <aside className="notice"><h2>Invited account setup</h2><p>Your email is verified. {mfa ? "If you were invited to an executive office, the platform operator can now check your identity and activate your assignment." : "Verify your own authenticator before an executive assignment can be activated."}</p><Link to="/auth/mfa">Authenticator settings</Link> · <Link to="/workspace">My assigned workspaces</Link> · <Link to="/track">My applications</Link></aside>}
       {account.office && (
         <p>
           {account.office === "platform_founder"

@@ -23,6 +23,7 @@ type Stage = {
   canRecord: boolean;
   canVerify: boolean;
 };
+type Triage = { id: string; mine: boolean; reviewer: string | null; choices: {id: string; name: string}[] };
 type Case = {
   id: string;
   application: string;
@@ -57,7 +58,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const reports = await client.rpc("global_arrival_reports", { target: params.org });
   if (reports.error && reports.error.code !== "PGRST202") throw data("Post-arrival reports unavailable", { headers, status: 503 });
   const reviewIds = (await employmentLinks(client, params.org ?? null, headers)).map(row => row.item);
-  return data({ ...desk, reviewIds, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
+  const triage = desk.cases.some(c=>c.disputes.length) ? await client.rpc("global_dispute_triage",{target:params.org}) : null;
+  if(triage?.error && triage.error.code !== "PGRST202") throw data("Complaint assignments unavailable",{headers,status:503});
+  return data({ ...desk, triage:(triage?.data??[]) as Triage[], reviewIds, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
 }
 const id = z.uuid(),
   ref = z.string().trim().min(4).max(180),
@@ -76,9 +79,10 @@ const command = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("clearance"), item: id, step, attempt: id, outcome: z.enum(["cleared", "further_information", "refused"]), reference: ref }),
   z.object({ intent: z.literal("assign"), item: id, step, officer: id, previous: id,
     priorDue: z.iso.datetime({ offset: true }), deadline: z.iso.datetime({ local: true }) }),
+  z.object({intent:z.literal("triage"), dispute:id, person:id, previous:z.union([z.literal(""),id]), reference:ref}),
   z.object({ intent: z.literal("close"), item: id }),
   z.object({
-    intent: z.literal("resolve"),
+    intent: z.enum(["resolve","resolve_assigned"]),
     dispute: id,
     reference: ref,
     outcome: z.enum([
@@ -97,7 +101,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     );
   const x = input.data,
     target = params.org;
-  const rpc = () => {
+  const rpc = async () => {
     switch (x.intent) {
       case "open":
         return client.rpc("global_case_open", {
@@ -116,6 +120,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
           evidence_ref: x.intent === "record" ? x.reference : null,
           verify: x.intent === "verify",
         });
+      case "triage":
+        return client.rpc("global_assign_dispute",{target,item:x.dispute,person:x.person,previous:x.previous||null,proof:x.reference});
+      case "resolve_assigned":
+        return client.rpc("global_resolve_assigned_dispute",{target,item:x.dispute,outcome:x.outcome,proof:x.reference});
       case "resolve":
         return client.rpc("global_resolve_dispute", {
           target,
@@ -133,8 +141,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
           target, item: x.item, step: x.step, officer: x.officer, prior_officer: x.previous,
           prior_deadline: x.priorDue, deadline: x.deadline + "Z",
         });
-      case "close":
-        return client.rpc("global_case_close", { target, item: x.item });
+      case "close": {
+        const closed = await client.rpc("global_case_finish", { target, item: x.item });
+        return closed.error?.code === "PGRST202" ? client.rpc("global_case_close", { target, item: x.item }) : closed;
+      }
     }
   };
   const result = await rpc();
@@ -156,6 +166,7 @@ export default function Cases() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Employment cases</h1>
+      <Link to="../appeals" relative="path">Complaint appeal reviews</Link>
       {q.hasAssessments && <Link to="../assessments" relative="path">Medical and skills appointments</Link>}
       {r && <p role="status">{r.message}</p>}
       {q.manage && q.applications.length > 0 && q.workflows.length > 0 && (
@@ -239,13 +250,16 @@ export default function Cases() {
             </section>
           ))}
           <ArrivalReports reports={q.reports.filter(row => row.item === c.id)} />
-          {c.disputes.map((d) => (
+          {c.disputes.map((d) => {
+            const assignment = q.triage.find(row => row.id === d.id);
+            return (
             <section key={d.id}>
               <h3>Dispute</h3>
               <p>{d.detail}</p>
-              {d.canResolve && (
+              {assignment?.choices.length ? <Form method="post"><input type="hidden" name="intent" value="triage"/><input type="hidden" name="dispute" value={d.id}/><input type="hidden" name="previous" value={assignment?.reviewer??""}/><label>Independent reviewer<select name="person" required defaultValue=""><option disabled value="">Select reviewer</option>{assignment?.choices.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label>Conflict check and assignment reference<input name="reference" minLength={4} maxLength={180} required/></label><button>Assign complaint reviewer</button></Form> : null}
+              {(d.canResolve || assignment?.mine) && (
                 <Form method="post">
-                  <input type="hidden" name="intent" value="resolve" />
+                  <input type="hidden" name="intent" value={d.canResolve ? "resolve" : "resolve_assigned"} />
                   <input type="hidden" name="dispute" value={d.id} />
                   <label>
                     Outcome
@@ -263,7 +277,7 @@ export default function Cases() {
                 </Form>
               )}
             </section>
-          ))}
+          );})}
           {c.close && (
             <Form method="post">
               <input type="hidden" name="intent" value="close" />

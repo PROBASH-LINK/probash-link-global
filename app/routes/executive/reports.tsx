@@ -1,0 +1,162 @@
+import { randomUUID } from "node:crypto";
+import {
+  Form,
+  Link,
+  data,
+  redirect,
+  useLoaderData,
+  useActionData,
+  type LoaderFunctionArgs,
+  type ActionFunctionArgs,
+} from "react-router";
+import { z } from "zod";
+import { member, posted } from "../../.server/platform";
+
+import { counts, type Report } from "../../core/executive-report";
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  const { client, headers } = await member(request);
+  const url = new URL(request.url),
+    selected = url.searchParams.get("report");
+  if (
+    !z.uuid().safeParse(params.org).success ||
+    (selected && !z.uuid().safeParse(selected).success)
+  )
+    throw data("Unknown report.", { status: 404, headers });
+  const result = await client.rpc("global_executive_reports", {
+    target: params.org,
+    selected,
+  });
+  if (result.error)
+    throw data("Report unavailable.", {
+      status: result.error.code === "42501" ? 403 : 503,
+      headers,
+    });
+  const rows = result.data as Report[],
+    current = selected ? rows[0] : null;
+  return data(
+    {
+      rows,
+      current,
+      org: params.org!,
+      attempt: randomUUID(),
+      today: new Date().toISOString().slice(0, 10),
+    },
+    { headers },
+  );
+}
+export async function action({ request, params }: ActionFunctionArgs) {
+  const fields = await posted(request),
+    { client, headers } = await member(request);
+  const v = z
+    .object({ first: z.iso.date(), last: z.iso.date(), attempt: z.uuid() })
+    .safeParse(fields);
+  if (!v.success)
+    return data(
+      { message: "Choose a valid UTC date range." },
+      { status: 400, headers },
+    );
+  const result = await client.rpc("global_create_executive_report", {
+    target: params.org,
+    first_day: v.data.first,
+    last_day: v.data.last,
+    attempt: v.data.attempt,
+  });
+  if (result.error)
+    return data(
+      {
+        message:
+          "Check your executive session and the requested reporting period.",
+      },
+      { status: result.error.code === "42501" ? 403 : 400, headers },
+    );
+  return redirect(
+    "/executive/reports/" + params.org + "?report=" + result.data,
+    { headers },
+  );
+}
+export default function Reports() {
+  const { rows, current, org, attempt, today } = useLoaderData<typeof loader>(),
+    result = useActionData<typeof action>();
+  return (
+    <section className="wrap page narrow">
+      <Link to="/executive">← Executive workspace</Link>
+      <h1>Organization report</h1>
+      <p>Organization reference · {org}</p>
+      {result && <p role="alert">{result.message}</p>}
+      {current?.metrics ? (
+        <article className="card">
+          <h2>
+            {current.first_day} to {current.last_day} UTC
+          </h2>
+          <p>Snapshot taken {current.generated_at}</p>
+          <dl>
+            {counts.map(([key, label, source]) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>
+                  {current.metrics![key]} · {source}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <h3>Reconciled ledger</h3>
+          {current.metrics.ledger.length ? (
+            current.metrics.ledger.map((row) => (
+              <p key={row.currency + row.book}>
+                {row.book} · {row.net} {row.currency} · {row.entries} reconciled
+                entries
+              </p>
+            ))
+          ) : (
+            <p>No reconciled entries in this period.</p>
+          )}
+          <a href={"/executive/reports/" + org + "/" + current.id + "/csv"}>
+            Download report CSV
+          </a>{" "}
+          · <Link to={"/executive/reports/" + org}>All reports</Link>
+        </article>
+      ) : (
+        <>
+          <Form method="post">
+            <input type="hidden" name="attempt" value={attempt} />
+            <label>
+              First day (UTC)
+              <input
+                type="date"
+                name="first"
+                max={today}
+                defaultValue={today}
+                required
+              />
+            </label>
+            <label>
+              Last day (UTC)
+              <input
+                type="date"
+                name="last"
+                max={today}
+                defaultValue={today}
+                required
+              />
+            </label>
+            <button>Save report</button>
+          </Form>
+          <h2>Saved reports</h2>
+          {rows.length ? (
+            <ul>
+              {rows.map((row) => (
+                <li key={row.id}>
+                  <Link to={"?report=" + row.id}>
+                    {row.first_day} to {row.last_day} · {row.generated_at}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No saved reports for this organization.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

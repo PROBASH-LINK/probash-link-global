@@ -9,6 +9,7 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { authConfigured, posted, session } from "../../.server/platform";
+import { signInDestination } from "../../.server/sign-in-destination";
 import { googleEnabled } from "../../.server/google-provider";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -47,12 +48,12 @@ export async function action({ request }: ActionFunctionArgs) {
         email,
         password: form.password,
       });
-      return result.error
+      return result.error || !result.data.user
         ? data(
-            { error: "Unable to sign in with those details." },
+            { error: result.error?.code === "email_not_confirmed" ? "Open the verification email, then sign in again." : "Unable to sign in with those details." },
             { status: 403, headers },
           )
-        : redirect("/account", { headers });
+        : redirect(await signInDestination(client, result.data.user, headers, "/account"), { headers });
     }
     await client.auth.signInWithOtp({
       email,
@@ -92,6 +93,7 @@ export default function Login() {
         Sign in to track applications and access the workspaces assigned to your
         account.
       </p>
+      {reason === "confirm_email" && <p role="status">Open the verification email for your account, then return to sign in.</p>}
       {reason === "invite" && (
         <p role="status">Continue with your invited email address to sign in.</p>
       )}
