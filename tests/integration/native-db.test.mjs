@@ -2050,3 +2050,44 @@ test("contract capacity protects growth without revoking existing memberships or
   await db.query("set local role anon");
   await denied(desk,[tenant]);
 });
+
+test("contract document capacity enforces byte growth and keeps existing case evidence accessible", async () => {
+  for (const file of ["013_corporate_hiring","016_organization_structure","034_subscription_packages","043_subscription_capacity"]) {
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  }
+  await db.query("create schema if not exists storage");
+  await db.query("create table storage.objects(bucket_id text,name text,metadata jsonb,unique(bucket_id,name))");
+  await db.query("create table storage.buckets(id text primary key,file_size_limit bigint)");
+  await db.query("insert into storage.buckets values('global-private-applications',5242880)");
+  const source = await readFile("supabase/migrations/202612040044_subscription_document_capacity.sql","utf8");
+  await db.query(source.trim().slice(6,-7));
+  await as(md,"aal2");
+  const plan = (await db.query(`select public.global_subscription_offer_with_storage('QA-BYTES','1','QA terms','trial',7,0,
+    'BDT',array['M10'],'QA policy',null,null,25) id`)).rows[0].id;
+  await as(dmd,"aal2"); await db.query("select public.global_subscription_publish($1)",[plan]);
+  assert.equal((await db.query("select public.global_subscription_catalog() p")).rows[0].p[0].storageBytes,"25");
+  await db.query("reset role");
+  await db.query(`insert into global_private.subscription_requests
+    (id,org_id,offer,plan,trial,requester,agreement_ref,state,proposer,reviewer,start_at,end_at)
+    values(gen_random_uuid(),$1,$2,'QA-BYTES',true,$3,'QA agreement','active',$4,$5,now()-interval '1 minute',now()+interval '1 day')`,
+    [tenant,plan,reviewer,md,dmd]);
+  await as(clientA); const application=await submit();
+  const query="select public.global_application_upload_allowed($1,$2) ok";
+  assert.equal((await db.query(query,[application,25])).rows[0].ok,true);
+  await as(clientB); await denied(query,[application,1]);
+  await db.query("reset role");
+  const write="insert into storage.objects values('global-private-applications',$1,$2)";
+  const path=clientA+"/"+application+"/";
+  await db.query(write,[path+"a.pdf",{size:24}]);
+  await denied(write,[path+"b.pdf",{size:2}],"23514");
+  await denied(write,[path+"b.pdf",{}],"23514");
+  await db.query(write,[path+"b.pdf",{size:1}]);
+  await denied("update storage.objects set metadata='{\"size\":2}' where name=$1",[path+"b.pdf"],"23514");
+  await as(clientA); assert.equal((await db.query(query,[application,1])).rows[0].ok,false);
+  await db.query("reset role");
+  await db.query("update public.applications set status='under_review' where id=$1",[application]);
+  await db.query(write,[path+"case-evidence.pdf",{size:100}]);
+  await db.query("update public.applications set status='submitted',created_at=now()-interval '2 days' where id=$1",[application]);
+  await db.query(write,[path+"prior-obligation.pdf",{size:100}]);
+  await db.query("set local role anon"); await denied(query,[application,1]);
+});

@@ -4,6 +4,8 @@ import { action, loader } from "../../app/routes/client/documents";
 const fake = vi.hoisted(() => ({
   list: vi.fn(),
   upload: vi.fn(),
+  capacity: vi.fn(),
+  download: vi.fn(),
   eq: vi.fn(),
   record: vi.fn(),
 }));
@@ -18,7 +20,8 @@ vi.mock("../../app/.server/platform", async (importOriginal) => ({
     headers: new Headers({ "Cache-Control": "private, no-store" }),
     client: {
       from: () => ({ select: () => ({ eq: fake.eq }) }),
-      storage: { from: () => ({ list: fake.list, upload: fake.upload }) },
+      rpc: fake.capacity,
+      storage: { from: () => ({ list: fake.list, upload: fake.upload, download: fake.download }) },
     },
   }),
 }));
@@ -27,6 +30,8 @@ beforeEach(() => {
   fake.record.mockResolvedValue({ data: { id }, error: null });
   fake.eq.mockImplementation(() => ({ eq: fake.eq, maybeSingle: fake.record }));
   fake.list.mockResolvedValue({ data: [], error: null });
+  fake.capacity.mockResolvedValue({ data: true, error: null });
+  fake.download.mockResolvedValue({ data: null, error: { code: "not_found" } });
   fake.upload.mockResolvedValue({ data: {}, error: null });
 });
 const args = (request: Request) => ({
@@ -110,4 +115,22 @@ it("enforces the streamed size limit when the browser omits Content-Length", asy
     init: { status: 413 },
   });
   expect(fake.upload).not.toHaveBeenCalled();
+});
+it("recovers a completed upload on retry at the limit only for identical content", async () => {
+  const body = "%PDF-1.4 synthetic";
+  const request = () => {
+    const form = new FormData();
+    form.set("file",new File([body],"test.pdf",{ type:"application/pdf" }));
+    return new Request(address,{method:"POST",headers:{Origin:new URL(address).origin},body:form});
+  };
+  await action(args(request()));
+  const path = fake.upload.mock.calls[0][0];
+  fake.capacity.mockResolvedValue({data:false,error:null});
+  fake.download.mockResolvedValue({data:new Blob([body]),error:null});
+  expect((await action(args(request()))).data.message).toBe("Private document saved.");
+  expect(fake.download).toHaveBeenCalledWith(path);
+  fake.download.mockResolvedValue({data:new Blob(["%PDF-1.4 different"]),error:null});
+  expect((await action(args(request()))).init?.status).toBe(409);
+  expect(fake.capacity).toHaveBeenCalledWith("global_application_upload_allowed",{item:id,additional:body.length});
+  expect(fake.upload).toHaveBeenCalledTimes(1);
 });

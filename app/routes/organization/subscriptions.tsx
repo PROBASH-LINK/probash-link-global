@@ -20,7 +20,9 @@ const optionalLimit = z.string().trim().regex(/^\d{0,10}$/).optional()
 const inputs=z.discriminatedUnion("intent",[
   z.object({intent:z.literal("draft"),code:z.string().trim().min(2).max(40),version:z.string().trim().min(1).max(60),title:z.string().trim().min(3).max(120),
     period:z.enum(["trial","monthly","annual"]),days:z.string().regex(/^\d{0,6}$/),price:z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),currency:z.string().regex(/^[A-Z]{3}$/),
-    seats:optionalLimit,branches:optionalLimit,modules:z.string().trim().min(3).max(160),proof:ref}),
+    seats:optionalLimit,branches:optionalLimit,
+    storageBytes:z.string().trim().regex(/^\d{0,16}$/).optional().refine(value => !value || Number.isSafeInteger(Number(value))),
+    modules:z.string().trim().min(3).max(160),proof:ref}),
   z.object({intent:z.literal("publish"),id:z.uuid()}),
   z.object({intent:z.literal("request"),id:z.uuid(),attempt:z.uuid(),proof:ref}),
   z.object({intent:z.literal("decision"),id:z.uuid(),operation:z.enum(operations),proof:ref}),
@@ -46,8 +48,8 @@ export async function action({request}:ActionFunctionArgs){
   const x=form.data;
   const save=()=>{
     switch(x.intent){
-      case "draft":return client.rpc("global_subscription_offer_with_limits",{code:x.code,revision:x.version,title:x.title,term:x.period,days:x.period==="trial"?Number(x.days):null,
-        price:x.price,money:x.currency,package:x.modules.split(/[,\s]+/).filter(Boolean),proof:x.proof,seats:x.seats,branches:x.branches});
+      case "draft":return client.rpc("global_subscription_offer_with_storage",{code:x.code,revision:x.version,title:x.title,term:x.period,days:x.period==="trial"?Number(x.days):null,
+        price:x.price,money:x.currency,package:x.modules.split(/[,\s]+/).filter(Boolean),proof:x.proof,seats:x.seats,branches:x.branches,storage_bytes:x.storageBytes || null});
       case "publish":return client.rpc("global_subscription_publish",{item:x.id});
       case "request":return client.rpc("global_subscription_request",{target,chosen:x.id,attempt:x.attempt,proof:x.proof});
       case "decision":return client.rpc("global_subscription_decide",{item:x.id,operation:x.operation,proof:x.proof});
@@ -85,6 +87,8 @@ export default function Subscriptions(){
         <p>Enter a maximum only when the agreement specifies one. Zero prevents additions.</p>
         <label>Maximum active memberships<input type="number" name="seats" min={0} max={2147483647}/></label>
         <label>Maximum active branches<input type="number" name="branches" min={0} max={2147483647}/></label>
+        <label>Maximum application storage (bytes)<input type="text" inputMode="numeric" pattern="[0-9]{1,16}" name="storageBytes"/></label>
+        <p>At the storage limit, new intake documents pause. Existing applications and cases in review or processing can still submit evidence.</p>
       </fieldset>
       <label>Commercial policy reference<input required name="proof" minLength={4} maxLength={160}/></label><button className="button">Submit for independent publication</button>
     </Form></details>}

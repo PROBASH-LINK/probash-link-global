@@ -7,7 +7,7 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { member, posted, readBody } from "../../.server/platform";
 import { ownOrigin } from "../../core/validation/forms";
@@ -133,20 +133,32 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { message: "The file format could not be verified.", url: null },
       { status: 400, headers },
     );
+  // A retry of the same content in this application addresses the same private object.
+  const digest = createHash("sha256").update(prefix).update(await file.bytes()).digest("hex");
+  const name = [digest.slice(0,8),digest.slice(8,12),digest.slice(12,16),digest.slice(16,20),digest.slice(20,32)].join("-");
+  const path = prefix + "/" + name + "." + accepted[0];
+  const size = file.size;
+  async function alreadyStored() {
+    const prior = await store.download(path);
+    if (prior.error || prior.data.size !== size) return false;
+    return createHash("sha256").update(prefix).update(await prior.data.bytes()).digest("hex") === digest;
+  }
+  const saved = () => data({ message: "Private document saved.", url: null }, { headers });
+  const capacity = await client.rpc("global_application_upload_allowed", { item: params.id, additional: file.size });
+  if (!capacity.error && capacity.data === false && await alreadyStored()) return saved();
+  if (capacity.error || capacity.data !== true)
+    return data(
+      { message: capacity.error ? "Upload capacity is temporarily unavailable. Please try again."
+        : "The organization’s document allowance is full. You can still view existing documents and contact support.", url: null },
+      { headers, status: capacity.error ? 503 : 409 },
+    );
   const r = await store.upload(
-    prefix + "/" + randomUUID() + "." + accepted[0],
+    path,
     file,
     { contentType: accepted[1], upsert: false },
   );
-  return data(
-    {
-      message: r.error
-        ? "File could not be stored."
-        : "Private document saved.",
-      url: null,
-    },
-    { status: r.error ? 503 : 200, headers },
-  );
+  if (!r.error || await alreadyStored()) return saved();
+  return data({ message: "File could not be stored.", url: null }, { status: 503, headers });
 }
 export default function Documents() {
   const { files, page, hasNext } = useLoaderData<typeof loader>(),
