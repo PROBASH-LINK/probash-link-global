@@ -21,13 +21,20 @@ type Registry = {
     mine: boolean;
   }[];
 };
+type Activation = {
+  id:string; legal:string; active:boolean; state:string; proposal:string|null; agreement:string|null;
+  expires:string|null; propose:boolean; decide:boolean;
+};
 export async function loader({ request }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const r = await client.rpc("global_org_registry");
   if (r.error) throw data("Registry unavailable", { status: 503, headers });
-  return data({ key: randomUUID(), registry: r.data as Registry }, { headers });
+  const activation = await client.rpc("global_org_activation_desk");
+  return data({ key: randomUUID(), registry: r.data as Registry,
+    activations: (activation.data ?? []) as Activation[], activationUnavailable: Boolean(activation.error) }, { headers });
 }
 const command = z.discriminatedUnion("intent", [
+  z.object({ intent:z.literal("activation"), registration:z.uuid(), proposal:z.uuid(), operation:z.enum(["propose","approved","declined"]), evidence:z.string().trim().min(4).max(180) }),
   z.object({
     intent: z.literal("submit"),
     attempt: z.uuid(),
@@ -51,6 +58,13 @@ export async function action({ request }: ActionFunctionArgs) {
       { headers, status: 400 },
     );
   const x = input.data;
+  if (x.intent === "activation") {
+    const result = await client.rpc("global_org_activation",{registration_id:x.registration,
+      request_id:x.proposal,operation:x.operation,evidence:x.evidence});
+    return data({message:result.error ? "Activation could not be recorded. Check the proposal, existing access and independent review."
+      : x.operation === "approved" ? "Organization activated." : x.operation === "declined" ? "Activation declined." : "Activation submitted for independent approval."},
+      {headers,status:result.error ? (result.error.code === "42501" ? 403 : 409) : 200});
+  }
   const r =
     x.intent === "submit"
       ? await client.rpc("global_org_submit", {
@@ -74,7 +88,7 @@ export async function action({ request }: ActionFunctionArgs) {
   );
 }
 export default function Register() {
-  const { key, registry } = useLoaderData<typeof loader>(),
+  const { key, registry, activations, activationUnavailable } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -141,6 +155,24 @@ export default function Register() {
           )}
         </article>
       ))}
+      {(registry.reviewer || activations.length > 0 || activationUnavailable) && <section aria-labelledby="activation-heading">
+        <h2 id="activation-heading">Operational activation</h2>
+        {activationUnavailable ? <p role="status">Activation records are temporarily unavailable.</p>
+          : !activations.length && <p>No verified organizations awaiting activation.</p>}
+        {activations.map(row=><article key={row.id} className="card">
+          <h3>{row.legal}</h3><p>Operational status · {row.state}</p>
+          {row.agreement && <p>Agreement reference · {row.agreement}</p>}
+          {row.state==="pending" && row.expires && <p>Review by {new Date(row.expires).toUTCString()}</p>}
+          {(row.propose || row.decide) && <Form method="post">
+            <input type="hidden" name="intent" value="activation"/><input type="hidden" name="registration" value={row.id}/>
+            <input type="hidden" name="proposal" value={row.propose ? key : row.proposal ?? ""}/>
+            <label>{row.propose ? "Signed operational agreement reference" : "Independent decision reference"}
+              <input name="evidence" minLength={4} maxLength={180} required/></label>
+            {row.propose ? <button name="operation" value="propose">Propose activation</button>
+              : <><button name="operation" value="approved">Approve activation</button> <button name="operation" value="declined">Decline activation</button></>}
+          </Form>}
+        </article>)}
+      </section>}
     </section>
   );
 }

@@ -2091,3 +2091,44 @@ test("contract document capacity enforces byte growth and keeps existing case ev
   await db.query(write,[path+"prior-obligation.pdf",{size:100}]);
   await db.query("set local role anon"); await denied(query,[application,1]);
 });
+
+test("registered organization activation requires two current independent executives and preserves access boundaries",async()=>{
+  const sql=await readFile("supabase/migrations/202612040045_registered_organization_activation.sql","utf8");
+  await db.query(sql.trim().slice(6,-7));
+  const action="select public.global_org_activation($1,$2,$3,$4)";
+  const desk="select public.global_org_activation_desk() val";
+  await as(clientA);
+  const reg=(await db.query("select public.global_org_submit($1,'BD','Synthetic partner','QA-045') id",[randomUUID()])).rows[0].id;
+  const attempt=randomUUID(), request=[reg,attempt,"propose","QA signed agreement"];
+  await as(md,"aal2"); await denied(action,request);
+  await db.query("select public.global_org_decide($1,'verified','QA legal evidence')",[reg]);
+  await as(md); await denied(action,request);
+  await as(md,"aal2"); await db.query(action,request); await db.query(action,request);
+  await denied(action,[reg,attempt,"approved","QA approval"]);
+  await as(clientB); assert.deepEqual((await db.query(desk)).rows[0].val,[]);
+  await as(clientA);
+  assert.equal((await db.query(desk)).rows[0].val[0].agreement,null);
+  await denied(action,[reg,attempt,"approved","QA approval"]);
+  await as(dmd,"aal2");
+  assert.equal((await db.query(desk)).rows[0].val[0].decide,true);
+  await db.query("reset role");
+  await db.query("update global_private.organization_activation_reviews set expires_at=now()-interval '1 second' where id=$1",[attempt]);
+  await as(dmd,"aal2"); await denied(action,[reg,attempt,"approved","QA late approval"]);
+  const fresh=randomUUID();
+  await as(md,"aal2"); await db.query(action,[reg,fresh,"propose","QA renewed agreement"]);
+  await db.query("reset role");
+  const org=(await db.query("select org_id from public.organization_registrations where id=$1",[reg])).rows[0].org_id;
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true)",[org,clientB]);
+  await as(dmd,"aal2"); await denied(action,[reg,fresh,"approved","QA approval"],"23514");
+  await db.query("reset role"); await db.query("update public.memberships set active=false where org_id=$1",[org]);
+  await as(dmd,"aal2"); await db.query(action,[reg,fresh,"approved","QA approval"]);
+  await db.query(action,[reg,fresh,"approved","QA approval"]);
+  await db.query("reset role");
+  const final=(await db.query(`select active,directory_visible,
+    (select count(*)::int from public.memberships where org_id=$1 and active) members,
+    (select count(*)::int from public.entitlements where org_id=$1) modules,
+    (select count(*)::int from public.activity_log where org_id=$1 and event='organization.activation_approved') approvals
+    from public.organizations where id=$1`,[org])).rows[0];
+  assert.deepEqual(final,{active:true,directory_visible:false,members:0,modules:0,approvals:1});
+  await db.query("set local role anon");await denied(desk);
+});
