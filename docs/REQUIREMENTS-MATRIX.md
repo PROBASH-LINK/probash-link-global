@@ -61,7 +61,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M18 | 3 | 0 | 0 | 1 | 4 |
 | M19 | 3 | 0 | 0 | 0 | 3 |
 | M20 | 6 | 0 | 1 | 1 | 8 |
-| M21 | 10 | 0 | 7 | 1 | 18 |
+| M21 | 11 | 0 | 6 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
 | M24 | 1 | 0 | 4 | 0 | 5 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 105 | 2 | 19 | 23 | 149 |
+| Total | 106 | 2 | 18 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 105 verified, 2 partial, 19 pending and 23 externally blocked. Completion: 105/149 (70.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 106 verified, 2 partial, 18 pending and 23 externally blocked. Completion: 106/149 (71.1%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -204,7 +204,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M21-15 | PENDING | Track an employee grievance privately from submission to an independent outcome. | workforce management |
 | M21-16 | PENDING | Record a restricted disciplinary proceeding with employee response and independent disposition. | workforce management |
 | M21-17 | PENDING | Complete dated employee offboarding, ending applicable access while retaining HR and payroll records. | workforce management |
-| M21-18 | PENDING | Issue a verifiable training certificate only for an independently passed assessment. | workforce management |
+| M21-18 | VERIFIED | Issue a verifiable training certificate only for an independently passed assessment. | 070 hosted and native PostgreSQL, holder verification, denied peer and second organization |
 | M22-01 | VERIFIED | Accept a confidential complaint without an ordinary subscription. | complaint intake is private |
 | M22-02 | VERIFIED | Route unnamed-subject complaints to independent triage. | 039 |
 | M22-03 | VERIFIED | Preserve original decisions through appeal, escalation and reassignment. | 036 |

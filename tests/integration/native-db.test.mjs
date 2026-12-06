@@ -3027,3 +3027,24 @@ test("employee task evidence and sourced performance observations require indepe
   const metric=items.find(w=>w.id===measure); assert.equal(metric.source,"QA scoped source");
   assert.deepEqual(metric.results.map(r=>[r.revision,r.actual,r.decision,r.met]),[[1,"12","returned",null],[2,"11","accepted",false]]);
 });
+
+test("training certificates bind one passed assessment and verify only for its holder or authorized organization",async()=>{
+  const profile=(await db.query("select to_regclass('global_private.account_profiles') name")).rows[0].name;
+  for(const file of [...(profile?[]:["014_account_identity"]),"030_staff_training","070_training_certificates"])
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M21","training.manage");await grant(tenant,clientA,"M21","training.learn");
+  await grant(tenant,clientB,"M21","training.learn");await grant(secondTenant,clientB,"M21","training.manage");
+  await as(reviewer);const item=(await db.query("select public.global_training_assign($1,$2,'QA handling course',current_date+3) id",[tenant,clientA])).rows[0].id;
+  const certify="select public.global_training_certify($1,$2,$3) id",verify="select public.global_training_certificate($1,$2) c";
+  const step="select public.global_training_step($1,$2,$3,$4,$5)";
+  await denied(certify,[tenant,item,0]);await as(clientA);await db.query(step,[tenant,item,0,"submit","QA practice evidence"]);
+  await as(reviewer);await denied(certify,[tenant,item,1]);await db.query(step,[tenant,item,1,"ready","QA assessment passed"]);
+  await denied(certify,[tenant,item,1],"40001");await as(clientA);await denied(certify,[tenant,item,2]);
+  await as(reviewer);const cert=(await db.query(certify,[tenant,item,2])).rows[0].id;
+  assert.equal((await db.query(certify,[tenant,item,2])).rows[0].id,cert);
+  await as(clientB);await denied(verify,[tenant,cert]);await denied(verify,[secondTenant,cert]);
+  await as(clientA);const c=(await db.query(verify,[tenant,cert])).rows[0].c;
+  assert.equal(c.learner,clientA);assert.equal(c.assessment,"QA assessment passed");assert.equal(c.revision,2);
+  const desk=(await db.query("select public.global_training_desk($1) d",[tenant])).rows[0].d;
+  assert.equal(desk.tasks[0].certificate,cert);assert.equal(desk.tasks[0].canIssue,false);
+});
