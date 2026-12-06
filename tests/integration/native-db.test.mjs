@@ -3196,3 +3196,35 @@ test("contractual commission validates its invoice percentage, separate partner 
   await as(clientB,"aal2");assert.equal((await db.query(desk,[secondTenant])).rows[0].d.claims[0].entries[0].status,"reversed");
   await as(clientA,"aal2");await db.query(enter,[tenant,claim,randomUUID(),"QA replacement"]);
 });
+
+test("effective promotions and transfers preserve authority, reject stale placement and retain approval history",async()=>{
+  await rehearseStaffPlacement();await db.query((await readFile("supabase/migrations/202612040075_personnel_changes.sql","utf8")).trim().slice(6,-7));
+  for(const k of ["promotion.prepare","promotion.review","transfer.prepare","transfer.review"])await grant(tenant,reviewer,"M21",k);
+  for(const k of ["promotion.review","transfer.review"])await grant(tenant,md,"M21",k);
+  await grant(secondTenant,clientB,"M21","transfer.review");await grant(tenant,clientA,"M21","terms.self");
+  const [branch,foreign,promotion,transfer,future]=Array.from({length:5},()=>randomUUID());
+  await db.query("update public.memberships set designation='Associate' where org_id=$1 and person_id=$2",[tenant,clientA]);
+  await db.query("insert into global_private.organization_units(id,org_id,kind,name) values($1,$2,'branch','North'),($3,$4,'branch','Other org')",[branch,tenant,foreign,secondTenant]);
+  const propose="select public.global_personnel_propose($1,$2,$3,$4,$5,$6,current_date+$7::int,'QA change order')";
+  const step="select public.global_personnel_step($1,$2,$3,'QA decision evidence')";
+  await as(reviewer);await denied(propose,[tenant,md,promotion,"promotion","Manager",null,0]);
+  await denied(propose,[tenant,clientA,transfer,"transfer",null,foreign,0]);
+  await db.query(propose,[tenant,clientA,promotion,"promotion","Senior associate",null,0]);
+  await as(reviewer,"aal2");await denied(step,[tenant,promotion,"approved"]);await as(md);await denied(step,[tenant,promotion,"approved"]);
+  await as(md,"aal2");await db.query(step,[tenant,promotion,"approved"]);await db.query(step,[tenant,promotion,"apply"]);await db.query(step,[tenant,promotion,"apply"]);
+  await as(reviewer);await db.query(propose,[tenant,clientA,transfer,"transfer",null,branch,0]);
+  await as(clientB,"aal2");await denied(step,[secondTenant,transfer,"approved"]);
+  await as(md,"aal2");await db.query(step,[tenant,transfer,"approved"]);
+  await db.query("reset role");await db.query("update public.memberships set placement_revision=placement_revision+1 where org_id=$1 and person_id=$2",[tenant,clientA]);
+  await as(md,"aal2");await denied(step,[tenant,transfer,"apply"],"40001");await db.query(step,[tenant,transfer,"cancel"]);
+  await as(reviewer);await db.query(propose,[tenant,clientA,future,"transfer",null,branch,1]);await as(md,"aal2");
+  await db.query(step,[tenant,future,"approved"]);await denied(step,[tenant,future,"apply"]);await db.query(step,[tenant,future,"cancel"]);
+  const last=randomUUID();await as(reviewer);await db.query(propose,[tenant,clientA,last,"transfer",null,branch,0]);await as(md,"aal2");
+  await db.query(step,[tenant,last,"approved"]);await db.query(step,[tenant,last,"apply"]);
+  await as(clientA);const {changes}=(await db.query("select public.global_personnel_desk($1) d",[tenant])).rows[0].d;
+  assert.equal(changes.find(c=>c.id===promotion).old,"Associate");assert.equal(changes.find(c=>c.id===last).new,"North");
+  assert.ok(changes.find(c=>c.id===transfer).cancelled);await db.query("reset role");
+  const membership=(await db.query("select designation,unit_id from public.memberships where org_id=$1 and person_id=$2",[tenant,clientA])).rows[0];
+  assert.deepEqual(membership,{designation:"Senior associate",unit_id:branch});
+  assert.deepEqual((await db.query("select permission from public.permission_grants where org_id=$1 and person_id=$2",[tenant,clientA])).rows,[{permission:"terms.self"}]);
+});
