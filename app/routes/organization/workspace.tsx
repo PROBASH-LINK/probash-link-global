@@ -164,7 +164,7 @@ export default function Workspace() {
         {canDelegate && <Link to={"/organization/" + org + "/delegation"}>Delegated permissions</Link>}
         {access.placement && <Link to={"/organization/" + org + "/employees"}>Staff assignments</Link>}
         {access.structure && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
-        {signAgreements && <Link to={"/organization/"+org+"/agreements"}>Agreement signatures</Link>}
+        {signAgreements && <Link to={"/organization/"+org+"/agreements"}>Agreements and partner settlements</Link>}
         {retained && <Link to={"/organization/"+org+"/records"}>Retained records</Link>}
         {subscriptions && <Link to={"/work/subscriptions?org="+org}>Subscription management</Link>}
         {flights && <Link to={"/organization/" + org + "/departures"}>Departures and airport receiving</Link>}

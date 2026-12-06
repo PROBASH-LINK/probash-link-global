@@ -2713,3 +2713,52 @@ test("marketplace supplier settlement follows the completed order currency, paya
   await as(clientB);await db.query(remit,[tenant,order,randomUUID(),"QA replacement payment"]);
   assert.equal(await status(),"awaiting posting");
 });
+
+
+test("partner service match binds a returned case, the approved counterparties and the exact reconciled payment",async()=>{
+  for(const migration of ["047_processing_contract_review","058_counterparty_signatures","060_marketplace_invoices","061_partner_settlement"]){
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  const {id:service,agreement}=await custodyFixture();await db.query("reset role");
+  const financeMaker=randomUUID();
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'partner-finance@example.invalid',now())",[financeMaker]);
+  await grant(tenant,reviewer,"M06","agreement.sign");await grant(secondTenant,clientB,"M06","agreement.sign");
+  await grant(tenant,reviewer,"M06","order.fulfil");await grant(tenant,financeMaker,"M20","finance.enter");
+  await grant(tenant,md,"M20","finance.approve");await grant(tenant,dmd,"M20","finance.reconcile");
+  await db.query(`insert into global_private.processing_contract_reviews(id,source_org,office_org,agency,officer,valid_from,valid_until,agreement_ref,
+    source_evidence,office_evidence,licence_evidence,maker,decision,reviewer,decided_at,decision_ref,agreement_id)
+    values(gen_random_uuid(),$1,$2,$2,$3,now(),now()+interval '30 days','QA bilateral v1','QA source','QA office','QA licence',$4,'approved',$5,now(),'QA approved',$6)`,
+    [tenant,secondTenant,clientB,md,dmd,agreement]);
+  const offer=(await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'partnership','QA processing','QA bilateral v1',true,now()+interval '30 days') returning id",[tenant])).rows[0].id;
+  const policy=(await db.query("insert into public.finance_policies(org_id,book,label,version,currency,amount,effective_from,approved) values($1,'partner','QA cost','v1','USD',15,now(),true) returning id",[tenant])).rows[0].id;
+  await as(clientA);const req=(await db.query("select public.global_request($1,'partnership','QA processing','QA partner service') id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) id",[req,offer])).rows[0].id;
+  await as(reviewer);await db.query("select public.global_order_quote($1,$2,'QA processing service',25,'USD',now()+interval '2 days')",[tenant,order]);
+  await as(clientA);await db.query("select public.global_order_step($1,'accepted',null)",[order]);
+  await as(reviewer);await db.query("select public.global_order_step($1,'delivered','QA delivered')",[order]);
+  await as(clientA);await db.query("select public.global_order_step($1,'completed',null)",[order]);
+  await as(reviewer);await db.query("select public.global_order_invoice($1,$2,'QA invoice',$3,'QA partner bill',$4)",[tenant,order,secondTenant,policy]);
+  const match="select public.global_partner_match($1,$2,$3)", desk="select public.global_partner_settlement_desk($1) q";
+  const receive="select public.global_partner_payment_accept($1,$2,$3,'QA payee bank receipt')";
+  await as(reviewer,"aal2");await denied(match,[tenant,order,service]);
+  for(const [person,org,stage] of [[clientB,secondTenant,"accepted"],[reviewer,tenant,"offered"],[clientB,secondTenant,"received"],[clientB,secondTenant,"return_offered"],[reviewer,tenant,"returned"]]){
+    await as(person);await db.query("select public.global_custody_step($1,$2,$3,$4)",[org,service,stage,"QA receipt "+stage]);
+  }
+  await denied(match,[tenant,order,service]);await as(reviewer,"aal2");
+  assert.equal((await db.query(desk,[tenant])).rows[0].q.options[0].receipt,"QA receipt returned");
+  await denied(match,[tenant,order,randomUUID()]);await db.query(match,[tenant,order,service]);await db.query(match,[tenant,order,service]);
+  await as(financeMaker);const attempt=randomUUID();await db.query("select public.global_order_remit($1,$2,$3,'QA cleared partner payment')",[tenant,order,attempt]);
+  await db.query("reset role");const entry=(await db.query("select id from public.finance_entries where retry_key=$1",[attempt])).rows[0].id;
+  await as(clientB,"aal2");await denied(receive,[secondTenant,order,entry]);await denied(desk,[tenant]);
+  await as(md);await db.query("select public.global_finance_confirm_invoice($1,$2,'post')",[tenant,entry]);
+  await as(dmd);await db.query("select public.global_finance_confirm_invoice($1,$2,'reconcile')",[tenant,entry]);
+  await as(reviewer,"aal2");await denied(receive,[tenant,order,entry]);await as(clientB,"aal2");
+  await denied(receive,[secondTenant,order,randomUUID()]);await db.query(receive,[secondTenant,order,entry]);await db.query(receive,[secondTenant,order,entry]);
+  const payment=async()=>(await db.query(desk,[secondTenant])).rows[0].q.records[0].payments[0];
+  assert.equal((await payment()).state,"confirmed by partner");assert.equal((await payment()).proof,"QA payee bank receipt");
+  await as(financeMaker);const reversal=(await db.query("select public.global_finance_enter($1,null,$2,'QA returned transfer',$3) id",[tenant,entry,randomUUID()])).rows[0].id;
+  await as(md);await db.query("select public.global_finance_confirm_invoice($1,$2,'post')",[tenant,reversal]);
+  await as(dmd);await db.query("select public.global_finance_confirm_invoice($1,$2,'reconcile')",[tenant,reversal]);
+  await as(clientB,"aal2");assert.equal((await payment()).state,"reversed");assert.equal((await payment()).proof,"QA payee bank receipt");
+  await denied(receive,[secondTenant,order,entry]);
+});
