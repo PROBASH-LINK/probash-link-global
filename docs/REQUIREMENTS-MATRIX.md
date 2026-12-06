@@ -45,7 +45,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PART
 | M02 | 3 | 0 | 1 | 1 | 5 |
 | M03 | 4 | 0 | 1 | 1 | 6 |
 | M04 | 4 | 0 | 1 | 0 | 5 |
-| M05 | 7 | 0 | 2 | 1 | 10 |
+| M05 | 7 | 1 | 1 | 1 | 10 |
 | M06 | 1 | 0 | 2 | 0 | 3 |
 | M07 | 2 | 1 | 1 | 0 | 4 |
 | M08 | 3 | 0 | 2 | 1 | 6 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PART
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 88 | 2 | 26 | 23 | 139 |
+| Total | 88 | 3 | 25 | 23 | 139 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-139 individually identified criteria: 88 verified, 2 partial, 26 pending and 23 externally blocked. Completion: 88/139 (63.3%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+139 individually identified criteria: 88 verified, 3 partial, 25 pending and 23 externally blocked. Completion: 88/139 (63.3%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M05-06 | VERIFIED | Serialize new document growth without blocking ongoing case evidence. | 044 |
 | M05-07 | VERIFIED | Report actual organization storage use and active branches and seats. | 042 |
 | M05-08 | PENDING | Apply an approved discount only within the authorized contract period. | discount policies |
-| M05-09 | PENDING | Demonstrate continued statutory read and authorized export after entitlement expiry. | essential-service exceptions |
+| M05-09 | PARTIAL | Demonstrate continued statutory read and authorized export after entitlement expiry. | 056; expired subscription agreements, posted journal archive, scoped MFA export. Additional statutory classes require the applicable retention policy. |
 | M05-10 | BLOCKED | Verify commercial activation against an actual approved agreement. | authorized commercial acceptance |
 | M06-01 | VERIFIED | Require verified counterparties and external signature evidence before activating a dated processing contract. | 047 |
 | M06-02 | PENDING | Collect separate digital signatures on exactly the same service agreement revision. | digital signing |

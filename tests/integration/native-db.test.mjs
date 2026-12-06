@@ -2517,3 +2517,37 @@ test("fee policy versions require independent executive MFA and cannot overlap a
   state=(await db.query(desk,[tenant])).rows[0].q;assert.equal(state.policies.length,3);
   await as(clientB,"aal2");await denied(desk,[tenant]);await denied("select * from global_private.fee_policy_proposals");
 });
+
+test("retained agreements survive expiry with category-limited read and independently granted MFA export",async()=>{
+  for (const file of ["034_subscription_packages","051_finance_journals","056_retained_records"]) {
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  }
+  await grant(tenant,clientA,"M05","subscription.request");
+  await grant(tenant,reviewer,"M20","finance.reconcile");
+  await as(md,"aal2");
+  const offer=(await db.query("select public.global_subscription_offer('QA-RET','v1','Retained plan','trial',5,0,'BDT',array['M05'],'QA-terms') id")).rows[0].id;
+  await as(dmd,"aal2");await db.query("select public.global_subscription_publish($1)",[offer]);
+  await as(clientA);
+  const id=randomUUID();
+  await db.query("select public.global_subscription_request($1,$2,$3,'QA-retained-contract')",[tenant,offer,id]);
+  await as(md,"aal2");await db.query("select public.global_subscription_decide($1,'propose','QA propose')",[id]);
+  await as(dmd,"aal2");await db.query("select public.global_subscription_decide($1,'activate','QA accept')",[id]);
+  await db.query("reset role");
+  await db.query("update global_private.subscription_requests set start_at=now()-interval '10 days',end_at=now()-interval '5 days' where id=$1",[id]);
+  await db.query("update public.entitlements set starts_at=now()-interval '10 days',ends_at=now()-interval '5 days' where org_id=$1 and module in ('M05','M20')",[tenant]);
+  const read="select public.global_retained_records($1,$2,0,null) q",exp="select public.global_retained_export($1,$2,$3) q";
+  await as(clientA);const row=(await db.query(read,[tenant,"contracts"])).rows[0].q[0];
+  assert.equal(row.state,"expired");assert.equal(row.agreement_ref,"QA-retained-contract");
+  await denied(read,[tenant,"journals"]);await denied(read,[secondTenant,"contracts"]);
+  await as(clientA,"aal2");await denied(exp,[tenant,"contracts",id]);
+  await grant(tenant,clientA,"M04","records.export");
+  await as(clientA);await denied(exp,[tenant,"contracts",id]);
+  await as(clientA,"aal2");assert.deepEqual((await db.query(exp,[tenant,"contracts",id])).rows[0].q.record,row);
+  await denied(exp,[tenant,"journals",id]);await denied(exp,[secondTenant,"contracts",id]);await denied(exp,[tenant,"contracts",randomUUID()]);
+  await as(reviewer);assert.deepEqual((await db.query(read,[tenant,"journals"])).rows[0].q,[]);
+  await as(clientB,"aal2");await denied(read,[tenant,"contracts"]);
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and actor=$2 and event='records.export_contracts'",[id,clientA])).rows[0].n,1);
+  await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2",[tenant,clientA]);
+  await as(clientA,"aal2");await denied(exp,[tenant,"contracts",id]);
+});

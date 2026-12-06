@@ -107,7 +107,7 @@ export default function Approvals() {
       {q.organizations.length > 0 && <details>
         <summary>Organization workspaces</summary>
         <ul>{q.organizations.map(org => <li key={org.id}>
-          {org.name} · <Link to={"/executive/reports/" + org.id}>Reports</Link> · <Link to={"/executive/fee-policies/" + org.id}>Fee policies</Link>
+          {org.name} · <Link to={"/executive/reports/" + org.id}>Reports</Link> · <Link to={"/executive/fee-policies/" + org.id}>Fee policies</Link> · <Link to={"/organization/" + org.id + "/records"}>Retained records</Link>
           {q.subscriptions && <> · <Link to={"/work/subscriptions?org=" + org.id}>Subscription usage</Link></>}
         </li>)}</ul>
       </details>}
