@@ -21,6 +21,7 @@ export default [
   route("subscriptions", "routes/public/subscriptions.tsx"),
   route("work/subscriptions", "routes/organization/subscriptions.tsx"),
   route("executive/reports/:org/:report/csv", "routes/executive/report-csv.ts"),
+  route("executive/fee-policies/:org", "routes/executive/fee-policies.tsx"),
   route("executive/reports/:org", "routes/executive/reports.tsx"),
   route("executive", "routes/executive/approvals.tsx"),
   route("workspace", "routes/organization/workspace.tsx"),

@@ -2492,3 +2492,28 @@ test("document revisions keep originals, reject forks and isolate applicant hist
   await denied("select * from global_private.application_document_versions");
   await as(clientB);assert.deepEqual((await db.query(read,[peer])).rows[0].q,[]);
 });
+
+test("fee policy versions require independent executive MFA and cannot overlap an approved rate",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040055_fee_policy_versions.sql","utf8")).trim().slice(6,-7));
+  const old=(await db.query("insert into public.finance_policies(org_id,book,label,version,currency,amount,effective_from,approved) values($1,'partner','QA fee','v1','USD',5,now(),true) returning id",[tenant])).rows[0].id;
+  const propose="select public.global_fee_policy_propose($1,$2,'partner','QA fee',$3,'USD',6.75,$4,$5,$6,'QA mandate')";
+  const decide="select public.global_fee_policy_decide($1,$2,$3,'QA decision')";
+  const desk="select public.global_fee_policy_desk($1) q";
+  const args=[tenant,randomUUID(),"v2","2099-04-01T00:00Z","2099-05-01T00:00Z",old];
+  await as(md);await denied(propose,args);
+  await as(reviewer,"aal2");await denied(propose,args);
+  await as(md,"aal2");await db.query(propose,args);await db.query(propose,args);
+  await denied(decide,[tenant,args[1],"approved"]);
+  await as(dmd,"aal2");await denied(decide,[secondTenant,args[1],"approved"]);
+  await db.query(decide,[tenant,args[1],"approved"]);await db.query(decide,[tenant,args[1],"approved"]);
+  let state=(await db.query(desk,[tenant])).rows[0].q;
+  assert.equal(state.policies.length,2);assert.equal(state.policies.find(p=>p.version==="v1").end,state.policies.find(p=>p.version==="v2").start);
+  assert.equal(state.proposals[0].receipt,"QA decision");
+  await as(md,"aal2");const overlap=[tenant,randomUUID(),"v3","2099-04-30T00:00Z","2099-06-01T00:00Z",null];
+  await db.query(propose,overlap);await as(dmd,"aal2");await denied(decide,[tenant,overlap[1],"approved"],"23514");
+  await db.query(decide,[tenant,overlap[1],"declined"]);
+  await as(md,"aal2");const adjacent=[tenant,randomUUID(),"v3","2099-05-01T00:00Z","2099-06-01T00:00Z",null];
+  await db.query(propose,adjacent);await as(dmd,"aal2");await db.query(decide,[tenant,adjacent[1],"approved"]);
+  state=(await db.query(desk,[tenant])).rows[0].q;assert.equal(state.policies.length,3);
+  await as(clientB,"aal2");await denied(desk,[tenant]);await denied("select * from global_private.fee_policy_proposals");
+});

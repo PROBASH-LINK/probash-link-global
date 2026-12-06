@@ -294,3 +294,7 @@ Finance staff can filter posted, mapped journals by inclusive UTC dates and trac
 ### M11-04 owner document versions
 
 Owners can record successive versions of existing private uploads, inspect revision reasons and download originals. One native PostgreSQL journey verified ownership, missing files, stale revisions, retries and cycles using synthetic metadata. Seven document route tests, TypeScript and affected ESLint passed. Authorized dev result PLG54_COMPLETE 202612040054. The hosted two-tenant QA gate remains open. The matrix reconciles 87 verified, 2 partial, 27 pending and 23 externally blocked across 139 identified criteria and 28 modules. Next independent dependency is fee-policy administration (M20-05).
+
+### M20-05 fee policy versions
+
+Two distinct MFA-verified executives approve time-limited fee proposals with authority and decision references. Exact retries, overlapping periods, adjoining versions, cross-organization errors and self-approval were tested in one passing PostgreSQL journey. TypeScript and affected ESLint passed. The dev SQL Editor returned PLG55_COMPLETE 202612040055. Chrome opened the real fee desk from the executive dashboard and showed no approved rates. No fee was submitted. Matrix totals are 88 verified, 2 partial, 26 pending and 23 blocked. Next is M05-09 read and export after subscription expiry.
