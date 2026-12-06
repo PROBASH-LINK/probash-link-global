@@ -3156,3 +3156,43 @@ test("payroll journals bind exclusively to an approved gross statement and reope
   await db.query("reset role");const journal=(await db.query("select debit,credit,amount from global_private.posted_journals where entry_id=$1",[rev])).rows[0];
   assert.deepEqual(journal,{debit:"WAGES-PAYABLE",credit:"WAGES",amount:"240.00"});
 });
+
+test("contractual commission validates its invoice percentage, separate partner consent and three-role reconciliation",async()=>{
+  const hiring=(await db.query("select to_regclass('global_private.corporate_employees') name")).rows[0].name;
+  for(const f of [...(hiring?[]:["013_corporate_hiring"]),"041_employee_attendance","047_processing_contract_review","051_finance_journals",
+    "055_fee_policy_versions","058_counterparty_signatures","060_marketplace_invoices","061_partner_settlement","067_shifts_timesheets",
+    "068_shift_leave_overtime","071_employment_terms_probation","072_gross_payroll_approval","073_payroll_journals","074_partner_commission"])
+    await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+  const {id:service,agreement}=await custodyFixture();await db.query("reset role");
+  await grant(tenant,reviewer,"M06","agreement.sign");await grant(secondTenant,clientB,"M06","agreement.sign");
+  await grant(tenant,clientA,"M20","finance.enter");await grant(tenant,reviewer,"M20","finance.approve");
+  await grant(tenant,md,"M20","finance.approve");await grant(tenant,dmd,"M20","finance.reconcile");
+  const [offer,order,bill,rate,claim,attempt]=Array.from({length:6},()=>randomUUID());
+  await db.query("insert into public.service_offers values($1,$2,'partnership','QA partner service','QA mandate',true,now()+interval '1 month')",[offer,tenant]);
+  await as(clientA);const req=(await db.query("select public.global_request($1,'partnership','QA partner claim','QA completed service') id",[randomUUID()])).rows[0].id;
+  await db.query("reset role");
+  await db.query("insert into public.service_orders(id,org_id,offer_id,request_id,status,amount,currency) values($1,$2,$3,$4,'completed',200,'USD')",[order,tenant,offer,req]);
+  await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from,approved) values($1,$2,'partner','Supplier','01','USD',75,now(),true),($3,$2,'commission','QA agency commission','02','USD',10,now(),true)",[bill,tenant,rate]);
+  await db.query("insert into global_private.order_invoices(order_id,org_id,invoice_ref,scope,customer_total,currency,service_agreement,supplier_name,supplier_bill,policy,version,supplier_due,issuer) values($1,$2,'QA invoice','QA service',200,'USD','QA mandate','QA agency','QA bill',$3,'01',75,$4)",[order,tenant,bill,reviewer]);
+  await db.query("insert into global_private.partner_service_matches(order_id,case_id,agreement_id,payer,payee,mandate,sender,case_receipt) values($1,$2,$3,$4,$5,'QA mandate',$6,'QA return')",[order,service,agreement,tenant,secondTenant,reviewer]);
+  await db.query("insert into global_private.journal_mappings(id,org_id,policy_id,policy_version,debit,credit,evidence,maker,decision,reviewer) values(gen_random_uuid(),$1,$2,'02','COMMISSION','PAYABLE','QA approved map',$3,'approved',$4)",[tenant,rate,md,dmd]);
+  const propose="select public.global_commission_propose($1,$2,$3,$4,$5,'QA clause 4.2')",accept="select public.global_commission_accept($1,$2,'accepted','QA signed amount')";
+  const enter="select public.global_commission_enter($1,$2,$3,$4) id",confirm="select public.global_finance_confirm_invoice($1,$2,$3)";
+  const desk="select public.global_commission_desk($1) d";
+  await as(reviewer,"aal2");await denied(propose,[tenant,order,claim,rate,6],"23514");await db.query(propose,[tenant,order,claim,rate,5]);
+  await denied(accept,[tenant,claim]);await as(clientA,"aal2");await denied(enter,[tenant,claim,attempt,"QA posting"]);
+  await as(clientB);await denied(accept,[secondTenant,claim]);await as(clientB,"aal2");await db.query(accept,[secondTenant,claim]);
+  assert.equal((await db.query(desk,[secondTenant])).rows[0].d.claims[0].amount,"10.00");
+  await as(clientA,"aal2");await denied("select public.global_finance_enter($1,$2,null,'QA unbound',$3)",[tenant,rate,randomUUID()]);
+  const entry=(await db.query(enter,[tenant,claim,attempt,"QA posting"])).rows[0].id;
+  assert.equal((await db.query(enter,[tenant,claim,attempt,"QA posting"])).rows[0].id,entry);await denied(enter,[tenant,claim,randomUUID(),"QA duplicate"],"23514");
+  await as(reviewer);await denied(confirm,[tenant,entry,"post"]);
+  await db.query("reset role");await db.query("update public.finance_policies set effective_from=now()-interval '3 days',effective_until=now()-interval '1 day' where id=$1",[rate]);
+  await as(md);await db.query(confirm,[tenant,entry,"post"]);await as(dmd);await db.query(confirm,[tenant,entry,"reconcile"]);
+  await as(clientB,"aal2");assert.equal((await db.query(desk,[secondTenant])).rows[0].d.claims[0].entries[0].status,"reconciled");
+  await as(clientA,"aal2");const rev=(await db.query("select public.global_finance_enter($1,null,$2,'QA returned commission',$3) id",[tenant,entry,randomUUID()])).rows[0].id;
+  await denied(enter,[tenant,claim,randomUUID(),"QA early replacement"],"23514");
+  await as(md);await db.query(confirm,[tenant,rev,"post"]);await as(dmd);await db.query(confirm,[tenant,rev,"reconcile"]);
+  await as(clientB,"aal2");assert.equal((await db.query(desk,[secondTenant])).rows[0].d.claims[0].entries[0].status,"reversed");
+  await as(clientA,"aal2");await db.query(enter,[tenant,claim,randomUUID(),"QA replacement"]);
+});

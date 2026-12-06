@@ -151,6 +151,7 @@ export default function Finance() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
+      {q.entry && <Link to={"/organization/"+org+"/commissions"}>Partner commissions</Link>}
       {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
       {payroll.length>0 && <section><h2>Approved gross payroll</h2>{payroll.map(p=><article className="card" key={p.id}><h3>{p.reference}</h3>
         <p>{p.starts} to {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · {e.status}</p>)}

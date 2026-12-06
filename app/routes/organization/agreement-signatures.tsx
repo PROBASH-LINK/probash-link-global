@@ -56,6 +56,7 @@ export default function AgreementSignatures() {
         <label><input type="checkbox" name="consent" value="yes" required/>I have read this revision and sign it on behalf of my organization.</label>
         <button>Sign this revision</button> <Link to="/auth/mfa">Verify MFA</Link></Form>}
     </article>)}
+    <Link to={"/organization/"+org+"/commissions"}>Partner commissions</Link>
     <PartnerSettlements desk={settlement}/></section>;
 }
 

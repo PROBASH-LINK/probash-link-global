@@ -60,7 +60,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M17 | 3 | 0 | 0 | 1 | 4 |
 | M18 | 3 | 0 | 0 | 1 | 4 |
 | M19 | 3 | 0 | 0 | 0 | 3 |
-| M20 | 6 | 1 | 0 | 1 | 8 |
+| M20 | 7 | 0 | 0 | 1 | 8 |
 | M21 | 12 | 0 | 5 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 107 | 3 | 16 | 23 | 149 |
+| Total | 108 | 2 | 16 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 107 verified, 3 partial, 16 pending and 23 externally blocked. Completion: 107/149 (71.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 108 verified, 2 partial, 16 pending and 23 externally blocked. Completion: 108/149 (72.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -184,7 +184,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M20-03 | VERIFIED | Require independent approval of each policy-version journal mapping. | 051 |
 | M20-04 | VERIFIED | Display exact signed amounts by book, currency and reconciliation stage. | finance-summary tests |
 | M20-05 | VERIFIED | Version fee policies and prevent overlapping or unauthorized effective rates. | 055; executive-MFA PostgreSQL journey and Chrome fee policy desk |
-| M20-06 | PARTIAL | Reconcile payroll and partner commissions against approved amounts without duplicate posting. | 073 hosted, gross payroll liability linked through posting, reconciliation, reversal and replacement. Commission remains. |
+| M20-06 | VERIFIED | Reconcile payroll and partner commissions against approved amounts without duplicate posting. | 073–074 hosted and native PostgreSQL, gross payroll and contractual commission through independent posting, reconciliation and reversal. Both books verified in executive Chrome. |
 | M20-07 | VERIFIED | Produce wider ledger reports traceable to the posted journal lines. | General ledger UTC periods, original journal links; unit and mobile Chromium tests |
 | M20-08 | BLOCKED | Verify actual classifications and settlement policy against approved finance evidence. | approved chart and policies |
 | M21-01 | VERIFIED | Publish a corporate vacancy after independent requisition approval. | 027 |
