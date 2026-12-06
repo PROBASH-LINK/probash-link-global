@@ -279,3 +279,10 @@
 ### Individually traceable requirements · source 9b94ac5
 
 The existing requirements matrix now contains 139 unique criteria across M01–M28. Reused baseline evidence supports 81 verified, 2 partial, 33 pending and 23 externally blocked (81/139, 58.3%). These are counts of identified criteria, not estimates of effort or a release sign-off. No historical tests or migrations rerun. The existing Node listener on 5175 was traced through PowerShell to VS Code. All four designated private-file QA inputs are absent in the process/project environment; the hosted test was not run. Next is the M23 ticket servicing journey and M20 reconciliation.
+
+### M23 ticket servicing and independent settlement · source 9226730
+
+- M23-03 through M23-06 verified. Customer requests target one issued leg. A provider quotes immutable replacement details and separate fee/refund terms. Customer consent precedes recording the supplier's confirmation. Issued, superseded and cancelled segments retain their references. The finance queue accepts separate receipt evidence. A refund is negative in the ledger. Reconciled reversals reopen settlement.
+- Targeted PostgreSQL journey passed with synthetic identities for customer, provider, finance maker, checker and reconciler. Covered denied foreign access, repeated requests, blocked delivery after cancellation, duplicate evidence, debit/credit and reversal. Chromium mobile consent fixture passed. TypeScript and affected ESLint passed.
+- Authorized dev SQL Editor returned PLG53_COMPLETE 202612040053 after checking predecessor 052, three private RLS tables, RPC grants and the unique receipt reference. The existing VS Code server handled HMR. Chrome showed My service orders with no orders in this authenticated session. Real supplier transactions and live two-tenant files remain unverified.
+- Register now 85/139 verified, 2 partial, 29 pending, 23 externally blocked (61.2%). Next M20-07 general ledger reporting from approved posted journal lines.

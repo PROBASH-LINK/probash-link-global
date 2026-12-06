@@ -215,6 +215,7 @@ export default function Orders() {
               {o.scope} · {o.currency} {o.amount} · Expires {o.expires}
             </p>
           )}
+          {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}>Manage ticket changes and cancellations</Link>}
           {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
           {o.delivery && <p>Delivery receipt · {o.delivery}</p>}
           {o.category === "digital" && <DeliveryMilestones order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
@@ -250,7 +251,7 @@ export default function Orders() {
           {((!org &&
             o.mine &&
             ["quoted", "accepted", "delivered"].includes(o.status)) ||
-            (org && !o.mine && o.status === "accepted" && (!itineraries[o.id]?.required || itineraries[o.id].segments.length > 0) && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
+            (org && !o.mine && o.status === "accepted" && (!itineraries[o.id]?.required || itineraries[o.id].segments.some(segment => !segment.state || segment.state === "issued")) && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
             <Form method="post">
               <input type="hidden" name="intent" value="step" />
               <input type="hidden" name="id" value={o.id} />

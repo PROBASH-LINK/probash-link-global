@@ -48,12 +48,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const desk = q.data as Desk;
+  const tickets = await client.rpc("global_ticket_finance_queue", { target: params.org });
+  if (tickets.error && tickets.error.code !== "PGRST202") throw data("Ticket reconciliation unavailable", { headers, status: 503 });
   const journal = await client.rpc("global_journal_desk",{target:params.org});
   const charges = desk.entry ? await client.rpc("global_case_fee_desk", { target: params.org }) : null;
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -119,13 +121,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
       {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
+      {ticketOrders.length > 0 && <section><h2>Ticket fees and refunds</h2><ul>{ticketOrders.map(id => <li key={id}><Link relative="path" to={"../orders/" + id + "/tickets"}>Review ticket settlement · {id}</Link></li>)}</ul></section>}
       {settlements.length>0 && <section><h2>Employment settlements</h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}>Review settlement · {row.item}</Link></li>)}</ul></section>}
       <p>
         Each entry uses the approved policy amount and currency. Posting and

@@ -2375,3 +2375,94 @@ test("ticket order delivery requires supplier evidence and only its customer can
   assert.equal(itinerary.segments[0].evidence,undefined);
   await db.query(step,[order,"completed",null]);
 });
+
+test("ticket servicing retains consent, reissues or cancels a leg and independently reconciles signed fee and refund", async () => {
+  for (const file of ["051_finance_journals", "052_ticket_itineraries", "053_ticket_servicing"]) {
+    await db.query((await readFile("supabase/migrations/202612040" + file + ".sql", "utf8")).trim().slice(6,-7));
+  }
+  await grant(tenant, reviewer, "M23", "order.fulfil");
+  await grant(tenant, clientB, "M20", "finance.enter");
+  await grant(tenant, md, "M20", "finance.approve");
+  await grant(tenant, dmd, "M20", "finance.reconcile");
+  const offer = (await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'ticketing','Synthetic flight','QA contract',true,now()+interval '30 days') returning id",[tenant])).rows[0].id;
+  const policies = {};
+  for (const [kind, amount] of [["fee", 5], ["refund", 14]]) {
+    policies[kind] = (await db.query("insert into public.finance_policies(org_id,book,label,version,currency,amount,effective_from,approved) values($1,'partner',$2,'QA-v1','USD',$3,now(),true) returning id", [tenant, kind, amount])).rows[0].id;
+  }
+  for (const kind of ["fee", "refund"]) {
+    const key = randomUUID();
+    await as(clientB);
+    await db.query("select public.global_journal_mapping_propose($1,$2,$3,$4,$5,'QA mapping')", [tenant,policies[kind],key,kind === "fee" ? "CASH" : "REFUNDS",kind === "fee" ? "FEES" : "CASH"]);
+    await as(md); await db.query("select public.global_journal_mapping_decide($1,$2,'approved','QA approval')",[tenant,key]);
+  }
+  await as(clientA);
+  const request = (await db.query("select public.global_request($1,'ticketing','Flight quote','Synthetic itinerary enquiry') id",[randomUUID()])).rows[0].id;
+  const order = (await db.query("select public.global_order_open($1,$2) id",[request,offer])).rows[0].id;
+  const leg = randomUUID(), change = randomUUID(), cancel = randomUUID();
+  const desk = async target => (await db.query("select public.global_ticket_service_desk($1,$2) q", [target,order])).rows[0].q;
+  const open = "select public.global_ticket_service_open($1,$2,$3,$4,$5)";
+  const decide = "select public.global_ticket_service_decide($1,$2,$3)";
+  const quote = "select public.global_ticket_service_quote($1,$2,$3,now()+interval '1 day',$4,$5,$6,$7,$8,$9,$10)";
+  const supply = "select public.global_ticket_supplier_result($1,$2,$3,$4,$5)";
+  const enter = "select public.global_ticket_finance_enter($1,$2,$3,$4,$5)";
+  const confirm = "select public.global_finance_confirm($1,$2,$3)";
+  await as(reviewer);
+  await db.query("select public.global_order_quote($1,$2,'One QA flight',40,'USD',now()+interval '5 days')", [tenant,order]);
+  await as(clientA); await db.query("select public.global_order_step($1,'accepted',null)",[order]);
+  await as(reviewer);
+  await db.query("select public.global_ticket_record($1,$2,$3,'Traveler','QA Air','QA1234','QA-ORIG','ZZ123','DAC','JED','2099-01-01T00:00Z','2099-01-01T04:00Z','QA issued')",[tenant,order,leg]);
+  const args = [order,leg,change,"change","Later departure"];
+  await as(clientB); await denied(open,args);
+  await denied("select public.global_ticket_service_desk(null,$1)",[order]);
+  await as(clientA); await db.query(open,args); await db.query(open,args);
+  await denied(decide,[change,"accepted","early consent"]);
+  await as(reviewer); await denied(supply,[tenant,change,"unapproved","QA5678","QA-NEW"]);
+  const terms = [tenant,change,"Reissue the agreed flight",policies.fee,policies.refund,"ZZ456","DAC","RUH","2099-02-01T00:00Z","2099-02-01T04:00Z"];
+  await db.query(quote,terms);
+  await denied(quote,[...terms.slice(0,2),"altered terms",...terms.slice(3)]);
+  await as(clientB); await denied(decide,[change,"accepted","not owner"]);
+  await as(clientA);
+  let view = (await desk(null)).requests[0];
+  assert.equal(view.flight,"ZZ456");assert.deepEqual(view.costs.map(c=>c.amount),["5.00","14.00"]);
+  await db.query(decide,[change,"accepted","customer acceptance"]);
+  await as(reviewer);
+  await denied(supply,[secondTenant,change,"supplier receipt","QA5678","QA-NEW"]);
+  await db.query(supply,[tenant,change,"supplier receipt","QA5678","QA-NEW"]);
+  await db.query(supply,[tenant,change,"supplier receipt","QA5678","QA-NEW"]);
+  await as(clientA);
+  const trip = await desk(null);
+  assert.equal(trip.segments.find(t=>t.id===leg).status,"reissued");
+  const next = trip.segments.find(t=>t.status==="issued");
+  assert.equal(next.ticket,"QA-NEW");assert.equal(next.destination,"RUH");
+  await db.query(open,[order,next.id,cancel,"cancel","Cancel the reissued flight"]);
+  await as(reviewer);await db.query(quote,[tenant,cancel,"No cancellation costs",null,null,null,null,null,null,null]);
+  await as(clientA);await db.query(decide,[cancel,"accepted","cancel consent"]);
+  await as(reviewer);await db.query(supply,[tenant,cancel,"supplier cancelled",null,null]);
+  await denied("select public.global_order_step($1,'delivered','delivery')",[order],"23514");
+  await as(clientA);assert.equal((await desk(null)).requests.find(r=>r.id===cancel).settled,true);
+  const entries = {};
+  for (const kind of ["fee","refund"]) {
+    const key=randomUUID(), args=[tenant,change,kind,key,"QA bank "+kind];
+    await as(clientB);
+    if (kind==="refund") await denied(enter,[tenant,change,kind,key,"QA bank fee"],"23505");
+    await db.query(enter,args);await db.query(enter,args);
+    await db.query("reset role");
+    const entry=(await db.query("select id,amount from public.finance_entries where retry_key=$1",[key])).rows[0];
+    entries[kind]=entry.id;
+    assert.equal(entry.amount,kind==="fee"?"5.00":"-14.00");
+    await as(clientB);await denied(confirm,[tenant,entry.id,"post"]);
+    await as(md);await db.query(confirm,[tenant,entry.id,"post"]);await denied(confirm,[tenant,entry.id,"reconcile"]);
+    await as(clientA);assert.equal((await desk(null)).requests.find(r=>r.id===change).settled,false);
+    await as(dmd);await db.query(confirm,[tenant,entry.id,"reconcile"]);
+  }
+  await as(clientA);assert.equal((await desk(null)).requests.find(r=>r.id===change).settled,true);
+  await as(clientB);
+  const reverse=(await db.query("select public.global_finance_enter($1,null,$2,'QA refund reversal',$3) id",[tenant,entries.refund,randomUUID()])).rows[0].id;
+  await as(md);await db.query(confirm,[tenant,reverse,"post"]);
+  await as(dmd);await db.query(confirm,[tenant,reverse,"reconcile"]);
+  await as(clientA);view=(await desk(null)).requests.find(r=>r.id===change);
+  assert.equal(view.settled,false);assert.equal(view.costs.find(c=>c.kind==="refund").state,"awaiting_receipt");
+  await db.query("reset role");
+  const journals=(await db.query("select debit,credit,amount from global_private.posted_journals where entry_id=any($1::uuid[]) order by debit",[[entries.refund,reverse]])).rows;
+  assert.deepEqual(journals,[{debit:"CASH",credit:"REFUNDS",amount:"14.00"},{debit:"REFUNDS",credit:"CASH",amount:"14.00"}]);
+});
