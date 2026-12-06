@@ -18,6 +18,8 @@ type Desk = {
     application: string;
     status: string;
     due: string;
+    returnOnly?: boolean;
+    canReturn?: boolean;
     mine: boolean;
     source: boolean;
     office: string;
@@ -146,7 +148,9 @@ export default function Processing() {
       )}
       {q.cases.length === 0 && <p>No processing cases assigned.</p>}
       {q.cases.map((c) => {
-        const next = (c.source ? sourceSteps : officeSteps)[c.status];
+        const transition = (c.source ? sourceSteps : officeSteps)[c.status];
+        const returning = transition === "return_offered" || transition === "returned";
+        const canRecord = returning ? c.canReturn !== false : !c.returnOnly;
         return (
           <article key={c.id} className="card">
             <h2>{c.office}</h2>
@@ -156,6 +160,7 @@ export default function Processing() {
             <p>
               Deadline · {c.due} · {c.status}
             </p>
+            {c.returnOnly && <p>Standard processing has ended.{c.canReturn ? " The assigned parties can complete the return handover." : ""}</p>}
             {c.mine && <p>You currently hold custody.</p>}
             <ol>
               {c.history.map((h, i) => (
@@ -164,11 +169,11 @@ export default function Processing() {
                 </li>
               ))}
             </ol>
-            {next && (
+            {transition && canRecord && (
               <Form method="post">
                 <input type="hidden" name="intent" value="step" />
                 <input type="hidden" name="id" value={c.id} />
-                <input type="hidden" name="next" value={next} />
+                <input type="hidden" name="next" value={transition} />
                 <label>
                   Receipt reference
                   <input
@@ -179,7 +184,7 @@ export default function Processing() {
                   />
                 </label>
                 <button className="button">
-                  Record {next.replaceAll("_", " ")}
+                  Record {transition.replaceAll("_", " ")}
                 </button>
               </Form>
             )}

@@ -2176,3 +2176,51 @@ test("reviewing counterparty evidence provisions one usable dated processing agr
   assert.equal((await db.query("select count(*)::int n from public.activity_log where event='processing.contract_approved' and resource=$1",[attempt])).rows[0].n,1);
   await db.query("set local role anon");await denied(desk);
 });
+
+test("expired processing terms allow only the assigned custody return and receipt", async () => {
+  const sql = await readFile("supabase/migrations/202612040048_custody_return.sql", "utf8");
+  await db.query(sql.trim().slice(6,-7));
+  const { id, agreement, application } = await custodyFixture();
+  const step = "select public.global_custody_step($1,$2,$3,$4)";
+  const access = "select public.global_processing_access($1) as ok";
+  const desk = "select public.global_processing_desk($1) as desk";
+  for (const [person, org, next] of [[clientB, secondTenant, "accepted"], [reviewer, tenant, "offered"], [clientB, secondTenant, "received"]]) {
+    await as(person);
+    await db.query(step, [org, id, next, "receipt-" + next]);
+  }
+  await db.query("reset role");
+  await db.query("update public.processing_agreements set valid_from=now()-interval '30 days', valid_until=now()-interval '1 day' where id=$1", [agreement]);
+  await db.query("update public.entitlements set starts_at=now()-interval '30 days', ends_at=now()-interval '1 day' where module='M14' and org_id in ($1,$2)", [tenant, secondTenant]);
+  await as(dmd);
+  assert.equal((await db.query(access,[secondTenant])).rows[0].ok,false);
+  await denied(desk, [secondTenant]);
+  await as(clientB);
+  const view = (await db.query(desk,[secondTenant])).rows[0].desk;
+  assert.equal(view.cases.length,1);
+  assert.equal(view.cases[0].returnOnly,true);
+  assert.equal(view.cases[0].canReturn,true);
+  assert.deepEqual(view.candidates,[]);
+  assert.deepEqual(view.agreements,[]);
+  await denied(step,[tenant,id,"return_offered","wrong-org"]);
+  await denied(step,[secondTenant,id,"accepted","no-new-work"]);
+  await db.query("reset role");
+  await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2",[secondTenant,clientB]);
+  await as(clientB);
+  await denied(step,[secondTenant,id,"return_offered","inactive-holder"]);
+  await db.query("reset role");
+  await db.query("update public.memberships set active=true where org_id=$1 and person_id=$2",[secondTenant,clientB]);
+  await as(clientB);
+  await db.query(step,[secondTenant,id,"return_offered","handover-slip"]);
+  await db.query(step,[secondTenant,id,"return_offered","handover-slip"]);
+  await denied(step,[secondTenant,id,"returned","wrong-signer"]);
+  await as(reviewer);
+  await denied("select public.global_processing_request($1,$2,$3,now()+interval '1 day','request-again')",[tenant,application,agreement]);
+  await db.query(step,[tenant,id,"returned","signed-receipt"]);
+  await db.query(step,[tenant,id,"returned","signed-receipt"]);
+  assert.equal((await db.query(access,[tenant])).rows[0].ok,false);
+  await as(clientB);
+  await denied(desk,[secondTenant]);
+  await db.query("reset role");
+  const outcome = (await db.query("select c.status,c.custodian,(select count(*)::int from public.custody_history where case_id=c.id) as receipts from public.processing_cases c where c.id=$1",[id])).rows[0];
+  assert.deepEqual(outcome,{status:"returned",custodian:reviewer,receipts:6});
+});
