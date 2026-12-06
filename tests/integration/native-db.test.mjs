@@ -2997,3 +2997,33 @@ test("shift leave updates the schedule and approved overtime follows effective a
   await as(dmd); pay=(await db.query(desk,[tenant])).rows[0].desk;
   assert.deepEqual(pay[0].requests.map(r=>r.approvedSeconds),[null,3600]);
 });
+
+test("employee task evidence and sourced performance observations require independent review", async () => {
+  await db.query((await readFile("supabase/migrations/202612040069_employee_work_reviews.sql","utf8")).trim().slice(6,-7));
+  for(const permission of ["task.assign","measure.assign","task.review","measure.review"])
+    await grant(tenant,reviewer,"M21",permission);
+  for(const permission of ["work.submit","task.review","measure.review"]) await grant(tenant,clientA,"M21",permission);
+  await grant(secondTenant,clientB,"M21","task.review");
+  const [task,measure,submitted,first,revision]=Array.from({length:5},()=>randomUUID());
+  const assign="select public.global_work_assign($1,$2,$3,$4,'QA dated work',current_date-4,current_date,'QA scoped source',$5,$6,$7)";
+  const submit="select public.global_work_submit($1,$2,$3,$4,'QA completion source')";
+  const review="select public.global_work_review($1,$2,$3,'QA independent observation')";
+  const desk="select public.global_employee_work_desk($1) d";
+  await as(reviewer);
+  await denied(assign,[tenant,task,clientB,"task",null,null,null]);
+  await db.query(assign,[tenant,task,clientA,"task",null,null,null]);
+  await db.query(assign,[tenant,measure,clientA,"measure","minutes",10,"maximum"]);
+  await db.query(assign,[tenant,measure,clientA,"measure","minutes",10,"maximum"]);
+  await as(clientA); await denied(submit,[tenant,task,submitted,99],"23514");
+  await db.query(submit,[tenant,task,submitted,null]); await db.query(submit,[tenant,measure,first,12]);
+  await denied(review,[tenant,first,"accepted"]);
+  await as(clientB); await denied(review,[secondTenant,submitted,"accepted"]);
+  assert.equal((await db.query(desk,[secondTenant])).rows[0].d.items.length,0);
+  await as(reviewer); await db.query(review,[tenant,submitted,"accepted"]); await db.query(review,[tenant,first,"returned"]);
+  await as(clientA); await denied(submit,[tenant,task,randomUUID(),null],"23505"); await db.query(submit,[tenant,measure,revision,11]);
+  await as(reviewer); await db.query(review,[tenant,revision,"accepted"]); await db.query(review,[tenant,revision,"accepted"]);
+  await as(clientA); const items=(await db.query(desk,[tenant])).rows[0].d.items;
+  assert.equal(items.find(w=>w.id===task).submit,false);
+  const metric=items.find(w=>w.id===measure); assert.equal(metric.source,"QA scoped source");
+  assert.deepEqual(metric.results.map(r=>[r.revision,r.actual,r.decision,r.met]),[[1,"12","returned",null],[2,"11","accepted",false]]);
+});
