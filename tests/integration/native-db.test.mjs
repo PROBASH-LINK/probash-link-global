@@ -3118,3 +3118,41 @@ test("gross payroll rechecks confirmed terms, overtime and corrected attendance 
   await as(clientA);const pay=(await db.query(desk,[tenant])).rows[0].d.statements;
   assert.equal(pay.length,1);assert.equal(pay[0].gross,"156.00");assert.equal(pay[0].decision,"approved");
 });
+
+test("payroll journals bind exclusively to an approved gross statement and reopen after a reconciled reversal",async()=>{
+  const app=await shortlistCareer();await db.query("reset role");
+  for(const f of ["041_employee_attendance","051_finance_journals","055_fee_policy_versions","067_shifts_timesheets","068_shift_leave_overtime",
+    "071_employment_terms_probation","072_gross_payroll_approval","073_payroll_journals"])
+    await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M20","finance.enter");await grant(tenant,reviewer,"M21","payroll.post");await grant(tenant,clientA,"M20","finance.approve");
+  await grant(tenant,md,"M20","finance.approve");await grant(tenant,dmd,"M20","finance.reconcile");await grant(tenant,clientA,"M21","terms.self");
+  const [employment,terms,pay,policy,attempt]=Array.from({length:5},()=>randomUUID());
+  await db.query("insert into global_private.career_hiring(application_id,stage,offer_terms,accepted_at) values($1,'onboarded','QA accepted offer',now())",[app]);
+  await db.query("insert into global_private.corporate_employees(id,application_id,identity_evidence_ref,onboarded_by) values($1,$2,'QA verified',$3)",[employment,app,reviewer]);
+  await db.query(`insert into global_private.employee_terms(id,employment_id,org_id,employee,starts,probation_due,pay_cycle,base_rate,overtime_rate,currency,contract_ref,offer_snapshot,preparer,response)
+    values($1,$2,$3,$4,current_date-40,current_date-10,'week',240,20,'USD','QA contract','QA approved offer',$5,'accepted')`,[terms,employment,tenant,clientA,reviewer]);
+  await db.query(`insert into global_private.payroll_statements(id,terms_id,org_id,employee,start_day,end_day,currency,basis,gross,maker,reference,decision,checker)
+    values($1,$2,$3,$4,current_date-10,current_date-4,'USD','{}',240,$5,'QA statement','approved',$6)`,[pay,terms,tenant,clientA,reviewer,md]);
+  await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from,approved) values($1,$2,'payroll','QA gross','01','USD',240,now(),true)",[policy,tenant]);
+  const enter="select public.global_payroll_posting_enter($1,$2,$3,$4,$5) id",desk="select public.global_payroll_posting_desk($1) d";
+  const confirm="select public.global_finance_confirm($1,$2,$3)";
+  await as(reviewer,"aal2");await denied(enter,[tenant,pay,policy,attempt,"QA posting"],"23514");
+  await db.query("reset role");await db.query(`insert into global_private.journal_mappings(id,org_id,policy_id,policy_version,debit,credit,evidence,maker,decision,reviewer)
+    values(gen_random_uuid(),$1,$2,'01','WAGES','WAGES-PAYABLE','QA mapping',$3,'approved',$4)`,[tenant,policy,reviewer,md]);
+  await as(reviewer);await denied(enter,[tenant,pay,policy,attempt,"QA posting"]);await as(reviewer,"aal2");
+  await denied("select public.global_finance_enter($1,$2,null,'QA free entry',$3)",[tenant,policy,randomUUID()]);
+  const ledger=(await db.query("select public.global_finance_desk($1) d",[tenant])).rows[0].d;assert.ok(!ledger.policies.some(p=>p.id===policy));
+  const posted=(await db.query(enter,[tenant,pay,policy,attempt,"QA posting"])).rows[0].id;
+  assert.equal((await db.query(enter,[tenant,pay,policy,attempt,"QA posting"])).rows[0].id,posted);
+  await denied(enter,[tenant,pay,policy,randomUUID(),"QA duplicate"],"23514");
+  await as(clientA);await denied(confirm,[tenant,posted,"post"]);await as(md);await db.query(confirm,[tenant,posted,"post"]);
+  await as(dmd);await db.query(confirm,[tenant,posted,"reconcile"]);await as(reviewer,"aal2");
+  assert.equal((await db.query(desk,[tenant])).rows[0].d[0].entries[0].status,"reconciled");
+  const rev=(await db.query("select public.global_finance_enter($1,null,$2,'QA gross reversal',$3) id",[tenant,posted,randomUUID()])).rows[0].id;
+  await denied(enter,[tenant,pay,policy,randomUUID(),"QA premature"],"23514");
+  await as(md);await db.query(confirm,[tenant,rev,"post"]);await as(dmd);await db.query(confirm,[tenant,rev,"reconcile"]);
+  await as(reviewer,"aal2");assert.equal((await db.query(desk,[tenant])).rows[0].d[0].entries[0].status,"reversed");
+  await db.query(enter,[tenant,pay,policy,randomUUID(),"QA replacement"]);
+  await db.query("reset role");const journal=(await db.query("select debit,credit,amount from global_private.posted_journals where entry_id=$1",[rev])).rows[0];
+  assert.deepEqual(journal,{debit:"WAGES-PAYABLE",credit:"WAGES",amount:"240.00"});
+});

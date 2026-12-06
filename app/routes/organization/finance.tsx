@@ -14,6 +14,8 @@ import {
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
+type PayrollItem = {id:string;starts:string;ends:string;reference:string;gross:string;currency:string;policies:{id:string;label:string;version:string}[];
+  entries:{id:string;reference:string;status:string}[]};
 type StageFee = { item: string; step: number; label: string; version: string; currency: string; amount: string; settled: boolean; pending: boolean };
 type Desk = {
   entry: boolean;
@@ -49,6 +51,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const desk = q.data as Desk;
+  const payroll=desk.entry ? await client.rpc("global_payroll_posting_desk",{target:params.org}) : null;
+  if(payroll?.error && payroll.error.code!=="42501")throw data("Payroll journal unavailable.",{headers,status:503});
   const cancellations=desk.reconcile ? await client.rpc("global_cancellation_finance_queue",{target:params.org}) : null;
   if(cancellations?.error)throw data("Cancellation finance queue unavailable.",{headers,status:503});
   const bills=await client.rpc("global_order_invoice_desk",{target:params.org,finance:true});
@@ -60,7 +64,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, org:params.org, cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, org:params.org, payroll:(payroll?.data ?? []) as PayrollItem[], cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -75,6 +79,14 @@ const confirm = z.object({
 export async function action({ request, params }: ActionFunctionArgs) {
   const form = await posted(request);
   const { client, headers } = await member(request);
+  if(form.intent==="payroll_enter"){
+    const entry=z.object({item:z.uuid(),policy:z.uuid(),attempt:z.uuid(),reference:z.string().trim().min(4).max(140)}).safeParse(form);
+    if(!entry.success)return data({message:"Check the statement and journal reference."},{headers,status:400});
+    const x=entry.data;
+    const result=await client.rpc("global_payroll_posting_enter",{target:params.org,item:x.item,policy:x.policy,attempt_id:x.attempt,evidence:x.reference});
+    return data({message:result.error?"Unable to enter payroll. Check MFA, policy, mapping and existing entries.":"Payroll entered for independent posting and reconciliation."},
+      {headers,status:result.error?(result.error.code==="42501"?403:409):200});
+  }
   if(form.intent==="marketplace_remit"){
     const x=z.object({id:z.uuid(),attempt:z.uuid(),proof:z.string().trim().min(4).max(140)}).safeParse(form);
     if(!x.success) return data({message:"Check the remittance reference."},{headers,status:400});
@@ -133,13 +145,20 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, org, cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, org, payroll = [], cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
       {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
+      {payroll.length>0 && <section><h2>Approved gross payroll</h2>{payroll.map(p=><article className="card" key={p.id}><h3>{p.reference}</h3>
+        <p>{p.starts} to {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · {e.status}</p>)}
+        {p.entries.every(e=>e.status==="reversed") && (p.policies.length>0 ? <Form method="post"><input type="hidden" name="intent" value="payroll_enter"/>
+          <input type="hidden" name="item" value={p.id}/><input type="hidden" name="attempt" value={key}/><label>Approved payroll posting policy<select name="policy" required>
+            {p.policies.map(v=><option key={v.id} value={v.id}>{v.label} · {v.version}</option>)}</select></label>
+          <label>Journal reference<input name="reference" minLength={4} maxLength={140} required/></label><button>Enter gross payroll liability</button></Form> :
+          <p>A matching approved payroll policy and account mapping are required.</p>)}</article>)}</section>}
       {cancellations.length>0 && <section><h2>Case cancellation reconciliation</h2><ul>{cancellations.map(id=><li key={id}><Link to={"/employment/"+id+"/cancellation?org="+org}>Review cancellation · {id}</Link></li>)}</ul></section>}
       {bills.length>0 && <section aria-label="Supplier settlements"><h2>Supplier settlements</h2>
         {bills.map(row=><article className="card" key={row.order}><h3>{row.title}</h3><MarketplaceInvoice row={row} attempt={key}/></article>)}</section>}
