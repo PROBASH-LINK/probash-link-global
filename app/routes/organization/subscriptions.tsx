@@ -6,7 +6,8 @@ import { member, posted } from "../../.server/platform";
 import { SubscriptionLimitTerms, type SubscriptionLimits } from "../../components/SubscriptionLimits";
 
 type Offer=SubscriptionLimits & {id:string;label:string;plan:string;version:string;period:string;days:number|null;amount:string;currency:string;modules:string[];proof?:string;publish?:boolean};
-type RequestRow=SubscriptionLimits & {id:string;organization:string;offer:string;version:string;period:string;currency:string;amount:string;modules:string[];
+type Discount = {gross:string;deduction:string;net:string;currency:string;from:string;until:string;authority:string;decision:string|null;customer:string|null;review:boolean;consent:boolean};
+type RequestRow=SubscriptionLimits & {canDiscount?:boolean;discount?:Discount|null;id:string;organization:string;offer:string;version:string;period:string;currency:string;amount:string;modules:string[];
   state:string;agreement:string;start:string|null;end:string|null;financeRef:string|null;proposalRef:string|null;decisionRef:string|null;
   finance:boolean;propose:boolean;activate:boolean;decline:boolean};
 type Usage = { seats: number; branches: number; files: number | null; bytes: string | null };
@@ -18,6 +19,8 @@ const optionalLimit = z.string().trim().regex(/^\d{0,10}$/).optional()
   .transform(value => value ? Number(value) : null)
   .refine(value => value === null || value <= 2147483647);
 const inputs=z.discriminatedUnion("intent",[
+  z.object({intent:z.literal("discount"),id:z.uuid(),deduction:z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),start:z.iso.date(),end:z.iso.date(),proof:ref}),
+  z.object({intent:z.literal("discount_decide"),id:z.uuid(),choice:z.enum(["approve","reject","accept","decline"]),proof:ref}),
   z.object({intent:z.literal("draft"),code:z.string().trim().min(2).max(40),version:z.string().trim().min(1).max(60),title:z.string().trim().min(3).max(120),
     period:z.enum(["trial","monthly","annual"]),days:z.string().regex(/^\d{0,6}$/),price:z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),currency:z.string().regex(/^[A-Z]{3}$/),
     seats:optionalLimit,branches:optionalLimit,
@@ -48,6 +51,8 @@ export async function action({request}:ActionFunctionArgs){
   const x=form.data;
   const save=()=>{
     switch(x.intent){
+      case "discount":return client.rpc("global_subscription_discount",{item:x.id,reduction:x.deduction,start_at:x.start+"T00:00:00Z",end_at:x.end+"T00:00:00Z",proof:x.proof});
+      case "discount_decide":return client.rpc("global_subscription_discount_decide",{item:x.id,operation:x.choice,proof:x.proof});
       case "draft":return client.rpc("global_subscription_offer_with_storage",{code:x.code,revision:x.version,title:x.title,term:x.period,days:x.period==="trial"?Number(x.days):null,
         price:x.price,money:x.currency,package:x.modules.split(/[,\s]+/).filter(Boolean),proof:x.proof,seats:x.seats,branches:x.branches,storage_bytes:x.storageBytes || null});
       case "publish":return client.rpc("global_subscription_publish",{item:x.id});
@@ -120,6 +125,22 @@ export default function Subscriptions(){
     <h2>Requests and renewals</h2>{!d.requests.length&&<p>No subscription requests in scope.</p>}
     {d.requests.map(r=><article className="card" key={r.id}><h3>{r.organization} · {r.offer}</h3>
       <p>{r.state} · {r.period} · {r.version} · {r.currency} {r.amount}</p><p>Modules · {r.modules.join(", ")}</p>
+      {r.canDiscount && <details><summary>Propose contract discount</summary><Form method="post">
+        <input type="hidden" name="intent" value="discount"/><input type="hidden" name="id" value={r.id}/>
+        <label>Deduction from the published price ({r.currency})<input name="deduction" inputMode="decimal" required/></label>
+        <label>Contract valid from (00:00 UTC)<input name="start" type="date" required/></label>
+        <label>Contract valid until (exclusive, 00:00 UTC)<input name="end" type="date" required/></label>
+        <label>Contract authority reference<input name="proof" required minLength={4} maxLength={160}/></label><button>Submit discount for independent approval</button>
+      </Form></details>}
+      {r.discount && <section><h4>Contract discount</h4><p>Published price · {r.currency} {r.discount.gross}</p>
+        <p>Deduction · {r.currency} {r.discount.deduction}</p><p>Discounted price · {r.currency} {r.discount.net}</p>
+        <p>Covered period · {r.discount.from} to {r.discount.until}</p><p>Authority · {r.discount.authority}</p>
+        <p>Executive decision · {r.discount.decision ?? "pending"} · Customer decision · {r.discount.customer ?? "pending"}</p>
+        {(r.discount.review || r.discount.consent) && <Form method="post"><input type="hidden" name="intent" value="discount_decide"/><input type="hidden" name="id" value={r.id}/>
+          <label>Decision reference<input name="proof" required minLength={4} maxLength={160}/></label>
+          {r.discount.review ? <><button name="choice" value="approve">Approve discount</button><button name="choice" value="reject">Reject discount</button></> :
+            <><button name="choice" value="accept">Accept discounted price</button><button name="choice" value="decline">Keep published price</button></>}
+        </Form>}</section>}
       <SubscriptionLimitTerms {...r}/><p>Agreement · {r.agreement}</p>{r.financeRef&&<p>Finance · {r.financeRef}</p>}{r.proposalRef&&<p>Proposed · {r.proposalRef}</p>}
       {r.decisionRef&&<p>Decision · {r.decisionRef}</p>}{r.start&&r.end&&<p>{new Date(r.start).toUTCString()} to {new Date(r.end).toUTCString()}</p>}
       {operations.some(op=>r[op])&&<Form method="post"><input type="hidden" name="intent" value="decision"/><input type="hidden" name="id" value={r.id}/>

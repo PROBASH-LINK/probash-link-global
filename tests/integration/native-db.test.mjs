@@ -2551,3 +2551,32 @@ test("retained agreements survive expiry with category-limited read and independ
   await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2",[tenant,clientA]);
   await as(clientA,"aal2");await denied(exp,[tenant,"contracts",id]);
 });
+
+test("contract discount requires separate executive and customer decisions and covers the entire subscription period",async()=>{
+  for(const file of ["034_subscription_packages","051_finance_journals","056_retained_records","057_subscription_discounts"])
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,clientA,"M04","subscription.request");await grant(tenant,reviewer,"M20","finance.reconcile");
+  const decide="select public.global_subscription_decide($1,$2,'QA subscription evidence')";
+  const discount="select public.global_subscription_discount($1,$2,now()-interval '1 day',now()+$3::interval,'QA contract addendum')";
+  const confirm="select public.global_subscription_discount_decide($1,$2,'QA consent')";
+  const desk=async()=>(await db.query("select public.global_subscription_desk($1) q",[tenant])).rows[0].q;
+  for(const [plan,horizon] of [["QA-DISC","2 months"],["QA-SHORT","2 days"]]){
+    await as(md,"aal2");const offer=(await db.query("select public.global_subscription_offer($1,'V1','Synthetic paid package','monthly',null,100,'USD',array['M05'],'QA package') id",[plan])).rows[0].id;
+    await as(dmd,"aal2");await db.query("select public.global_subscription_publish($1)",[offer]);
+    await as(clientA);const id=randomUUID();await db.query("select public.global_subscription_request($1,$2,$3,'QA agreement')",[tenant,offer,id]);
+    await as(md);await denied(discount,[id,12.75,horizon]);await as(md,"aal2");await db.query(discount,[id,12.75,horizon]);
+    await denied(confirm,[id,"approve"]);await as(dmd,"aal2");await db.query(confirm,[id,"approve"]);
+    await as(reviewer);await denied(decide,[id,"finance"],"23514");
+    await as(clientB);await denied(confirm,[id,"accept"]);
+    await as(clientA);await db.query(confirm,[id,"accept"]);
+    const terms=(await desk()).requests.find(row=>row.id===id);assert.equal(terms.amount,"87.25");assert.equal(terms.discount.deduction,"12.75");
+    await as(reviewer);
+    if(horizon==="2 days"){
+      await denied(decide,[id,"finance"],"23514");
+      assert.equal((await desk()).requests.find(row=>row.id===id).state,"requested");
+    } else {
+      await db.query(decide,[id,"finance"]);await as(md,"aal2");await db.query(decide,[id,"propose"]);
+      await as(dmd,"aal2");await db.query(decide,[id,"activate"]);const saved=(await db.query("select public.global_retained_records($1,'contracts',0,$2) q",[tenant,id])).rows[0].q[0];
+      assert.equal(saved.amount,"87.25");assert.equal(saved.gross_amount,"100.00");assert.equal(saved.discount_amount,"12.75");}
+  }
+});
