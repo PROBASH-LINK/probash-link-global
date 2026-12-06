@@ -61,7 +61,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M18 | 3 | 0 | 0 | 1 | 4 |
 | M19 | 3 | 0 | 0 | 0 | 3 |
 | M20 | 7 | 0 | 0 | 1 | 8 |
-| M21 | 14 | 0 | 3 | 1 | 18 |
+| M21 | 16 | 0 | 1 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
 | M24 | 1 | 0 | 4 | 0 | 5 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 110 | 2 | 14 | 23 | 149 |
+| Total | 112 | 2 | 12 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 110 verified, 2 partial, 14 pending and 23 externally blocked. Completion: 110/149 (73.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 112 verified, 2 partial, 12 pending and 23 externally blocked. Completion: 112/149 (75.2%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -201,8 +201,8 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M21-12 | VERIFIED | Review a dated employee performance measure with its target, source and outcome. | 069 hosted, native PostgreSQL returned and accepted evidence, comparison to original target |
 | M21-13 | VERIFIED | Approve an employee promotion and preserve the prior designation and effective date. | 075 hosted, independent MFA decision, retained designation, unchanged access grants |
 | M21-14 | VERIFIED | Record an authorized employee transfer with prior and new placement and effective date. | 075 hosted, native PostgreSQL transfer, stale placement and future date guards, retained unit history |
-| M21-15 | PENDING | Track an employee grievance privately from submission to an independent outcome. | workforce management |
-| M21-16 | PENDING | Record a restricted disciplinary proceeding with employee response and independent disposition. | workforce management |
+| M21-15 | VERIFIED | Track an employee grievance privately from submission to an independent outcome. | 076 hosted and native PostgreSQL, named subject and unrelated reviewers denied, reassignment and final decision |
+| M21-16 | VERIFIED | Record a restricted disciplinary proceeding with employee response and independent disposition. | 076 hosted and native PostgreSQL, actual subject response required before assigned examiner disposition |
 | M21-17 | PENDING | Complete dated employee offboarding, ending applicable access while retaining HR and payroll records. | workforce management |
 | M21-18 | VERIFIED | Issue a verifiable training certificate only for an independently passed assessment. | 070 hosted and native PostgreSQL, holder verification, denied peer and second organization |
 | M22-01 | VERIFIED | Accept a confidential complaint without an ordinary subscription. | complaint intake is private |

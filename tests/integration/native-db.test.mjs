@@ -3228,3 +3228,34 @@ test("effective promotions and transfers preserve authority, reject stale placem
   assert.deepEqual(membership,{designation:"Senior associate",unit_id:branch});
   assert.deepEqual((await db.query("select permission from public.permission_grants where org_id=$1 and person_id=$2",[tenant,clientA])).rows,[{permission:"terms.self"}]);
 });
+
+test("confidential employee grievances and discipline require a named independent examiner and an employee response",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040076_confidential_staff_reviews.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,clientA,"M21","grievance.open");await grant(tenant,clientA,"M21","terms.self");
+  await grant(tenant,reviewer,"M21","discipline.open");await grant(tenant,reviewer,"M21","staffcase.review");
+  await grant(tenant,md,"M21","staffcase.review");await grant(tenant,dmd,"M21","staffcase.review");await grant(secondTenant,clientB,"M21","staffcase.review");
+  const [grievance,discipline,reply,outcome]=Array.from({length:4},()=>randomUUID());
+  const open="select public.global_staff_case_open($1,$2,$3,$4,$5,'QA private statement','QA private receipt')";
+  const step="select public.global_staff_case_event($1,$2,$3,$4,$5,'QA detailed disposition','QA evidence',$6)";
+  const desk="select public.global_staff_case_desk($1) d";
+  await as(clientA);await denied(open,[tenant,grievance,"grievance",reviewer,md]);
+  await as(clientA,"aal2");await denied(open,[tenant,grievance,"grievance",reviewer,reviewer]);
+  await db.query(open,[tenant,grievance,"grievance",reviewer,md]);await db.query(open,[tenant,grievance,"grievance",reviewer,md]);
+  await as(reviewer,"aal2");assert.deepEqual((await db.query(desk,[tenant])).rows[0].d.cases,[]);
+  await denied(step,[tenant,grievance,randomUUID(),0,"decision",null]);
+  await db.query(open,[tenant,discipline,"discipline",clientA,md]);
+  await as(md,"aal2");await denied(step,[tenant,discipline,randomUUID(),0,"decision",null]);
+  await as(clientB,"aal2");assert.deepEqual((await db.query(desk,[secondTenant])).rows[0].d.cases,[]);
+  await as(dmd,"aal2");assert.deepEqual((await db.query(desk,[tenant])).rows[0].d.cases,[]);
+  await as(clientA,"aal2");await db.query(step,[tenant,discipline,reply,0,"response",null]);
+  await denied(step,[tenant,grievance,randomUUID(),0,"reassign",dmd]);
+  await db.query("reset role");await db.query("update public.permission_grants set expires_at=now()-interval '1 minute' where org_id=$1 and person_id=$2 and permission='staffcase.review'",[tenant,md]);
+  await as(clientA,"aal2");await db.query(step,[tenant,grievance,randomUUID(),0,"reassign",dmd]);
+  await as(reviewer,"aal2");await db.query(step,[tenant,discipline,randomUUID(),1,"reassign",dmd]);
+  await as(dmd,"aal2");await db.query(step,[tenant,discipline,outcome,2,"decision",null]);await db.query(step,[tenant,discipline,outcome,2,"decision",null]);
+  await db.query(step,[tenant,grievance,randomUUID(),1,"decision",null]);
+  await as(clientA,"aal2");await denied(step,[tenant,discipline,randomUUID(),3,"response",null],"40001");
+  const {cases}=(await db.query(desk,[tenant])).rows[0].d;assert.equal(cases.length,2);
+  assert.deepEqual(cases.find(c=>c.id===discipline).events.map(e=>e.action),["response","reassign","decision"]);
+  assert.ok(cases.every(c=>c.closed));
+});
