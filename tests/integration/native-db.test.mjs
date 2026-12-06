@@ -3259,3 +3259,34 @@ test("confidential employee grievances and discipline require a named independen
   assert.deepEqual(cases.find(c=>c.id===discipline).events.map(e=>e.action),["response","reassign","decision"]);
   assert.ok(cases.every(c=>c.closed));
 });
+
+test("scoped employee offboarding ends the current session workspace, retains payroll and preserves other employments",async()=>{
+  await rehearseStaffPlacement();const app=await shortlistCareer();await db.query("reset role");
+  for(const f of ["041_employee_attendance","067_shifts_timesheets","068_shift_leave_overtime","071_employment_terms_probation","072_gross_payroll_approval","077_scoped_offboarding"])
+    await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,clientA,"M21","attendance.record");await grant(secondTenant,clientA,"M21","attendance.record");
+  await grant(tenant,reviewer,"M21","exit.prepare");await grant(tenant,reviewer,"M21","exit.review");await grant(tenant,md,"M21","exit.review");
+  await grant(secondTenant,clientB,"M21","exit.review");await grant(tenant,dmd,"M21","payroll.prepare");
+  await db.query("set local timezone='UTC'");
+  const [employment,terms,pay,past,future]=Array.from({length:5},()=>randomUUID());
+  await db.query("insert into global_private.career_hiring(application_id,stage,offer_terms,accepted_at) values($1,'onboarded','QA signed terms',now())",[app]);
+  await db.query("insert into global_private.corporate_employees(id,application_id,identity_evidence_ref,onboarded_by) values($1,$2,'QA identity receipt',$3)",[employment,app,reviewer]);
+  await db.query(`insert into global_private.employee_terms(id,employment_id,org_id,employee,starts,probation_due,pay_cycle,base_rate,overtime_rate,currency,contract_ref,offer_snapshot,preparer,response)
+    values($1,$2,$3,$4,current_date-60,current_date-30,'week',120,20,'USD','QA contract','QA offer',$5,'accepted')`,[terms,employment,tenant,clientA,reviewer]);
+  await db.query(`insert into global_private.payroll_statements(id,terms_id,org_id,employee,start_day,end_day,currency,basis,gross,maker,reference,decision,checker)
+    values($1,$2,$3,$4,current_date-30,current_date-24,'USD','{}',120,$5,'QA earned wages','approved',$6)`,[pay,terms,tenant,clientA,reviewer,md]);
+  await db.query("insert into public.staff_invitations(org_id,email,designation,capability,issuer,issued_as) values($1,'recipient@example.invalid','QA role','membership.only',$2,'organization'),($1,'qa-new@example.invalid','QA role','membership.only',$3,'organization')",[tenant,reviewer,clientA]);
+  const propose="select public.global_employee_exit_prepare($1,$2,$3,current_date+$4::int,'QA approved separation','QA handover')";
+  const decide="select public.global_employee_exit_decide($1,$2,$3,'QA checked exit')";
+  await as(reviewer,"aal2");await denied(propose,[tenant,md,past,0]);await db.query(propose,[tenant,clientA,future,1]);
+  await as(md,"aal2");await denied(decide,[tenant,future,"completed"],"23514");await db.query(decide,[tenant,future,"returned"]);
+  await as(reviewer,"aal2");await db.query(propose,[tenant,clientA,past,0]);await denied(decide,[tenant,past,"completed"]);
+  await as(clientB,"aal2");await denied(decide,[secondTenant,past,"completed"]);
+  await as(md);await denied(decide,[tenant,past,"completed"]);await as(md,"aal2");await db.query(decide,[tenant,past,"completed"]);await db.query(decide,[tenant,past,"completed"]);
+  await as(clientA);const rights=(await db.query("select public.global_attendance_access($1) old,public.global_attendance_access($2) other",[tenant,secondTenant])).rows[0];
+  assert.deepEqual(rights,{old:false,other:true});
+  await as(dmd);assert.equal((await db.query("select public.global_payroll_desk($1) d",[tenant])).rows[0].d.statements[0].gross,"120.00");
+  await as(md,"aal2");const exit=(await db.query("select public.global_employee_exit_desk($1) d",[tenant])).rows[0].d.exits.find(e=>e.id===past);assert.equal(exit.ended,2);
+  await db.query("reset role");assert.equal((await db.query("select identity_evidence_ref from global_private.corporate_employees where id=$1",[employment])).rows[0].identity_evidence_ref,"QA identity receipt");
+  assert.equal((await db.query("select count(*)::int n from public.permission_grants where org_id=$1 and person_id=$2 and (expires_at is null or expires_at>clock_timestamp())",[tenant,clientA])).rows[0].n,0);
+});

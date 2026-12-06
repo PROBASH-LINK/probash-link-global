@@ -37,6 +37,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let payroll = false;
   let personnelChanges = false;
   let staffReviews = false;
+  let offboarding = false;
   let flights = false;
   let subscriptions = false;
   let retained = false;
@@ -61,7 +62,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -78,6 +79,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_payroll_access", { target: params.org }),
       client.rpc("global_personnel_access", { target: params.org }),
       client.rpc("global_staff_case_access", { target: params.org }),
+      client.rpc("global_employee_exit_access", { target: params.org }),
     ]);
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
@@ -90,6 +92,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     payroll = payrollAccess.data === true;
     personnelChanges = personnelAccess.data === true;
     staffReviews = staffReviewAccess.data === true;
+    offboarding = exitAccess.data === true;
     attendance = attendanceAccess.data === true;
     flights = flightAccess.data === true;
     subscriptions = subscriptionAccess.data === true;
@@ -120,6 +123,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       payroll,
       personnelChanges,
       staffReviews,
+      offboarding,
       activation,
       training,
       flights,
@@ -159,7 +163,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, flights, subscriptions, retained, signAgreements, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -196,6 +200,7 @@ export default function Workspace() {
         {retained && <Link to={"/organization/"+org+"/records"}>Retained records</Link>}
         {subscriptions && <Link to={"/work/subscriptions?org="+org}>Subscription management</Link>}
         {flights && <Link to={"/organization/" + org + "/departures"}>Departures and airport receiving</Link>}
+        {offboarding && <Link to={"/organization/"+org+"/offboarding"}>Employee offboarding</Link>}
         {staffReviews && <Link to={"/organization/"+org+"/staff-reviews"}>Confidential staff reviews</Link>}
         {personnelChanges && <Link to={"/organization/"+org+"/personnel-changes"}>Promotions and transfers</Link>}
         {payroll && <Link to={"/organization/"+org+"/payroll"}>Gross payroll</Link>}
