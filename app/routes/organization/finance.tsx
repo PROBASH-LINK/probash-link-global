@@ -1,3 +1,4 @@
+import FinanceJournals, { type JournalDesk } from "../../components/FinanceJournals";
 import { financeBookSummary } from "../../core/finance-summary";
 import { employmentLinks } from "../../.server/employment-links";
 import {
@@ -47,11 +48,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const desk = q.data as Desk;
+  const journal = await client.rpc("global_journal_desk",{target:params.org});
   const charges = desk.entry ? await client.rpc("global_case_fee_desk", { target: params.org }) : null;
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -66,6 +68,19 @@ const confirm = z.object({
 export async function action({ request, params }: ActionFunctionArgs) {
   const form = await posted(request);
   const { client, headers } = await member(request);
+  if (form.intent === "mapping_propose" || form.intent === "mapping_decide") {
+    const code=z.string().trim().regex(/^[A-Z0-9][A-Z0-9._-]{0,39}$/);
+    const mapping=z.discriminatedUnion("intent",[
+      z.object({intent:z.literal("mapping_propose"),id:z.uuid(),attempt:z.uuid(),debit:code,credit:code,proof:z.string().trim().min(4).max(140)}),
+      z.object({intent:z.literal("mapping_decide"),id:z.uuid(),choice:z.enum(["approved","declined"]),proof:z.string().trim().min(4).max(140)}),
+    ]).safeParse(form);
+    if(!mapping.success) return data({message:"Check the account codes and policy reference."},{headers,status:400});
+    const m=mapping.data;
+    const result=m.intent==="mapping_propose"
+      ? await client.rpc("global_journal_mapping_propose",{target:params.org,policy:m.id,attempt:m.attempt,debit_code:m.debit,credit_code:m.credit,proof:m.proof})
+      : await client.rpc("global_journal_mapping_decide",{target:params.org,item:m.id,choice:m.choice,proof:m.proof});
+    return data({message:result.error?"Mapping unavailable. Check the policy and independent approval.":"Mapping recorded."},{headers,status:result.error?409:200});
+  }
   if (form.intent === "case_fee") {
     const fee = z.object({ item: z.uuid(), step: z.coerce.number().int().positive(), key: z.uuid(),
       reference: z.string().trim().min(4).max(140) }).safeParse(form);
@@ -104,7 +119,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -128,6 +143,7 @@ export default function Finance() {
           </dl>
         </article>)}
       </section>}
+      {journal ? <FinanceJournals desk={journal} policies={q.policies} canEnter={q.entry} canApprove={q.approve} attempt={key} /> : <p role="status">Accounting journals are temporarily unavailable.</p>}
       {fees.length > 0 && <h2>Case stage payments</h2>}
       {fees.map(fee => <article key={fee.item + ":" + fee.step} className="card">
         <h3>{fee.label}</h3>

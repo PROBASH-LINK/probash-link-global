@@ -2317,3 +2317,35 @@ test("digital order changes preserve original terms until the independent custom
   assert.equal(final.changes.find((c)=>c.id===change).beforePrice,"100.00");
   assert.equal(final.changes.find((c)=>c.id===change).receipt,"Decision receipt");
 });
+
+test("approved policy mappings produce balanced journals and exact opposite reversals", async () => {
+  await db.query((await readFile("supabase/migrations/202612040051_finance_journals.sql","utf8")).trim().slice(6,-7));
+  const policy=await financeFixture();
+  const mapping=randomUUID(), propose="select public.global_journal_mapping_propose($1,$2,$3,'QA-CLEARING','QA-RECEIVABLE','QA policy reference')";
+  const decide="select public.global_journal_mapping_decide($1,$2,'approved','QA independent review')";
+  const enter="select public.global_finance_enter($1,$2,$3,$4,$5) id", post="select public.global_finance_confirm($1,$2,'post')";
+  const desk="select public.global_journal_desk($1) q";
+  const legacy=(await db.query(enter,[tenant,policy,null,"older receipt",randomUUID()])).rows[0].id;
+  await as(clientB);await db.query(post,[tenant,legacy]);
+  await as(clientA);await db.query(propose,[tenant,policy,mapping]);
+  await grant(tenant,clientA,"M20","finance.approve");
+  await as(clientA);await denied(decide,[tenant,mapping]);
+  await as(clientB);await db.query(decide,[tenant,mapping]);await db.query(decide,[tenant,mapping]);
+  await as(clientA);
+  const original=(await db.query(enter,[tenant,policy,null,"mapped receipt",randomUUID()])).rows[0].id;
+  const legacyReversal=(await db.query(enter,[tenant,null,legacy,"older correction",randomUUID()])).rows[0].id;
+  await as(clientB);await db.query(post,[tenant,original]);await db.query(post,[tenant,legacyReversal]);
+  await as(clientA);
+  const reverse=(await db.query(enter,[tenant,null,original,"mapped correction",randomUUID()])).rows[0].id;
+  await as(clientB);await db.query(post,[tenant,reverse]);
+  await as(reviewer);
+  await db.query("select public.global_finance_confirm($1,$2,'reconcile')",[tenant,original]);
+  const result=(await db.query(desk,[tenant])).rows[0].q;
+  assert.equal(result.journals.length,2);
+  assert.equal(result.mappings.length,1);
+  const asLines=result.journals.map(j=>[j.debit,j.credit,j.amount,j.currency,j.book,j.reversal]);
+  assert.ok(asLines.some(l=>JSON.stringify(l)===JSON.stringify(["QA-CLEARING","QA-RECEIVABLE","123.45","BDT","recruitment",false])));
+  assert.ok(asLines.some(l=>JSON.stringify(l)===JSON.stringify(["QA-RECEIVABLE","QA-CLEARING","123.45","BDT","recruitment",true])));
+  await denied(desk,[secondTenant]);
+  await denied("select * from global_private.posted_journals");
+});

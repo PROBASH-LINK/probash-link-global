@@ -9,11 +9,15 @@ test("finance staff can distinguish posted and reconciled amounts on a phone",as
   const summary=financeBookSummary([{book:"partner",currency:"USD",amount:"42.35",posted:true,reconciled:false},
     {book:"partner",currency:"USD",amount:"-10.00",posted:true,reconciled:true}]);
   const router=createMemoryRouter([{path:"/",id:"finance",Component:Finance}],{hydrationData:{loaderData:{finance:{
-    desk:{entry:false,approve:false,reconcile:false,entries:[],policies:[]},summary,fees:[],settlements:[],key:"fixture",
+    desk:{entry:false,approve:false,reconcile:false,entries:[],policies:[]},journal:{mappings:[],journals:[{entry:"journal",reference:"QA receipt",book:"partner",currency:"USD",amount:"42.35",debit:"QA-DR",credit:"QA-CR",at:"2026-12-01",reversal:false}]},summary,fees:[],settlements:[],key:"fixture",
   }}}});
   try {
     await page.setViewportSize({width:390,height:844});
     await page.setContent(renderToStaticMarkup(createElement(RouterProvider,{router})));
+    const journals=page.getByRole("region",{name:"Accounting journals"});
+    await expect(journals.getByText("Debit · QA-DR")).toBeVisible();
+    await expect(journals.getByText("Credit · QA-CR")).toBeVisible();
+    await expect(journals.getByText("USD 42.35")).toHaveCount(2);
     const books=page.getByRole("region",{name:"Book balances"});
     await expect(books.getByRole("heading",{name:"partner · USD"})).toBeVisible();
     await expect(books.getByText("42.35 · 1 entry")).toBeVisible();
