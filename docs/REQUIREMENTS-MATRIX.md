@@ -49,7 +49,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06 and AC-07
 | M06 | 3 | 0 | 0 | 0 | 3 |
 | M07 | 4 | 0 | 0 | 0 | 4 |
 | M08 | 5 | 0 | 0 | 1 | 6 |
-| M09 | 2 | 0 | 3 | 1 | 6 |
+| M09 | 3 | 0 | 2 | 1 | 6 |
 | M10 | 2 | 1 | 0 | 1 | 4 |
 | M11 | 4 | 0 | 0 | 1 | 5 |
 | M12 | 3 | 0 | 0 | 1 | 4 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06 and AC-07
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 96 | 2 | 18 | 23 | 139 |
+| Total | 97 | 2 | 17 | 23 | 139 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-139 individually identified criteria: 96 verified, 2 partial, 18 pending and 23 externally blocked. Completion: 96/139 (69.1%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+139 individually identified criteria: 97 verified, 2 partial, 17 pending and 23 externally blocked. Completion: 97/139 (69.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M08-06 | BLOCKED | Verify the official advertising channel using approved test credentials. | channel credentials |
 | M09-01 | VERIFIED | Restrict supervisor queue totals to the assigned branch or department. | 022 |
 | M09-02 | VERIFIED | Reassign a waiting lead once an eligible worker is available. | 038 |
-| M09-03 | PENDING | Reject unsigned inbound messages and deduplicate verified repeated provider events. | inbound adapters |
+| M09-03 | VERIFIED | Reject unsigned inbound messages and deduplicate verified repeated provider events. | 064; exact-byte HMAC and target-binding tests, PostgreSQL message deduplication and assigned-inbox privacy. Live provider inputs tracked at M09-06. |
 | M09-04 | PENDING | Suppress delivery after opt-out or staff takeover and resume only with authority. | conversation control |
 | M09-05 | PENDING | Schedule a consented follow-up and expose delivery status to its assigned staff member. | follow-up and notifications |
 | M09-06 | BLOCKED | Confirm official WhatsApp delivery with authorized test recipients. | provider authorization |

@@ -2841,3 +2841,25 @@ test("campaign referrals retain routing versions and calculate invoice contribut
   await as(reviewer);assert.deepEqual((await terms()).metrics,[]);
   await as(clientA);await denied(desk,[tenant]);
 });
+
+
+test("scoped webhook receipt deduplicates messages and restricts the conversation to its assigned staff",async()=>{
+  for(const migration of ["038_waiting_crm_leads","064_whatsapp_inbox"]){
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  await grant(tenant,reviewer,"M09","crm.webhook");await grant(tenant,clientA,"M09","crm.assigned");await grant(secondTenant,clientB,"M09","crm.intake");
+  await as(clientA);await db.query("select public.global_crm_availability($1,true)",[tenant]);await db.query("reset role");
+  const cap=randomUUID()+randomUUID();
+  await db.query("insert into global_private.whatsapp_channels values('23456','12345',$1,$2,sha256(convert_to($3,'UTF8')),true)",[tenant,reviewer,cap]);
+  const ingest="select public.global_whatsapp_inbound($1,'12345',$2,$3::jsonb)",desk="select public.global_conversations($1) q";
+  const msg={id:"wamid.qa1",contact:"1234567",timestamp:"1796600000",kind:"text",body:"Synthetic enquiry"};
+  await db.query("set local role anon");await denied(ingest,["23456",randomUUID(),JSON.stringify([msg])]);
+  await denied(ingest,["34567",cap,JSON.stringify([msg])]);await db.query(ingest,["23456",cap,JSON.stringify([msg,msg])]);
+  await db.query(ingest,["23456",cap,JSON.stringify([msg,{...msg,id:"wamid.qa2",body:"STOP"}])]);
+  await denied(desk,[tenant]);await as(clientB);assert.deepEqual((await db.query(desk,[secondTenant])).rows[0].q,[]);await denied(desk,[tenant]);
+  await as(clientA);const [conversation]=(await db.query(desk,[tenant])).rows[0].q;
+  assert.equal(conversation.mine,true);assert.equal(conversation.optedIn,false);assert.equal(conversation.contact,"…4567");
+  assert.deepEqual(conversation.messages.map(m=>m.body),["Synthetic enquiry","STOP"]);
+  await db.query("reset role");await db.query("update global_private.whatsapp_channels set active=false where phone_id='23456'");
+  await db.query("set local role anon");await denied(ingest,["23456",cap,JSON.stringify([msg])]);
+});

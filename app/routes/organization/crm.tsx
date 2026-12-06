@@ -131,6 +131,7 @@ export default function CRM() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Lead inbox</h1>
+      {(q.worker || q.manager) && <Link to="../conversations" relative="path">WhatsApp conversations</Link>}
       {q.campaign && <Link to="../campaigns" relative="path">Campaigns and attribution</Link>}
       {result && <p role="status">{result.message}</p>}
       {q.assistant && <AvailabilityAssistant accepting={q.accepting} />}
