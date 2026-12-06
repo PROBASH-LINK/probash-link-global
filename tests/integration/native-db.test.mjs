@@ -3078,3 +3078,43 @@ test("probation uses employee-confirmed initial terms from an onboarded offer wi
   assert.equal(pay.rate,"12.00");assert.equal(pay.offer,null);assert.deepEqual(pay.decisions,[]);
   await as(clientA);assert.equal((await db.query(desk,[tenant])).rows[0].d.records[0].decisions[0].decision,"confirmed");
 });
+
+test("gross payroll rechecks confirmed terms, overtime and corrected attendance before independent MFA approval",async()=>{
+  const app=await shortlistCareer();await db.query("reset role");
+  for(const file of ["041_employee_attendance","067_shifts_timesheets","068_shift_leave_overtime","071_employment_terms_probation","072_gross_payroll_approval"])
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  for(const perm of ["terms.self","attendance.record"]) await grant(tenant,clientA,"M21",perm);
+  for(const perm of ["payroll.prepare","payroll.approve","terms.prepare"]) await grant(tenant,reviewer,"M21",perm);
+  for(const perm of ["overtime.review","timesheet.review","payroll.approve"]) await grant(tenant,md,"M21",perm);
+  await grant(secondTenant,clientB,"M21","payroll.approve");
+  const [employment,terms,h,s,ot,first,change,resub,newOt]=Array.from({length:9},()=>randomUUID());
+  await db.query("set local timezone='UTC'");
+  await db.query("insert into global_private.career_hiring(application_id,stage,offer_terms,accepted_at) values($1,'onboarded','QA accepted hourly terms',now()-interval '1 month')",[app]);
+  await db.query("insert into global_private.corporate_employees(id,application_id,identity_evidence_ref,onboarded_by) values($1,$2,'QA verified',$3)",[employment,app,reviewer]);
+  await db.query("insert into global_private.employee_shifts values($1,$2,$3,(current_date-2)+time '08:00',(current_date-2)+time '16:00','UTC','QA shift',$4)",[s,tenant,clientA,reviewer]);
+  await db.query("insert into global_private.attendance_intervals values($1,$2,$3,(current_date-2)+time '07:00',(current_date-2)+time '17:00')",[h,tenant,clientA]);
+  await as(reviewer);await db.query("select public.global_terms_prepare($1,$2,$3,current_date-30,current_date+30,'hour',12,20,'USD','QA contract')",[tenant,employment,terms]);
+  const prepare="select public.global_payroll_prepare($1,$2,$3,current_date-2,current_date-2,'QA payroll basis')";
+  const dec="select public.global_payroll_decide($1,$2,$3,'QA checked source')";
+  await denied(prepare,[tenant,terms,first]);
+  await as(clientA);await db.query("select public.global_terms_respond($1,$2,'accepted','QA employee')",[tenant,terms]);
+  const claim="select public.global_shift_request($1,$2,$3,'overtime',$4,'QA late shift')",approve="select public.global_shift_decide($1,$2,'approved','QA checked overtime')";
+  await db.query(claim,[tenant,s,ot,h]);await as(reviewer);await denied(prepare,[tenant,terms,first],"23514");
+  await as(md);await db.query(approve,[tenant,ot]);await as(reviewer);await db.query(prepare,[tenant,terms,first]);
+  await db.query(prepare,[tenant,terms,first]);await denied(prepare,[tenant,terms,resub],"23514");
+  const desk="select public.global_payroll_desk($1) d";
+  assert.equal((await db.query(desk,[tenant])).rows[0].d.statements[0].gross,"136.00");
+  await as(reviewer,"aal2");await denied(dec,[tenant,first,"approved"]);
+  await as(clientA);assert.deepEqual((await db.query(desk,[tenant])).rows[0].d.statements,[]);
+  await db.query("select public.global_timesheet_correct($1,$2,$3,(current_date-2)+time '07:00',(current_date-2)+time '18:00','QA extended duty')",[tenant,h,change]);
+  await as(md,"aal2");await denied(dec,[tenant,first,"approved"],"23514");
+  await db.query("select public.global_timesheet_review($1,$2,'approved','QA correction')",[tenant,change]);
+  await denied(dec,[tenant,first,"approved"],"23514");await db.query(dec,[tenant,first,"returned"]);
+  await as(reviewer);await denied(prepare,[tenant,terms,resub],"23514");
+  await as(clientA);await db.query(claim,[tenant,s,newOt,h]);await as(md);await db.query(approve,[tenant,newOt]);
+  await as(reviewer);await db.query(prepare,[tenant,terms,resub]);await as(md);await denied(dec,[tenant,resub,"approved"]);
+  await as(clientB,"aal2");await denied(dec,[secondTenant,resub,"approved"]);
+  await as(md,"aal2");await db.query(dec,[tenant,resub,"approved"]);await db.query(dec,[tenant,resub,"approved"]);
+  await as(clientA);const pay=(await db.query(desk,[tenant])).rows[0].d.statements;
+  assert.equal(pay.length,1);assert.equal(pay[0].gross,"156.00");assert.equal(pay[0].decision,"approved");
+});
