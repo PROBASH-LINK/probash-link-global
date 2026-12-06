@@ -2863,3 +2863,44 @@ test("scoped webhook receipt deduplicates messages and restricts the conversatio
   await db.query("reset role");await db.query("update global_private.whatsapp_channels set active=false where phone_id='23456'");
   await db.query("set local role anon");await denied(ingest,["23456",cap,JSON.stringify([msg])]);
 });
+
+
+test("assigned staff follow-ups respect opt-out and takeover and report actual provider receipts only once",async()=>{
+  for(const migration of ["038_waiting_crm_leads","064_whatsapp_inbox","065_consent_followups"]){
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  await grant(tenant,reviewer,"M09","crm.webhook");await grant(tenant,clientA,"M09","crm.assigned");await grant(secondTenant,clientB,"M09","crm.assigned");
+  await as(clientA);await db.query("select public.global_crm_availability($1,true)",[tenant]);
+  await db.query("reset role");const cap=randomUUID()+randomUUID();
+  await db.query("insert into global_private.whatsapp_channels values('23456','12345',$1,$2,sha256(convert_to($3,'UTF8')),true)",[tenant,reviewer,cap]);
+  await db.query("insert into global_private.whatsapp_templates values('23456','followup','en_US',true)");
+  const anon=async()=>{await db.query("reset role");await db.query("set local role anon");};
+  const msg={id:"qa-1",contact:"1234567",timestamp:"1796600000",kind:"text",body:"Synthetic"};
+  const ingest="select public.global_whatsapp_inbound('23456','12345',$1,$2::jsonb)";
+  await anon();await db.query(ingest,[cap,JSON.stringify([msg])]);await as(clientA);
+  const [{id:c}]=(await db.query("select public.global_conversations($1) q",[tenant])).rows[0].q;
+  const control="select public.global_conversation_control($1,$2,$3,$4,'QA documented consent or control')",schedule="select public.global_followup_schedule($1,$2,$3,$4,'followup','en_US',now()+interval '1 hour')";
+  const claim="select public.global_followup_claim($1,$2,'23456','12345',$3,$4) q";
+  const read=async()=>(await db.query("select public.global_followup_desk($1) q",[tenant])).rows[0].q[c];
+  await denied(schedule,[tenant,c,randomUUID(),0]);await as(clientB);await denied(control,[secondTenant,c,0,"opt_in"]);
+  await as(clientA);await db.query(control,[tenant,c,0,"opt_in"]);const first=randomUUID();
+  await db.query(schedule,[tenant,c,first,1]);await db.query(control,[tenant,c,1,"takeover"]);await denied(claim,[tenant,first,cap,randomUUID()]);
+  assert.equal((await read()).jobs[0].state,"suppressed");await db.query(control,[tenant,c,2,"resume"]);
+  assert.equal((await read()).jobs[0].state,"suppressed");const second=randomUUID();await db.query(schedule,[tenant,c,second,3]);
+  await anon();await db.query(ingest,[cap,JSON.stringify([{...msg,id:"qa-stop",body:"STOP"}])]);
+  await as(clientA);assert.equal((await read()).jobs.find(j=>j.id===second).state,"suppressed");
+  await denied(control,[tenant,c,3,"opt_in"],"23514");await db.query(control,[tenant,c,4,"opt_in"]);
+  const third=randomUUID(),reserved=randomUUID();await db.query(schedule,[tenant,c,third,5]);await denied(claim,[tenant,third,cap,reserved]);
+  await db.query("reset role");await db.query("update global_private.crm_followups set due_at=now()-interval '1 minute' where id=$1",[third]);await as(clientA);
+  await denied(claim,[tenant,third,randomUUID(),reserved]);const args=[tenant,third,cap,reserved];
+  assert.deepEqual((await db.query(claim,args)).rows[0].q,{contact:"1234567",name:"followup",language:"en_US"});await denied(claim,args);
+  const statuses="select public.global_whatsapp_statuses('23456','12345',$1,$2::jsonb)";
+  const event={id:"wamid-out",contact:"1234567",status:"delivered",timestamp:"1796600020"};
+  await anon();await db.query(statuses,[cap,JSON.stringify([event,event,{...event,status:"sent"},{...event,contact:"7654321",status:"read"}])]);
+  await as(clientA);const result="select public.global_followup_result('23456','12345',$1,$2,'accepted','wamid-out')";
+  await db.query(result,[cap,reserved]);await db.query(result,[cap,reserved]);
+  assert.equal((await read()).jobs.find(j=>j.id===third).state,"delivered");
+  await anon();await db.query(statuses,[cap,JSON.stringify([{...event,status:"read"}])]);
+  await as(clientA);assert.equal((await read()).jobs.find(j=>j.id===third).state,"read");
+  await as(clientB);assert.deepEqual((await db.query("select public.global_followup_desk($1) q",[secondTenant])).rows[0].q,{});
+});

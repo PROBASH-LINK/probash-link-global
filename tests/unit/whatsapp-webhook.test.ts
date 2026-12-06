@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { whatsappChallenge, whatsappWebhook } from "../../app/.server/whatsapp";
+import { sendApprovedTemplate, whatsappChallenge, whatsappWebhook } from "../../app/.server/whatsapp";
 
 const endpoint="http://localhost:5175/webhooks/whatsapp",secret="synthetic-app-secret";
 const ch={account:"12345",phone:"23456",capability:"fixture".repeat(8)};
@@ -31,4 +31,31 @@ describe("WhatsApp ingress",()=>{
     expect(store).not.toHaveBeenCalled();
     expect((await whatsappWebhook(request(body,body),secret,[ch],store)).status).toBe(503);
   });
+});
+
+
+it("accepts signed delivery updates and keeps external sends disabled until explicitly enabled",async()=>{
+  const body=JSON.stringify({object:"whatsapp_business_account",entry:[{id:ch.account,changes:[{field:"messages",value:{
+    messaging_product:"whatsapp",metadata:{phone_number_id:ch.phone},statuses:[{id:"wamid.qa",recipient_id:"1234567",timestamp:"1796600000",status:"delivered"}],
+  }}]}]});
+  const receipt=vi.fn(),send=vi.fn();
+  expect((await whatsappWebhook(request(body,body),secret,[ch],vi.fn(),receipt)).status).toBe(200);
+  expect(receipt).toHaveBeenCalledWith(ch,[{id:"wamid.qa",contact:"1234567",timestamp:"1796600000",status:"delivered"}]);
+  vi.stubEnv("PLG_WHATSAPP_SEND_ENABLED","false");
+  try{await expect(sendApprovedTemplate(ch.phone,"1234567","qa_template","en_US",send)).rejects.toThrow("disabled");expect(send).not.toHaveBeenCalled();}
+  finally{vi.unstubAllEnvs();}
+});
+
+it("records provider acceptance separately from delivery and preserves uncertainty on timeout",async()=>{
+  vi.stubEnv("PLG_WHATSAPP_SEND_ENABLED","true");vi.stubEnv("PLG_WHATSAPP_GRAPH_VERSION","v99.0");
+  vi.stubEnv("PLG_WHATSAPP_SEND_TOKEN","synthetic-only");vi.stubEnv("SUPABASE_URL","https://sbrgxhsbpvtatayizjbg.supabase.co");
+  vi.stubEnv("PLG_WHATSAPP_CHANNELS_JSON",JSON.stringify([ch]));
+  try{
+    const transport=vi.fn().mockResolvedValue(Response.json({messages:[{id:"wamid.test-only"}]}));
+    expect(await sendApprovedTemplate(ch.phone,"1234567","qa_template","en_US",transport)).toEqual({outcome:"accepted",message_id:"wamid.test-only"});
+    expect(transport).toHaveBeenCalledTimes(1);
+    transport.mockRejectedValueOnce(new Error("synthetic timeout"));
+    expect(await sendApprovedTemplate(ch.phone,"1234567","qa_template","en_US",transport)).toEqual({outcome:"unknown",message_id:null});
+    expect(transport).toHaveBeenCalledTimes(2);
+  }finally{vi.unstubAllEnvs();}
 });
