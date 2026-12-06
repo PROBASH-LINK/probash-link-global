@@ -58,3 +58,19 @@ test("a customer sees both prices and the revised deadline before accepting a ch
     await expect(page.getByRole("button",{name:"Withdraw proposal"})).toHaveCount(0);
   } finally {router.dispose();}
 });
+
+test("traveler sees the supplier-issued segment and its booking reference",async({page})=>{
+  const router=createMemoryRouter([{path:"/",id:"orders",Component:Orders}],{hydrationData:{loaderData:{orders:{
+    orders:[{id:"order",category:"ticketing",title:"QA travel",status:"delivered",provider:"QA agency",mine:true}],
+    options:{requests:[],offers:[]},draftId:"draft",itineraries:{order:{order:"order",required:true,segments:[{id:"segment",traveler:"Traveler A",
+      supplier:"QA supplier",booking:"QA1234",ticket:"QA-TKT-001",flight:"ZZ123",origin:"DAC",destination:"JED",departs:"2099-01-01T04:00:00Z",arrives:"2099-01-01T10:00:00Z"}]}},
+  }}}});
+  try {
+    await page.setContent(renderToStaticMarkup(createElement(RouterProvider,{router})));
+    const itinerary=page.getByRole("region",{name:"Ticket itinerary"});
+    await expect(itinerary.getByRole("heading",{name:"ZZ123 · DAC → JED"})).toBeVisible();
+    await expect(itinerary.getByText("Booking reference · QA1234")).toBeVisible();
+    await expect(itinerary.getByText("Ticket reference · QA-TKT-001")).toBeVisible();
+    await expect(itinerary.getByRole("button")).toHaveCount(0);
+  } finally {router.dispose();}
+});

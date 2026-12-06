@@ -7,6 +7,7 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
+import TicketItinerary, { type Itinerary } from "../../components/TicketItinerary";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 type Options = {
@@ -57,6 +58,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   }
   const r = await client.rpc("global_orders", { target: params.org ?? null });
   if (r.error) throw data("Orders unavailable", { status: 503, headers });
+  const orders = r.data as Order[];
+  const travel = orders.some((order) => ["ticketing","travel"].includes(order.category))
+    ? await client.rpc("global_ticket_itineraries",{target:params.org ?? null}) : null;
+  const itineraries = Object.fromEntries(((travel?.data ?? []) as Itinerary[]).map((i) => [i.order,i]));
   let options: Options = { requests: [], offers: [] };
   if (!params.org) {
     const q = await client.rpc("global_order_options");
@@ -65,12 +70,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     options = q.data as Options;
   }
   return data(
-    { orders: r.data as Order[], org: params.org, options, draftId: crypto.randomUUID() },
+    { orders, itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
     { headers },
   );
 }
 const id = z.uuid();
+const utcInput = z.iso.datetime({local:true}).regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/);
 const command = z.discriminatedUnion("intent", [
+  z.object({intent:z.literal("ticket"),id,attempt:id,traveler:z.string().trim().min(2).max(80),supplier:z.string().trim().min(2).max(100),
+    booking:z.string().trim().regex(/^[a-z0-9]{5,12}$/i),ticket:z.string().trim().min(4).max(60),flight:z.string().trim().min(3).max(12),
+    origin:z.string().trim().regex(/^[a-z]{3}$/i),destination:z.string().trim().regex(/^[a-z]{3}$/i),departs:utcInput,arrives:utcInput,proof:z.string().trim().min(4).max(140)}),
   z.object({intent:z.literal("change_propose"),id,attempt:id,terms:z.string().trim().min(10).max(2000),
     price:z.string().regex(/^[0-9]{1,14}(\.[0-9]{1,2})?$/),reason:z.string().trim().min(4).max(180),deadline:z.iso.date(),
     milestone:z.union([id,z.literal("")]),due:z.union([z.iso.date(),z.literal("")])}),
@@ -107,6 +116,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: 400, headers },
     );
   const x = input.data;
+  if (x.intent === "ticket") {
+    const {error}=await client.rpc("global_ticket_record",{target:params.org ?? null,item:x.id,attempt:x.attempt,traveler:x.traveler,supplier_name:x.supplier,
+      booking:x.booking,ticket:x.ticket,flight_no:x.flight,from_airport:x.origin,to_airport:x.destination,departure:x.departs+"Z",arrival:x.arrives+"Z",proof:x.proof});
+    return data({message:error?"Ticket segment unavailable. Check the order, itinerary and supplier evidence.":"Issued ticket segment recorded."},
+      {headers,status:error?409:200});
+  }
   if (x.intent === "change_propose" || x.intent === "change_decide") {
     const result = x.intent === "change_propose"
       ? await client.rpc("global_order_change_propose",{target:params.org ?? null,item:x.id,attempt:x.attempt,terms:x.terms,price:x.price,
@@ -153,13 +168,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Orders() {
-  const { orders, options, org, draftId } = useLoaderData<typeof loader>(),
+  const { orders, options, org, draftId, itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to={org ? "/workspace" : "/track"}>← Workspace</Link>
       <h1>{org ? "Provider orders" : "My service orders"}</h1>
       {result && <p role="status">{result.message}</p>}
+      {itineraryError && <p role="status">Ticket itineraries are temporarily unavailable.</p>}
       {options.requests.map((r) => {
         const offers = options.offers.filter((f) => f.category === r.category);
         return (
@@ -199,6 +215,7 @@ export default function Orders() {
               {o.scope} · {o.currency} {o.amount} · Expires {o.expires}
             </p>
           )}
+          {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
           {o.delivery && <p>Delivery receipt · {o.delivery}</p>}
           {o.category === "digital" && <DeliveryMilestones order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
           {o.category === "digital" && <OrderChanges order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
@@ -233,7 +250,7 @@ export default function Orders() {
           {((!org &&
             o.mine &&
             ["quoted", "accepted", "delivered"].includes(o.status)) ||
-            (org && !o.mine && o.status === "accepted" && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
+            (org && !o.mine && o.status === "accepted" && (!itineraries[o.id]?.required || itineraries[o.id].segments.length > 0) && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
             <Form method="post">
               <input type="hidden" name="intent" value="step" />
               <input type="hidden" name="id" value={o.id} />

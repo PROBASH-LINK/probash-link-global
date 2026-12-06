@@ -2349,3 +2349,29 @@ test("approved policy mappings produce balanced journals and exact opposite reve
   await denied(desk,[secondTenant]);
   await denied("select * from global_private.posted_journals");
 });
+
+test("ticket order delivery requires supplier evidence and only its customer can read the itinerary",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040052_ticket_itineraries.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M23","order.fulfil");
+  const offer=(await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'ticketing','QA ticket','QA terms',true,now()+interval '30 days') returning id",[tenant])).rows[0].id;
+  await as(clientA);
+  const req=(await db.query("select public.global_request($1,'ticketing','Flight quote','QA issued ticket enquiry') id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) id",[req,offer])).rows[0].id;
+  const record="select public.global_ticket_record($1,$2,$3,'Traveler A','QA Supplier','QA1234','QA-TKT-001','ZZ123','DAC','JED',$4,$5,'QA evidence')";
+  const args=[tenant,order,randomUUID(),"2099-02-01T01:00:00Z","2099-02-01T07:00:00Z"];
+  const step="select public.global_order_step($1,$2,$3)",read="select public.global_ticket_itineraries($1) q";
+  await as(reviewer);await denied(record,args);
+  await db.query("select public.global_order_quote($1,$2,'One QA ticket',20,'USD',now()+interval '5 days')",[tenant,order]);
+  await as(clientA);await db.query(step,[order,"accepted",null]);await denied(record,args);
+  await as(reviewer);await denied(step,[order,"delivered","delivery"],"23514");
+  await denied(record,[...args.slice(0,3),args[4],args[3]],"23514");
+  await db.query(record,args);await db.query(record,args);
+  await db.query(step,[order,"delivered","ticket package"]);
+  await as(clientB);assert.deepEqual((await db.query(read,[null])).rows[0].q,[]);
+  await denied("select * from global_private.ticket_segments");
+  await as(clientA);const itinerary=(await db.query(read,[null])).rows[0].q[0];
+  assert.equal(itinerary.required,true);assert.equal(itinerary.segments.length,1);
+  assert.equal(itinerary.segments[0].ticket,"QA-TKT-001");assert.equal(itinerary.segments[0].destination,"JED");
+  assert.equal(itinerary.segments[0].evidence,undefined);
+  await db.query(step,[order,"completed",null]);
+});
