@@ -3,17 +3,19 @@ import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
-type Leg = {item:string;step:number;label:string;bmetRequired:boolean;receiverRequired:boolean;plan:boolean;officer:boolean;approve:boolean;released:boolean;
+type Leg = {cardName:string|null;cardPhone:string|null;cardVerified:boolean;cardRevision:number;reviewCard:boolean;item:string;step:number;label:string;bmetRequired:boolean;receiverRequired:boolean;plan:boolean;officer:boolean;approve:boolean;released:boolean;
   mine:boolean;receivers:{id:string;label:string}[]|null;leg:string|null;number:string|null;origin:string|null;destination:string|null;departs:string|null;arrives:string|null;
   ticket:string|null;bmet:string|null;contact:boolean;state:string|null;arrival:string|null};
 export async function loader({request,params}:LoaderFunctionArgs) {
   const {client,headers}=await member(request);
-  const result=await client.rpc("global_flight_desk",{target:params.org});
+  const result=await client.rpc("global_flight_contact_desk",{target:params.org});
   if(result.error) throw data("Flight desk unavailable",{headers,status:result.error.code==="42501" ? 403 : 503});
   return data({org:params.org,legs:(result.data as Leg[]).map(l=>({...l,attempt:randomUUID()}))},{headers});
 }
 const reference=z.string().trim().min(4).max(140), airport=z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/);
 const commands=z.discriminatedUnion("intent",[
+  z.object({intent:z.literal("share"),leg:z.uuid(),revision:z.coerce.number().int().nonnegative(),name:z.string().trim().min(2).max(100),phone:z.string().trim().regex(/^[+][1-9][0-9]{6,14}$/)}),
+  z.object({intent:z.literal("verify"),leg:z.uuid(),revision:z.coerce.number().int().positive(),proof:reference}),
   z.object({intent:z.literal("plan"),item:z.uuid(),step:z.coerce.number().int().positive(),attempt:z.uuid(),number:z.string().trim().min(2).max(16),
     from:airport,to:airport,departs:z.iso.datetime({local:true}),arrives:z.iso.datetime({local:true}),ticket:reference,
     bmet:z.union([reference,z.literal("")]),receiver:z.union([z.uuid(),z.literal("")])}),
@@ -25,6 +27,12 @@ export async function action({request,params}:ActionFunctionArgs) {
   const form=commands.safeParse(await posted(request));
   if (!form.success) return data({message:"Check the flight details and evidence references."},{headers,status:400});
   const x=form.data,target=params.org;
+  if(x.intent==="share" || x.intent==="verify"){
+    const saved=await client.rpc("global_receiving_contact",{target,flight_id:x.leg,expected:x.revision,operation:x.intent,
+      contact_name:x.intent==="share"?x.name:null,phone:x.intent==="share"?x.phone:null,proof:x.intent==="verify"?x.proof:null});
+    return data({message:saved.error?"Contact update unavailable. Refresh the assignment and check the current revision.":
+      x.intent==="share"?"Business contact submitted for independent verification.":"Business contact verified."},{headers,status:saved.error?409:200});
+  }
   const result=x.intent==="plan" ? await client.rpc("global_flight_plan",{target,item:x.item,step:x.step,attempt:x.attempt,
     number_text:x.number,from_airport:x.from,to_airport:x.to,departure:utc(x.departs),arrival:utc(x.arrives),ticket:x.ticket,bmet:x.bmet||null,receiver:x.receiver||null}) :
     await client.rpc("global_flight_step",{target,leg:x.leg,operation:x.operation,proof:x.proof});
@@ -54,12 +62,24 @@ export default function Departures() {
         {l.ticket && <p>Ticket · {l.ticket}</p>}{l.bmet && <p>BMET clearance · {l.bmet}</p>}
         <p>{l.state} · {l.released ? "Release approved" : "Awaiting release"}</p>
         {l.contact && <p>Receiver contact confirmed</p>}{l.arrival && <p>Airport receiving evidence · {l.arrival}</p>}
+        {l.cardName && <p>{l.cardName} · {l.cardPhone} · {l.cardVerified ? "Verified" : "Awaiting verification"}</p>}
+        {l.mine && (l.state==="scheduled" || l.state==="departed") && <Form method="post">
+          <input type="hidden" name="intent" value="share"/><input type="hidden" name="leg" value={l.leg}/>
+          <input type="hidden" name="revision" value={l.cardRevision}/>
+          <label>Receiving name for this traveler<input name="name" defaultValue={l.cardName??""} minLength={2} maxLength={100} required/></label>
+          <label>Business phone with country code<input name="phone" type="tel" autoComplete="off" defaultValue={l.cardPhone??""} pattern="[+][1-9][0-9]{6,14}" required/></label>
+          <button>Submit contact for independent verification</button>
+        </Form>}
+        {l.reviewCard && <Form method="post"><input type="hidden" name="intent" value="verify"/><input type="hidden" name="leg" value={l.leg}/>
+          <input type="hidden" name="revision" value={l.cardRevision}/>
+          <label>Contact verification reference<input name="proof" minLength={4} maxLength={140} required/></label>
+          <button>Verify this business contact</button></Form>}
         {((l.state==="scheduled" && (l.officer || l.approve || (l.mine && !l.contact))) || (l.mine && l.state==="departed")) &&
           <Form method="post"><input type="hidden" name="intent" value="control"/><input type="hidden" name="leg" value={l.leg}/>
             <label>Evidence or confirmation reference<input name="proof" minLength={4} maxLength={140} required/></label>
             {l.mine && l.state==="scheduled" && !l.contact && <button name="operation" value="accept">Confirm my receiving contact</button>}
-            {l.approve && <button name="operation" value="approve">Approve ticket and clearance for departure</button>}
-            {l.officer && l.state==="scheduled" && <>{l.released && <button name="operation" value="depart">Record actual departure</button>}
+            {l.approve && (!l.receiverRequired || l.cardVerified) && <button name="operation" value="approve">Approve ticket and clearance for departure</button>}
+            {l.officer && l.state==="scheduled" && <>{l.released && (!l.receiverRequired || l.cardVerified) && <button name="operation" value="depart">Record actual departure</button>}
               <button name="operation" value="cancel">Record cancellation</button></>}
             {l.mine && l.state==="departed" && <button name="operation" value="receive">Confirm airport receiving</button>}
           </Form>}

@@ -2,6 +2,7 @@ import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router
 import { z } from "zod";
 import { member } from "../../.server/platform";
 
+type ReceivingContact = {flight:string;destination:string;name:string;phone:string};
 type CaseHistory = {
   title: string;
   events: { at: string; label: string; detail: string | null }[];
@@ -18,7 +19,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const result = await client.rpc("global_my_case_history", { item: params.item });
   if (result.error) throw data("Case history is temporarily unavailable.", { status: 503, headers });
   if (!result.data) throw unavailable();
-  return data(result.data as CaseHistory, { headers });
+  const contacts = await client.rpc("global_my_receiving_contacts",{item:params.item});
+  return data({ ...result.data as CaseHistory, contacts: (contacts.data ?? []) as ReceivingContact[],
+    contactsUnavailable: Boolean(contacts.error) }, { headers });
 }
 
 function Timestamp({ value }: { value: string }) {
@@ -26,7 +29,7 @@ function Timestamp({ value }: { value: string }) {
 }
 
 export default function ClientCaseHistory() {
-  const { title, events, flights } = useLoaderData<typeof loader>();
+  const { title, events, flights, contacts = [], contactsUnavailable } = useLoaderData<typeof loader>();
   return (
     <section className="wrap page narrow">
       <Link to="/track/cases">← My employment cases</Link>
@@ -38,6 +41,11 @@ export default function ClientCaseHistory() {
           <p>Scheduled departure · <Timestamp value={f.departure} /><br />
             Scheduled arrival · <Timestamp value={f.arrival} /></p>
         </li>)}</ul>
+      </section>}
+      {contactsUnavailable && <p role="status">Airport contact details are temporarily unavailable.</p>}
+      {contacts.length > 0 && <section aria-labelledby="receiving-contact"><h2 id="receiving-contact">Airport receiving contact</h2>
+        {contacts.map((c,i)=><p key={i}><strong>{c.name}</strong> · {c.flight} to {c.destination}<br/>
+          <a href={"tel:"+c.phone}>{c.phone}</a></p>)}
       </section>}
       <h2>Case history</h2>
       <ol>{events.map((event, i) => <li key={i}>
