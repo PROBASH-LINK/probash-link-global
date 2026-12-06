@@ -2580,3 +2580,50 @@ test("contract discount requires separate executive and customer decisions and c
       assert.equal(saved.amount,"87.25");assert.equal(saved.gross_amount,"100.00");assert.equal(saved.discount_amount,"12.75");}
   }
 });
+
+
+test("bilateral signatures bind both scoped representatives to one immutable agreement before activation", async () => {
+  for (const migration of ["047_processing_contract_review","058_counterparty_signatures"]) {
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  await grant(secondTenant,clientB,"M14","processing.receive");
+  for (const [org,person] of [[tenant,reviewer],[secondTenant,reviewer],[secondTenant,clientB]]) {
+    await grant(org,person,"M06","agreement.sign");
+  }
+  for (const org of [tenant,secondTenant]) await db.query(`insert into public.organization_registrations
+    (applicant,retry_key,country,legal_name,licence,status,reviewer,decision_ref,decision_at,org_id)
+    values($1,gen_random_uuid(),'ZZ','QA partner',$2,'verified',$3,'QA legal',now(),$4)`,[clientA,randomUUID(),md,org]);
+  const id=randomUUID(), terms="The processing office receives and returns the listed documents within the defined period.";
+  const open=`select public.global_contract_for_signature($1,$2,$3,$2,$4,now(),now()+interval '60 days',
+    'QA contract revision 1','QA licence and authority',$5)`;
+  const desk="select public.global_contract_signature_desk($1) q";
+  const sign="select public.global_contract_sign($1,$2,$3,$4)";
+  const approve="select public.global_processing_contract_decide($1,'approved','QA final review')";
+  await as(md,"aal2");await db.query(open,[id,tenant,secondTenant,clientB,terms]);
+  await db.query(open,[id,tenant,secondTenant,clientB,terms]);
+  await denied(open,[id,tenant,secondTenant,clientB,terms+" amended"],"23505");
+  const [proposal]=(await db.query(desk,[null])).rows[0].q;
+  assert.equal(proposal.terms,terms);assert.match(proposal.fingerprint,/^[a-f0-9]{64}$/);
+  const wants=[tenant,id,proposal.fingerprint,true];
+  await as(dmd,"aal2");await denied(approve,[id]);
+  await as(clientA,"aal2");await denied(desk,[tenant]);await denied(sign,wants);
+  await as(reviewer);await denied(sign,wants);
+  await as(reviewer,"aal2");await denied(sign,[tenant,id,"0".repeat(64),true]);
+  await denied(sign,[tenant,id,proposal.fingerprint,false]);
+  await db.query(sign,wants);await db.query(sign,wants);
+  await denied(sign,[secondTenant,id,proposal.fingerprint,true]);
+  await as(dmd,"aal2");await denied(approve,[id]);
+  await as(clientB,"aal2");await denied(desk,[tenant]);
+  assert.equal((await db.query(desk,[secondTenant])).rows[0].q[0].fingerprint,proposal.fingerprint);
+  await db.query(sign,[secondTenant,id,proposal.fingerprint,true]);
+  await db.query("reset role");
+  await db.query("update public.permission_grants set expires_at=now() where org_id=$1 and permission='agreement.sign' and person_id=$2",[tenant,reviewer]);
+  await as(dmd,"aal2");await denied(approve,[id]);
+  await db.query("reset role");
+  await db.query("update public.permission_grants set expires_at=null where org_id=$1 and permission='agreement.sign' and person_id=$2",[tenant,reviewer]);
+  await as(dmd,"aal2");await db.query(approve,[id]);await db.query(approve,[id]);
+  const [complete]=(await db.query(desk,[null])).rows[0].q;
+  assert.equal(complete.state,"approved");assert.ok(complete.sourceSigned && complete.officeSigned);
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and event='agreement.revision_signed'",[id])).rows[0].n,2);
+});
