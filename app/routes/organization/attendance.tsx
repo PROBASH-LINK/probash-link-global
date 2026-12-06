@@ -32,6 +32,7 @@ export default function Attendance() {
   return <section className="wrap page narrow">
     <Link to={"/organization/" + org}>← Organization workspace</Link>
     <h1>My attendance</h1>
+    <Link to={"/organization/"+org+"/timesheets"}>My shifts and timesheet corrections</Link>
     {response && <p role="status">{response.message}</p>}
     <Form method="post">
       <input type="hidden" name="item" value={open?.id ?? attempt} />

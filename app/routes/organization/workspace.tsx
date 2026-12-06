@@ -30,6 +30,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let activation = false;
   let training = false;
   let attendance = false;
+  let timesheets = false;
   let flights = false;
   let subscriptions = false;
   let retained = false;
@@ -54,7 +55,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -64,11 +65,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_attendance_access", { target: params.org }),
       client.rpc("global_retained_access", { target: params.org }),
       client.rpc("global_contract_signing_access", { target: params.org }),
+      client.rpc("global_timesheet_access", { target: params.org }),
     ]);
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
     activation = activationAccess.data === true;
     training = trainingAccess.data === true;
+    timesheets = timesheetAccess.data === true;
     attendance = attendanceAccess.data === true;
     flights = flightAccess.data === true;
     subscriptions = subscriptionAccess.data === true;
@@ -92,6 +95,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       canDelegate,
       vacancies,
       attendance,
+      timesheets,
       activation,
       training,
       flights,
@@ -131,7 +135,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, flights, subscriptions, retained, signAgreements, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -168,6 +172,7 @@ export default function Workspace() {
         {retained && <Link to={"/organization/"+org+"/records"}>Retained records</Link>}
         {subscriptions && <Link to={"/work/subscriptions?org="+org}>Subscription management</Link>}
         {flights && <Link to={"/organization/" + org + "/departures"}>Departures and airport receiving</Link>}
+        {timesheets && <Link to={"/organization/"+org+"/timesheets"}>Shifts and timesheets</Link>}
         {attendance && <Link to={"/organization/" + org + "/attendance"}>My attendance</Link>}
         {training && <Link to={"/organization/" + org + "/training"}>Staff training and readiness</Link>}
         {activation && <Link to={"/recruitment/activation?org=" + org}>Recruitment activation</Link>}

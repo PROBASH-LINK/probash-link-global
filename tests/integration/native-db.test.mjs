@@ -2933,3 +2933,30 @@ test("case cancellation preserves the employment outcome and complaint rights wh
   await db.query("reset role");assert.equal((await db.query("select employment_outcome from global_private.employment_reviews where case_id=$1",[item])).rows[0].employment_outcome,"pending");
   await denied("update public.employment_cases set status='closed_successfully' where id=$1",[item],"23514");
 });
+
+
+test("shift scheduling rejects overlaps and timesheet review preserves original attendance and correction history",async()=>{
+  for(const file of ["041_employee_attendance","067_shifts_timesheets"])
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,clientA,"M21","attendance.record");await grant(tenant,reviewer,"M21","shift.manage");
+  await grant(tenant,clientA,"M21","timesheet.review");await grant(tenant,md,"M21","timesheet.review");await grant(secondTenant,clientB,"M21","timesheet.review");
+  const orig=randomUUID(),other=randomUUID();
+  await db.query("insert into global_private.attendance_intervals values($1,$2,$3,now()-interval '10 hours',now()-interval '8 hours'),($4,$2,$3,now()-interval '6 hours',now()-interval '4 hours')",[orig,tenant,clientA,other]);
+  const schedule="select public.global_shift_schedule($1,$2,$3,now()+interval '1 day',now()+interval '1 day 8 hours',$4,'QA service')";
+  await as(clientA);await denied(schedule,[tenant,clientA,randomUUID(),"Asia/Dhaka"]);
+  await as(reviewer);await denied(schedule,[tenant,clientB,randomUUID(),"Asia/Dhaka"]);await denied(schedule,[tenant,clientA,randomUUID(),"Not/A_Zone"],"23514");
+  const shift=randomUUID();await db.query(schedule,[tenant,clientA,shift,"Asia/Dhaka"]);await db.query(schedule,[tenant,clientA,shift,"Asia/Dhaka"]);
+  await denied(schedule,[tenant,clientA,randomUUID(),"Asia/Dhaka"],"23514");
+  const change="select public.global_timesheet_correct($1,$2,$3,now()-interval '10 hours',now()-$4::interval,'QA correction reference')";
+  const review="select public.global_timesheet_review($1,$2,$3,'QA independent receipt')";
+  const desk="select public.global_timesheet_desk($1,now()-interval '1 day') q";
+  await as(clientA);const bad=randomUUID();await db.query(change,[tenant,orig,bad,"5 hours"]);await denied(review,[tenant,bad,"approved"]);
+  await as(md);await denied(review,[tenant,bad,"approved"],"23514");await db.query(review,[tenant,bad,"declined"]);
+  await as(clientA);const ok=randomUUID();await db.query(change,[tenant,orig,ok,"7 hours"]);await as(clientB);await denied(review,[secondTenant,ok,"approved"]);
+  await as(md);await db.query(review,[tenant,ok,"approved"]);await db.query(review,[tenant,ok,"approved"]);
+  await as(clientA);const result=(await db.query(desk,[tenant])).rows[0].q;
+  assert.equal(result.shifts[0].zone,"Asia/Dhaka");
+  const actual=result.intervals.find(h=>h.id===orig);assert.equal(Date.parse(actual.ends)-Date.parse(actual.originalEnd),3600000);
+  assert.deepEqual(actual.corrections.map(c=>c.decision),["declined","approved"]);
+  await as(clientB);assert.deepEqual((await db.query(desk,[secondTenant])).rows[0].q.intervals,[]);
+});
