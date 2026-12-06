@@ -14,6 +14,10 @@ test("finance staff can distinguish posted and reconciled amounts on a phone",as
   try {
     await page.setViewportSize({width:390,height:844});
     await page.setContent(renderToStaticMarkup(createElement(RouterProvider,{router})));
+    const ledger=page.getByRole("region",{name:"General ledger"});
+    await ledger.getByText("partner · USD · QA-DR · closing 42.35").click();
+    await expect(ledger.getByRole("link",{name:"2026-12-01 · QA receipt"})).toHaveAttribute("href","#journal-journal");
+    await expect(ledger.locator("details[open]").getByText("Opening balance")).toBeVisible();
     const journals=page.getByRole("region",{name:"Accounting journals"});
     await expect(journals.getByText("Debit · QA-DR")).toBeVisible();
     await expect(journals.getByText("Credit · QA-CR")).toBeVisible();
