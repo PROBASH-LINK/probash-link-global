@@ -2800,3 +2800,44 @@ test("exceptional custody recovery changes only the approved case after the new 
   assert.deepEqual(transitions.slice(-4).map(h=>h.custodian),[clientB,substitute,substitute,reviewer]);
   assert.equal(transitions.filter(h=>h.to_status==="officer_reassigned").length,1);
 });
+
+
+test("campaign referrals retain routing versions and calculate invoice contribution and ad spend per currency",async()=>{
+  for(const migration of ["018_central_crm","038_waiting_crm_leads","060_marketplace_invoices","063_campaign_attribution"]){
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  for(const org of [tenant,secondTenant]){
+    await grant(org,reviewer,"M08","crm.route");await grant(org,reviewer,"M09","crm.intake");
+  }
+  await grant(tenant,reviewer,"M20","finance.enter");await grant(secondTenant,reviewer,"M20","finance.reconcile");
+  await grant(secondTenant,clientB,"M09","crm.assigned");await grant(secondTenant,clientB,"M23","order.fulfil");
+  const policy=randomUUID(),newPolicy=randomUUID(),publish="select public.global_campaign_policy($1,$2,'QA-AD',$3,$4,'web','QA mandate')";
+  const route="select public.global_campaign_route($1,$2,$3,'QA campaign enquiry',$4) id";
+  const spend="select public.global_campaign_spend($1,$2,$3,$4,$5,$6)",desk="select public.global_campaign_desk($1) q";
+  await as(reviewer);await db.query(publish,[tenant,policy,0,secondTenant]);await db.query(publish,[tenant,policy,0,secondTenant]);
+  await denied(route,[tenant,policy,"QA-ref-01",false]);const lead=(await db.query(route,[tenant,policy,"QA-ref-01",true])).rows[0].id;
+  await as(clientB);await db.query("select public.global_crm_availability($1,true)",[secondTenant]);
+  await as(reviewer);assert.equal((await db.query("select public.global_assign_waiting_lead($1,$2) ok",[secondTenant,lead])).rows[0].ok,true);
+  await db.query(publish,[tenant,newPolicy,1,tenant]);
+  assert.equal((await db.query(route,[tenant,policy,"QA-ref-01",true])).rows[0].id,lead);
+  await denied(route,[tenant,policy,"QA-ref-02",true],"23514");await denied(route,[tenant,newPolicy,"QA-ref-01",true],"23505");
+  const usd=[tenant,policy,randomUUID(),"USD",5,"QA ad receipt"];
+  await db.query(spend,usd);await db.query(spend,usd);await denied(spend,[tenant,newPolicy,randomUUID(),"USD",5,"QA AD RECEIPT"],"23505");
+  await db.query(spend,[tenant,policy,randomUUID(),"BDT",10,"QA local receipt"]);
+  await as(clientB);await db.query("select public.global_crm_progress($1,$2,'new','contacted')",[secondTenant,lead]);
+  await db.query("select public.global_crm_progress($1,$2,'contacted','qualified')",[secondTenant,lead]);
+  await db.query("reset role");
+  const offer=(await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'travel','QA campaign service','QA terms',true,now()+interval '1 day') returning id",[secondTenant])).rows[0].id;
+  const fee=(await db.query("insert into public.finance_policies(org_id,book,label,version,currency,amount,effective_from,approved) values($1,'partner','QA supplier','v1','USD',30,now(),true) returning id",[secondTenant])).rows[0].id;
+  const req=(await db.query("insert into public.service_requests(requester_id,request_key,org_id,service,subject,detail) values($1,gen_random_uuid(),$2,'travel','QA converted','QA conversion detail') returning id",[clientA,secondTenant])).rows[0].id;
+  const order=(await db.query("insert into public.service_orders(org_id,offer_id,request_id,status,scope_of_work,amount,currency) values($1,$2,$3,'completed','QA agreed scope',45,'USD') returning id",[secondTenant,offer,req])).rows[0].id;
+  await as(clientB);await db.query("select public.global_order_invoice($1,$2,'QA conversion invoice','QA vendor','QA conversion bill',$3)",[secondTenant,order,fee]);
+  const conversion="select public.global_campaign_conversion($1,$2,$3,'QA verified enquiry and order')";
+  await as(reviewer);await denied(conversion,[tenant,lead,order]);await db.query(conversion,[secondTenant,lead,order]);await db.query(conversion,[secondTenant,lead,order]);
+  const terms=async()=>(await db.query(desk,[tenant])).rows[0].q.policies.find(p=>p.id===policy);
+  assert.deepEqual((await terms()).metrics.map(m=>[m.currency,m.conversions,m.roi]),[["BDT",0,"-100.00"],["USD",1,"200.00"]]);
+  assert.equal((await terms()).current,false);
+  await db.query("reset role");await db.query("update public.permission_grants set expires_at=now() where org_id=$1 and person_id=$2 and permission='finance.reconcile'",[secondTenant,reviewer]);
+  await as(reviewer);assert.deepEqual((await terms()).metrics,[]);
+  await as(clientA);await denied(desk,[tenant]);
+});

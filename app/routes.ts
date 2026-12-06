@@ -55,6 +55,7 @@ export default [
   route("organization/:org/processing", "routes/processing-office/desk.tsx"),
   route("organization/:org/departures", "routes/organization/departures.tsx"),
   route("organization/:org/training", "routes/organization/training.tsx"),
+  route("organization/:org/campaigns", "routes/organization/campaigns.tsx"),
   route("organization/:org/crm", "routes/organization/crm.tsx"),
   route("organization/:org/assistant", "routes/organization/model-assistant.tsx"),
   route("organization/:org", "routes/organization/workspace.tsx", {

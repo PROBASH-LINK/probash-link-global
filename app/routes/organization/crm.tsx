@@ -33,9 +33,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (r.error && (r.error.code !== "42501" || unit.error))
     throw data("CRM unavailable", { headers, status: r.error.code === "42501" ? 403 : 503 });
   const inbox: Inbox = r.data ?? { manager: false, worker: false, accepting: false, leads: [] };
+  const campaign=inbox.manager ? await client.rpc("global_campaign_access",{target:params.org}) : null;
   const routing = inbox.manager ? await client.rpc("global_central_crm_access") : null;
   const assistant = inbox.worker ? await client.rpc("global_assistant_access", { target: params.org }) : null;
-  return data({ ...inbox, assistant: assistant?.data === true, routing: routing?.data === true,
+  return data({ ...inbox, campaign:campaign?.data===true, assistant: assistant?.data === true, routing: routing?.data === true,
     unitSummary: unit.error ? null : unit.data as { name: string; status: string; count: number }[] }, { headers });
 }
 const command = z.discriminatedUnion("intent", [
@@ -130,6 +131,7 @@ export default function CRM() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Lead inbox</h1>
+      {q.campaign && <Link to="../campaigns" relative="path">Campaigns and attribution</Link>}
       {result && <p role="status">{result.message}</p>}
       {q.assistant && <AvailabilityAssistant accepting={q.accepting} />}
       {q.assistant && <Link to="../assistant" relative="path">Model-assisted availability requests</Link>}
