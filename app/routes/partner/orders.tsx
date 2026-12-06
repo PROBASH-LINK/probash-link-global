@@ -18,7 +18,17 @@ type Options = {
     organization: string;
   }[];
 };
+type Milestone = {
+  id: string;
+  label: string;
+  due: string;
+  state: "planned" | "submitted" | "changes_requested" | "accepted";
+  revision: number;
+  history: { revision: number; state: string; note: string }[];
+};
 type Order = {
+  category: string;
+  milestones?: Milestone[];
   id: string;
   title: string;
   provider: string;
@@ -49,12 +59,18 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     options = q.data as Options;
   }
   return data(
-    { orders: r.data as Order[], org: params.org, options },
+    { orders: r.data as Order[], org: params.org, options, draftId: crypto.randomUUID() },
     { headers },
   );
 }
 const id = z.uuid();
 const command = z.discriminatedUnion("intent", [
+  z.object({
+    intent: z.literal("milestone"), id, milestone: id,
+    revision: z.coerce.number().int().min(0).max(2147483646),
+    decision: z.enum(["planned", "submitted", "changes_requested", "accepted"]),
+    detail: z.string().trim().min(4).max(180), due: z.iso.date().optional(),
+  }),
   z.object({ intent: z.literal("open"), request: id, offer: id }),
   z.object({
     intent: z.literal("quote"),
@@ -81,6 +97,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: 400, headers },
     );
   const x = input.data;
+  if (x.intent === "milestone") {
+    const { error } = await client.rpc("global_delivery_milestone", {
+      target: params.org ?? null, item: x.id, milestone_id: x.milestone,
+      expected: x.revision, decision: x.decision, detail: x.detail, due_date: x.due ?? null,
+    });
+    return data({ message: error ? "The milestone could not be updated. Check the order and its latest revision." : "Milestone recorded." },
+      { status: error ? 409 : 200, headers });
+  }
   const result =
     x.intent === "open"
       ? await client.rpc("global_order_open", {
@@ -111,7 +135,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Orders() {
-  const { orders, options, org } = useLoaderData<typeof loader>(),
+  const { orders, options, org, draftId } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -158,6 +182,7 @@ export default function Orders() {
             </p>
           )}
           {o.delivery && <p>Delivery receipt · {o.delivery}</p>}
+          {o.category === "digital" && <DeliveryMilestones order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
           {org && o.status === "requested" && (
             <Form method="post">
               <input type="hidden" name="intent" value="quote" />
@@ -189,7 +214,7 @@ export default function Orders() {
           {((!org &&
             o.mine &&
             ["quoted", "accepted", "delivered"].includes(o.status)) ||
-            (org && !o.mine && o.status === "accepted")) && (
+            (org && !o.mine && o.status === "accepted" && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
             <Form method="post">
               <input type="hidden" name="intent" value="step" />
               <input type="hidden" name="id" value={o.id} />
@@ -233,4 +258,35 @@ export default function Orders() {
       ))}
     </section>
   );
+}
+function DeliveryMilestones({order, provider, customer, draftId}: {order: Order; provider: boolean; customer: boolean; draftId: string}) {
+  const planning = provider && order.status === "requested";
+  const milestones = order.milestones ?? [];
+  if (!planning && !milestones.length) return null;
+  return <section aria-label="Delivery milestones">
+    <h4>Delivery milestones</h4>
+    {milestones.map((m) => <section key={m.id} aria-label={m.label}>
+      <p><strong>{m.label}</strong> · Due {m.due} · {m.state.replaceAll("_", " ")}</p>
+      {!!m.history.length && <ol>{m.history.map((h) => <li key={h.revision}>{h.state.replaceAll("_", " ")} · {h.note}</li>)}</ol>}
+      {order.status === "accepted" && ((provider && ["planned","changes_requested"].includes(m.state)) || (customer && m.state === "submitted")) &&
+        <Form method="post">
+          <input type="hidden" name="intent" value="milestone" />
+          <input type="hidden" name="id" value={order.id} />
+          <input type="hidden" name="milestone" value={m.id} />
+          <input type="hidden" name="revision" value={m.revision} />
+          <label>{provider ? "Deliverable reference" : "Review note or receipt"}<input name="detail" minLength={4} maxLength={180} required /></label>
+          {provider ? <button name="decision" value="submitted">Submit for review</button> :
+            <><button name="decision" value="accepted">Accept milestone</button><button name="decision" value="changes_requested">Request correction</button></>}
+        </Form>}
+    </section>)}
+    {planning && <Form method="post">
+      <input type="hidden" name="intent" value="milestone" />
+      <input type="hidden" name="id" value={order.id} />
+      <input type="hidden" name="milestone" value={draftId} />
+      <input type="hidden" name="revision" value="0" />
+      <label>Deliverable<input name="detail" minLength={4} maxLength={180} required /></label>
+      <label>Due date<input type="date" name="due" required /></label>
+      <button name="decision" value="planned">Add milestone to quotation</button>
+    </Form>}
+  </section>;
 }
