@@ -2960,3 +2960,40 @@ test("shift scheduling rejects overlaps and timesheet review preserves original 
   assert.deepEqual(actual.corrections.map(c=>c.decision),["declined","approved"]);
   await as(clientB);assert.deepEqual((await db.query(desk,[secondTenant])).rows[0].q.intervals,[]);
 });
+
+test("shift leave updates the schedule and approved overtime follows effective attendance into payroll", async () => {
+  for (const file of ["041_employee_attendance","067_shifts_timesheets","068_shift_leave_overtime"])
+    await db.query((await readFile("supabase/migrations/202612040"+file+".sql","utf8")).trim().slice(6,-7));
+  for (const p of ["attendance.record","leave.review"]) await grant(tenant,clientA,"M21",p);
+  for (const p of ["leave.review","overtime.review","shift.manage","timesheet.review"]) await grant(tenant,reviewer,"M21",p);
+  await grant(tenant,dmd,"M21","payroll.prepare"); await grant(secondTenant,clientB,"M21","leave.review");
+  const [future,past,adjacent,actual,leave,first,second] = Array.from({length:7},()=>randomUUID());
+  await db.query(`insert into global_private.employee_shifts values
+    ($1,$4,$5,now()+interval '1 day',now()+interval '1 day 8 hours','Asia/Dhaka','Future shift',$6),
+    ($2,$4,$5,now()-interval '12 hours',now()-interval '8 hours','Asia/Dhaka','First duty',$6),
+    ($3,$4,$5,now()-interval '7 hours',now()-interval '5 hours','Asia/Dhaka','Second duty',$6)`,[future,past,adjacent,tenant,clientA,reviewer]);
+  await db.query("insert into global_private.attendance_intervals values($1,$2,$3,now()-interval '13 hours',now()-interval '5 hours')",[actual,tenant,clientA]);
+  const request = "select public.global_shift_request($1,$2,$3,$4,$5,'QA request reference')";
+  const decide = "select public.global_shift_decide($1,$2,$3,'QA review evidence')";
+  const desk = "select public.global_shift_requests_desk($1,now()-interval '1 day') desk";
+  await as(clientA); await db.query(request,[tenant,future,leave,"leave",null]); await db.query(request,[tenant,future,leave,"leave",null]);
+  await denied(decide,[tenant,leave,"approved"]); await denied(request,[tenant,past,randomUUID(),"leave",null],"23514");
+  await db.query(request,[tenant,past,first,"overtime",actual]);
+  await denied(request,[tenant,adjacent,randomUUID(),"overtime",actual],"23505");
+  await as(clientB); await denied(decide,[secondTenant,leave,"approved"]); assert.deepEqual((await db.query(desk,[secondTenant])).rows[0].desk,[]);
+  await as(reviewer); await db.query(decide,[tenant,leave,"approved"]); await db.query(decide,[tenant,first,"approved"]);
+  await db.query(decide,[tenant,first,"approved"]);
+  const calendar=(await db.query("select public.global_timesheet_desk($1,now()) d",[tenant])).rows[0].d;
+  assert.equal(calendar.shifts.find(s=>s.id===future).onLeave,true);
+  await as(dmd); let pay=(await db.query(desk,[tenant])).rows[0].desk;
+  assert.equal(pay.length,1); assert.equal(pay[0].requests[0].approvedSeconds,7200);
+  await as(clientA); await denied(request,[tenant,adjacent,second,"overtime",actual],"23514");
+  const correction=randomUUID();
+  await db.query("select public.global_timesheet_correct($1,$2,$3,now()-interval '12 hours',now()-interval '5 hours','QA corrected start')",[tenant,actual,correction]);
+  await as(reviewer); await db.query("select public.global_timesheet_review($1,$2,'approved','QA checked correction')",[tenant,correction]);
+  await as(dmd); pay=(await db.query(desk,[tenant])).rows[0].desk;
+  assert.equal(pay[0].requests[0].approvedSeconds,null);
+  await as(clientA); await db.query(request,[tenant,past,second,"overtime",actual]); await as(reviewer); await db.query(decide,[tenant,second,"approved"]);
+  await as(dmd); pay=(await db.query(desk,[tenant])).rows[0].desk;
+  assert.deepEqual(pay[0].requests.map(r=>r.approvedSeconds),[null,3600]);
+});

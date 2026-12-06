@@ -4,7 +4,7 @@ import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
 type Correction={id:string;version:number;starts:string;ends:string;reason:string;decision:string|null;proof:string|null;canReview:boolean};
-type Desk={manage:boolean;review:boolean;people:{id:string;label:string}[];shifts:{id:string;employee:string;duty:string;starts:string;ends:string;zone:string}[];
+type Desk={manage:boolean;review:boolean;people:{id:string;label:string}[];shifts:{id:string;employee:string;duty:string;onLeave:boolean;starts:string;ends:string;zone:string}[];
   intervals:{id:string;employee:string;own:boolean;starts:string;ends:string|null;originalStart:string;originalEnd:string|null;corrections:Correction[]}[]};
 const stamp=z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/).refine(s=>Number.isFinite(Date.parse(s+":00Z")));
 const id=z.uuid(),proof=z.string().trim().min(4).max(180);
@@ -46,7 +46,7 @@ export default function Timesheets(){
       <Times/><label>Workplace time zone<input name="zone" required placeholder="Asia/Dhaka"/></label><label>Duty<input name="duty" minLength={2} maxLength={140} required/></label>
       <button>Schedule shift</button></Form></details>}
     <h2>Scheduled shifts</h2>{!desk.shifts.length && <p>No shifts in this period.</p>}
-    {desk.shifts.map(s=><article className="card" key={s.id}><h3>{s.duty}</h3><p>Employee · {s.employee}</p>
+    {desk.shifts.map(s=><article className="card" key={s.id}><h3>{s.duty}</h3>{s.onLeave && <strong>Approved leave</strong>}<p>Employee · {s.employee}</p>
       <p>{new Date(s.starts).toLocaleString("en-GB",{timeZone:s.zone})} to {new Date(s.ends).toLocaleString("en-GB",{timeZone:s.zone})} · {s.zone}</p></article>)}
     <h2>Attendance and corrections</h2>{!desk.intervals.length && <p>No intervals in this period.</p>}
     {desk.intervals.map(h=><article className="card" key={h.id}><h3>Employee · {h.employee}</h3>
