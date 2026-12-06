@@ -26,7 +26,13 @@ type Milestone = {
   revision: number;
   history: { revision: number; state: string; note: string }[];
 };
+type OrderChange = {
+  id: string; beforeScope: string; scope: string; beforePrice: string; price: string; currency: string;
+  reason: string; expires: string; milestone: string | null; beforeDue: string | null; due: string | null;
+  mine: boolean; state: string; receipt: string | null;
+};
 type Order = {
+  changes?: OrderChange[];
   category: string;
   milestones?: Milestone[];
   id: string;
@@ -65,6 +71,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 }
 const id = z.uuid();
 const command = z.discriminatedUnion("intent", [
+  z.object({intent:z.literal("change_propose"),id,attempt:id,terms:z.string().trim().min(10).max(2000),
+    price:z.string().regex(/^[0-9]{1,14}(\.[0-9]{1,2})?$/),reason:z.string().trim().min(4).max(180),deadline:z.iso.date(),
+    milestone:z.union([id,z.literal("")]),due:z.union([z.iso.date(),z.literal("")])}),
+  z.object({intent:z.literal("change_decide"),id,proposal:id,choice:z.enum(["accepted","declined","withdrawn"]),proof:z.string().trim().min(4).max(180)}),
   z.object({
     intent: z.literal("milestone"), id, milestone: id,
     revision: z.coerce.number().int().min(0).max(2147483646),
@@ -97,6 +107,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: 400, headers },
     );
   const x = input.data;
+  if (x.intent === "change_propose" || x.intent === "change_decide") {
+    const result = x.intent === "change_propose"
+      ? await client.rpc("global_order_change_propose",{target:params.org ?? null,item:x.id,attempt:x.attempt,terms:x.terms,price:x.price,
+          reason_ref:x.reason,deadline:x.deadline,deliverable:x.milestone || null,new_due_date:x.due || null})
+      : await client.rpc("global_order_change_decide",{target:params.org ?? null,item:x.id,proposal:x.proposal,choice:x.choice,proof:x.proof});
+    return data({message:result.error ? "The change could not be recorded. Check the order terms, dates and latest review." : "Change recorded."},
+      {status:result.error ? 409 : 200,headers});
+  }
   if (x.intent === "milestone") {
     const { error } = await client.rpc("global_delivery_milestone", {
       target: params.org ?? null, item: x.id, milestone_id: x.milestone,
@@ -183,6 +201,7 @@ export default function Orders() {
           )}
           {o.delivery && <p>Delivery receipt · {o.delivery}</p>}
           {o.category === "digital" && <DeliveryMilestones order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
+          {o.category === "digital" && <OrderChanges order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
           {org && o.status === "requested" && (
             <Form method="post">
               <input type="hidden" name="intent" value="quote" />
@@ -288,5 +307,41 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
       <label>Due date<input type="date" name="due" required /></label>
       <button name="decision" value="planned">Add milestone to quotation</button>
     </Form>}
+  </section>;
+}
+function OrderChanges({order, provider, customer, draftId}: {order: Order; provider: boolean; customer: boolean; draftId: string}) {
+  const changes = order.changes ?? [];
+  const canPropose = provider && order.status === "accepted" && !changes.some((c) => c.state === "pending");
+  if (!canPropose && !changes.length) return null;
+  return <section aria-label="Order changes">
+    <h4>Order changes</h4>
+    {changes.map((change) => <article key={change.id}>
+      <h5>{change.reason} · {change.state}</h5>
+      <p>Previous scope · {change.beforeScope}</p><p>Proposed scope · {change.scope}</p>
+      <p>Previous total · {change.currency} {change.beforePrice}</p><p>Proposed total · {change.currency} {change.price}</p>
+      {change.milestone && <p>{change.milestone} · {change.beforeDue} → {change.due}</p>}
+      <p>Decision deadline · {change.expires}</p>
+      {change.receipt && <p>Decision reference · {change.receipt}</p>}
+      {change.state === "pending" && (customer || (provider && change.mine)) && <Form method="post">
+        <input type="hidden" name="intent" value="change_decide" /><input type="hidden" name="proposal" value={change.id} />
+        <input type="hidden" name="id" value={order.id} />
+        <label>Decision reference<input name="proof" minLength={4} maxLength={180} required /></label>
+        {customer ? <><button name="choice" value="accepted">Accept revised terms</button><button name="choice" value="declined">Decline change</button></>
+          : <button name="choice" value="withdrawn">Withdraw proposal</button>}
+      </Form>}
+    </article>)}
+    {canPropose && <details><summary>Propose a change</summary><Form method="post">
+      <input type="hidden" name="intent" value="change_propose" /><input type="hidden" name="attempt" value={draftId} />
+      <input type="hidden" name="id" value={order.id} />
+      <label>Reason for change<input name="reason" minLength={4} maxLength={180} required /></label>
+      <label>Revised scope<textarea name="terms" defaultValue={order.scope ?? ""} minLength={10} maxLength={2000} required /></label>
+      <label>Revised total ({order.currency})<input name="price" defaultValue={order.amount ?? ""} inputMode="decimal" required /></label>
+      <label>Milestone to reschedule<select name="milestone" defaultValue=""><option value="">Keep current dates</option>
+        {(order.milestones ?? []).filter((m) => ["planned","changes_requested"].includes(m.state)).map((m) => <option key={m.id} value={m.id}>{m.label} · {m.due}</option>)}
+      </select></label>
+      <label>Revised due date, if rescheduling<input type="date" name="due" /></label>
+      <label>Accept before (00:00 UTC)<input type="date" name="deadline" required /></label>
+      <button>Send for customer review</button>
+    </Form></details>}
   </section>;
 }

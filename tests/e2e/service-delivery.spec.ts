@@ -37,3 +37,24 @@ test("expired custody shows only the original holder's return action", async ({p
     await expect(page.getByRole("button")).toHaveCount(1);
   } finally { router.dispose(); }
 });
+
+test("a customer sees both prices and the revised deadline before accepting a change", async ({page}) => {
+  const router=createMemoryRouter([{path:"/",id:"orders",Component:Orders}],{
+    hydrationData:{loaderData:{orders:{options:{requests:[],offers:[]},draftId:"draft",orders:[{
+      id:"order",title:"QA project",category:"digital",provider:"QA office",mine:true,status:"accepted",
+      scope:"Original scope",amount:"100.00",currency:"USD",changes:[{id:"change",reason:"Extra design review",state:"pending",
+        beforeScope:"Original scope",scope:"Revised design scope",beforePrice:"100.00",price:"120.75",currency:"USD",
+        milestone:"Design proof",beforeDue:"2027-01-10",due:"2027-01-15",expires:"2027-01-05",mine:false}],
+    }]}}},
+  });
+  try {
+    await page.setViewportSize({width:390,height:844});
+    await page.setContent(renderToStaticMarkup(createElement(RouterProvider,{router})));
+    await expect(page.getByText("Previous total · USD 100.00")).toBeVisible();
+    await expect(page.getByText("Proposed total · USD 120.75")).toBeVisible();
+    await expect(page.getByText("Design proof · 2027-01-10 → 2027-01-15")).toBeVisible();
+    await expect(page.getByRole("button",{name:"Accept revised terms"})).toBeVisible();
+    await expect(page.getByRole("button",{name:"Decline change"})).toBeVisible();
+    await expect(page.getByRole("button",{name:"Withdraw proposal"})).toHaveCount(0);
+  } finally {router.dispose();}
+});

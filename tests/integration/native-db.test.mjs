@@ -2265,3 +2265,55 @@ test("digital delivery requires client review of the submitted milestone revisio
   await as(clientA);
   await db.query(step,[order,"completed",null]);
 });
+
+test("digital order changes preserve original terms until the independent customer confirms", async () => {
+  for (const file of ["202612040049_digital_delivery_milestones.sql","202612040050_digital_order_changes.sql"]) {
+    await db.query((await readFile("supabase/migrations/"+file,"utf8")).trim().slice(6,-7));
+  }
+  await grant(tenant,reviewer,"M25","order.fulfil");
+  const offer=(await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'digital','QA website','QA agreement',true,now()+interval '30 days') returning id",[tenant])).rows[0].id;
+  await as(clientA);
+  const req=(await db.query("select public.global_request($1,'digital','QA revisions','Website delivery enquiry') id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) id",[req,offer])).rows[0].id;
+  await as(reviewer);
+  const milestone=randomUUID();
+  await db.query("select public.global_delivery_milestone($1,$2,$3,0,'planned','QA homepage','2099-01-01')",[tenant,order,milestone]);
+  await db.query("select public.global_order_quote($1,$2,'First accepted scope',100,'USD',now()+interval '5 days')",[tenant,order]);
+  await as(clientA);
+  await db.query("select public.global_order_step($1,'accepted',null)",[order]);
+  const propose="select public.global_order_change_propose($1,$2,$3,'Second agreed scope',120.75,'Amendment QA',current_date+10,$4,'2099-02-01')";
+  const decide="select public.global_order_change_decide($1,$2,$3,$4,'Decision receipt')";
+  let change=randomUUID();
+  await as(reviewer);
+  await db.query(propose,[tenant,order,change,milestone]);
+  await denied(decide,[tenant,order,change,"accepted"]);
+  await as(clientB);
+  await denied(decide,[null,order,change,"accepted"]);
+  await as(clientA);
+  await db.query(decide,[null,order,change,"declined"]);
+  const summary=async ()=>(await db.query("select public.global_orders(null) q")).rows[0].q[0];
+  assert.equal((await summary()).amount,"100.00");
+  change=randomUUID();
+  await as(reviewer);
+  await db.query(propose,[tenant,order,change,milestone]);
+  await db.query(propose,[tenant,order,change,milestone]);
+  await denied(propose,[tenant,order,randomUUID(),milestone],"23505");
+  await as(clientA);
+  assert.equal((await summary()).milestones[0].due,"2099-01-01");
+  await db.query("reset role");
+  await db.query("update public.memberships set active=false where org_id=$1 and person_id=$2",[tenant,reviewer]);
+  await as(clientA);
+  await denied(decide,[null,order,change,"accepted"]);
+  await db.query("reset role");
+  await db.query("update public.memberships set active=true where org_id=$1 and person_id=$2",[tenant,reviewer]);
+  await as(clientA);
+  await db.query(decide,[null,order,change,"accepted"]);
+  await db.query(decide,[null,order,change,"accepted"]);
+  const final=await summary();
+  assert.equal(final.amount,"120.75");
+  assert.equal(final.scope,"Second agreed scope");
+  assert.equal(final.milestones[0].due,"2099-02-01");
+  assert.equal(final.changes.length,2);
+  assert.equal(final.changes.find((c)=>c.id===change).beforePrice,"100.00");
+  assert.equal(final.changes.find((c)=>c.id===change).receipt,"Decision receipt");
+});
