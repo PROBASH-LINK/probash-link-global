@@ -1,3 +1,4 @@
+import { financeBookSummary } from "../../core/finance-summary";
 import { employmentLinks } from "../../.server/employment-links";
 import {
   Form,
@@ -50,7 +51,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -103,7 +104,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -116,6 +117,17 @@ export default function Finance() {
         reconciliation require separate reviewers.
       </p>
       {result && <p role="status">{result.message}</p>}
+      {summary.length > 0 && <section aria-label="Book balances">
+        <h2>Book balances</h2>
+        {summary.map((book) => <article className="card" key={book.book + "/" + book.currency}>
+          <h3>{book.book} · {book.currency}</h3>
+          <dl>
+            <dt>Awaiting posting</dt><dd>{book.pending.amount} · {book.pending.count} {book.pending.count === 1 ? "entry" : "entries"}</dd>
+            <dt>Posted, awaiting reconciliation</dt><dd>{book.posted.amount} · {book.posted.count} {book.posted.count === 1 ? "entry" : "entries"}</dd>
+            <dt>Reconciled</dt><dd>{book.reconciled.amount} · {book.reconciled.count} {book.reconciled.count === 1 ? "entry" : "entries"}</dd>
+          </dl>
+        </article>)}
+      </section>}
       {fees.length > 0 && <h2>Case stage payments</h2>}
       {fees.map(fee => <article key={fee.item + ":" + fee.step} className="card">
         <h3>{fee.label}</h3>
