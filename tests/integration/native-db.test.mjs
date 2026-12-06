@@ -3048,3 +3048,33 @@ test("training certificates bind one passed assessment and verify only for its h
   const desk=(await db.query("select public.global_training_desk($1) d",[tenant])).rows[0].d;
   assert.equal(desk.tasks[0].certificate,cert);assert.equal(desk.tasks[0].canIssue,false);
 });
+
+test("probation uses employee-confirmed initial terms from an onboarded offer with independent decision history", async () => {
+  const app=await shortlistCareer();
+  await db.query("reset role");
+  await db.query((await readFile("supabase/migrations/202612040071_employment_terms_probation.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,clientA,"M21","terms.self");await grant(tenant,reviewer,"M21","terms.prepare");
+  await grant(tenant,reviewer,"M21","probation.review");await grant(tenant,md,"M21","probation.review");
+  await grant(tenant,dmd,"M21","payroll.prepare");await grant(secondTenant,clientB,"M21","terms.self");
+  const employment=randomUUID(),terms=randomUUID(),decision=randomUUID();
+  const offer="QA accepted hourly terms 12 USD plus 20 overtime";
+  await db.query("insert into global_private.career_hiring(application_id,stage,offer_terms,accepted_at) values($1,'onboarded',$2,now()-interval '3 months')",[app,offer]);
+  await db.query("insert into global_private.corporate_employees(id,application_id,identity_evidence_ref,onboarded_by) values($1,$2,'QA identity receipt',$3)",[employment,app,reviewer]);
+  const prepare="select public.global_terms_prepare($1,$2,$3,current_date-90,current_date-1,'hour',12,20,'USD','QA signed agreement')";
+  const respond="select public.global_terms_respond($1,$2,$3,'QA employee receipt')";
+  const decide="select public.global_probation_decide($1,$2,$3,0,$4,$5,'QA probation review')";
+  const desk="select public.global_terms_desk($1) d";
+  await as(reviewer);await db.query(prepare,[tenant,employment,terms]);await db.query(prepare,[tenant,employment,terms]);
+  await denied(prepare,[tenant,employment,randomUUID()],"23505");
+  await as(dmd);assert.deepEqual((await db.query(desk,[tenant])).rows[0].d.records,[]);
+  await as(md);await denied(decide,[tenant,terms,decision,"confirmed",null]);
+  await as(clientB);await denied(respond,[secondTenant,terms,"accepted"]);
+  await as(clientA);assert.equal((await db.query(desk,[tenant])).rows[0].d.records[0].offer,offer);
+  await db.query(respond,[tenant,terms,"accepted"]);
+  await as(reviewer);await denied(decide,[tenant,terms,decision,"confirmed",null]);
+  await as(md);await db.query(decide,[tenant,terms,decision,"confirmed",null]);await db.query(decide,[tenant,terms,decision,"confirmed",null]);
+  await denied(decide,[tenant,terms,randomUUID(),"not_confirmed",null],"23514");
+  await as(dmd);const pay=(await db.query(desk,[tenant])).rows[0].d.records[0];
+  assert.equal(pay.rate,"12.00");assert.equal(pay.offer,null);assert.deepEqual(pay.decisions,[]);
+  await as(clientA);assert.equal((await db.query(desk,[tenant])).rows[0].d.records[0].decisions[0].decision,"confirmed");
+});

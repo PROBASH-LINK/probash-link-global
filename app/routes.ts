@@ -59,6 +59,7 @@ export default [
   route("webhooks/whatsapp", "routes/whatsapp-webhook.ts"),
   route("organization/:org/conversations", "routes/organization/conversations.tsx"),
   route("organization/:org/training/certificates/:certificate", "routes/organization/training-certificate.tsx"),
+  route("organization/:org/employment-terms", "routes/organization/employment-terms.tsx"),
   route("organization/:org/employee-work", "routes/organization/employee-work.tsx"),
   route("organization/:org/shift-requests", "routes/organization/shift-requests.tsx"),
   route("organization/:org/timesheets", "routes/organization/timesheets.tsx"),

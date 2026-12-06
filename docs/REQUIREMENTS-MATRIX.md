@@ -61,7 +61,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M18 | 3 | 0 | 0 | 1 | 4 |
 | M19 | 3 | 0 | 0 | 0 | 3 |
 | M20 | 6 | 0 | 1 | 1 | 8 |
-| M21 | 11 | 0 | 6 | 1 | 18 |
+| M21 | 11 | 1 | 5 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
 | M24 | 1 | 0 | 4 | 0 | 5 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 106 | 2 | 18 | 23 | 149 |
+| Total | 106 | 3 | 17 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 106 verified, 2 partial, 18 pending and 23 externally blocked. Completion: 106/149 (71.1%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 106 verified, 3 partial, 17 pending and 23 externally blocked. Completion: 106/149 (71.1%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M21-04 | VERIFIED | Require independent review of assigned employee training evidence. | 030 |
 | M21-05 | VERIFIED | Prevent overlapping attendance intervals and revoke action on grant expiry. | 041 |
 | M21-06 | VERIFIED | Schedule shifts and review historical timesheet corrections with retained originals. | 067 hosted, native PostgreSQL scheduling and independent correction review |
-| M21-07 | PENDING | Record probation decisions and approve payroll using verified employment terms. | HR lifecycle |
+| M21-07 | PARTIAL | Record probation decisions and approve payroll using verified employment terms. | 071 hosted and native PostgreSQL, accepted employment terms and independent probation decision. Payroll approval remains. |
 | M21-08 | BLOCKED | Verify employee acceptance with a separately scoped real QA employee. | employee session |
 | M21-09 | VERIFIED | An employee can request leave for dated shifts, receive an independent decision and see the resulting schedule. | 068 hosted and native PostgreSQL, independently approved leave appears on the shift calendar |
 | M21-10 | VERIFIED | Review actual overtime against the scheduled shift and expose the authorized duration to payroll. | 068 hosted and native PostgreSQL, stale attendance excluded and revised claim independently approved |
