@@ -37,7 +37,7 @@ Update an individual gate only after an actual route, server, authorization, dat
 
 ## Completion reconciliation · 05 December 2026
 
-The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PARTIAL, and 0 have met every applicable acceptance criterion. The outcome and remaining-work columns identify the open scope for each gate. These gates aggregate individual business requirements. The source does not enumerate those requirements one per row, so an exact count of completed individual requirements cannot be derived from the 28-row total. The domain count is not a percentage of implementation effort.
+The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PARTIAL, and 0 have met every applicable acceptance criterion. The outcome and remaining-work columns identify the open scope for each gate. These gates aggregate individual business requirements. The individual acceptance register below now supplies a separate denominator and evidence boundaries. The domain count is not a percentage of implementation effort.
 
 ## Shared requirements
 
@@ -51,3 +51,149 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PART
 | 23–30 | Reproducible migration, restore rehearsal, acceptance evidence and release approvals | Verify exact build revision, tests, local browser, rollback and release authorization |
 
 Labels. **Verified** has reproducible evidence for its stated boundary. **Partial** has a proven subset. **Blocked** names an unmet dependency. **Not Implemented** has no executable local slice. **Proposed**, **Missing**, and **Needs Verification** apply to design, reference or policy findings.
+
+## Individual acceptance register
+
+139 individually identified criteria: 81 verified, 2 partial, 33 pending and 23 externally blocked. Completion: 81/139 (58.3%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+
+| Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
+| --- | --- | --- | --- |
+| M01-01 | VERIFIED | Verified Google sign-in routes both protected offices to their separate MFA dashboards. | executive dashboard sessions |
+| M01-02 | VERIFIED | An unverified account cannot submit an application. | unverified identity cannot apply |
+| M01-03 | VERIFIED | A changed email requires recent primary authentication, fresh MFA and verification of the pending address. | 015 |
+| M01-04 | VERIFIED | Self-service security history and profile changes are confined to their owner. | 014 |
+| M01-05 | BLOCKED | Deliver the change-email confirmation to both designated test mailboxes. | QA mailboxes and delivery configuration |
+| M02-01 | VERIFIED | Bind two distinct verified Auth UUIDs to protected offices once. | 014 |
+| M02-02 | VERIFIED | Deny the proposer and expired proposals, and execute the independently approved change once. | independent verified executive activates once |
+| M02-03 | VERIFIED | An executive cannot overwrite the other protected identity through account settings. | 014 |
+| M02-04 | PENDING | Recover a protected office through the authorized emergency procedure and preserve its audit trail. | emergency recovery acceptance |
+| M02-05 | BLOCKED | Record a real two-person dev governance decision against an approved subject. | authorized proposal and independent executive sessions |
+| M03-01 | VERIFIED | Independent legal review creates an inactive organization. | independent executive verifies organization legal identity |
+| M03-02 | VERIFIED | Activate an eligible organization only after two current executives approve the same dated request. | 045 |
+| M03-03 | VERIFIED | Refuse archival of a branch with active departments. | 016 |
+| M03-04 | VERIFIED | Save employee placement only in an active organization, branch and department. | 017 |
+| M03-05 | PENDING | Deny changes to each restricted organizational field according to the approved scope. | field restrictions |
+| M03-06 | BLOCKED | Validate actual registration and service agreement evidence with authorized counterparties. | signed dev acceptance record |
+| M04-01 | VERIFIED | Accept a staff invitation only for the intended verified identity. | staff invitation binds only |
+| M04-02 | VERIFIED | Refuse activation after invitation or issuer revocation. | revoked invitation cannot be accepted |
+| M04-03 | VERIFIED | Bound delegated capabilities by issuer scope and expiry. | 026 |
+| M04-04 | VERIFIED | Compute visible workspace actions from effective membership and grant. | 017 and 026 |
+| M04-05 | PENDING | Administer the remaining approved roles and verify each grant/revocation from a separate session. | remaining role administration |
+| M05-01 | VERIFIED | Publish a versioned module package through independent approval. | 034 |
+| M05-02 | VERIFIED | Prevent a second trial for the same organization and plan. | 034 |
+| M05-03 | VERIFIED | Activate a paid renewal only with finance evidence and independent executive approval. | 034 |
+| M05-04 | VERIFIED | Serialize competing membership growth against the seat ceiling. | 043 |
+| M05-05 | VERIFIED | Serialize competing branch growth against the branch ceiling. | 043 |
+| M05-06 | VERIFIED | Serialize new document growth without blocking ongoing case evidence. | 044 |
+| M05-07 | VERIFIED | Report actual organization storage use and active branches and seats. | 042 |
+| M05-08 | PENDING | Apply an approved discount only within the authorized contract period. | discount policies |
+| M05-09 | PENDING | Demonstrate continued statutory read and authorized export after entitlement expiry. | essential-service exceptions |
+| M05-10 | BLOCKED | Verify commercial activation against an actual approved agreement. | authorized commercial acceptance |
+| M06-01 | VERIFIED | Require verified counterparties and external signature evidence before activating a dated processing contract. | 047 |
+| M06-02 | PENDING | Collect separate digital signatures on exactly the same service agreement revision. | digital signing |
+| M06-03 | PENDING | Match partner settlement to the approved agreement, services and reconciliation. | partner settlement |
+| M07-01 | VERIFIED | Bind one private request to a matching approved provider offer on retry. | service request is matched |
+| M07-02 | VERIFIED | Require the requester to accept the quotation and separately accept delivered work. | 009 |
+| M07-03 | PARTIAL | Open a dispute and persist its independent decision without changing the original evidence. | 009 dispute intake only |
+| M07-04 | PENDING | Match marketplace invoice and supplier settlement to the agreed order and currency. | invoice and settlement |
+| M08-01 | VERIFIED | Route a centrally received lead to one eligible organization and then an available employee. | 018 |
+| M08-02 | VERIFIED | Retain ownership on duplicate intake and hold leads when there is no eligible handler. | 038 |
+| M08-03 | VERIFIED | Require consent before a tenant referral. | 018 |
+| M08-04 | PENDING | Attribute ad spend and conversions to a campaign and report ROI by currency. | campaign metrics |
+| M08-05 | PENDING | Apply campaign-specific routing rules and preserve the selected policy version. | campaign routing |
+| M08-06 | BLOCKED | Verify the official advertising channel using approved test credentials. | channel credentials |
+| M09-01 | VERIFIED | Restrict supervisor queue totals to the assigned branch or department. | 022 |
+| M09-02 | VERIFIED | Reassign a waiting lead once an eligible worker is available. | 038 |
+| M09-03 | PENDING | Reject unsigned inbound messages and deduplicate verified repeated provider events. | inbound adapters |
+| M09-04 | PENDING | Suppress delivery after opt-out or staff takeover and resume only with authority. | conversation control |
+| M09-05 | PENDING | Schedule a consented follow-up and expose delivery status to its assigned staff member. | follow-up and notifications |
+| M09-06 | BLOCKED | Confirm official WhatsApp delivery with authorized test recipients. | provider authorization |
+| M10-01 | VERIFIED | Prevent unpublished corporate vacancies from receiving applications. | 027 |
+| M10-02 | VERIFIED | Activate the managed Saudi file only after separate financial reviews and one MFA executive decision. | 028 |
+| M10-03 | PARTIAL | Publish approved employer demand with a versioned country workflow and reject an inapplicable stage. | case templates exist; demand administration pending |
+| M10-04 | BLOCKED | Validate contract enrollment against a signed employer agreement. | counterparty documentation |
+| M11-01 | VERIFIED | Show a verified applicant only their own chronological case history. | 040 |
+| M11-02 | VERIFIED | Distinguish planned flight from actual payment and departure events. | 040 |
+| M11-03 | VERIFIED | Release verified flight contact only to the assigned traveler during the receiving window. | 046 |
+| M11-04 | PENDING | Preserve file versions and make the authorized document lifecycle visible to its owner. | document lifecycle |
+| M11-05 | BLOCKED | Verify the full applicant portal with an authorized representative QA case. | QA application |
+| M12-01 | VERIFIED | Persist both signatures and the correct custodian across physical handovers. | 005 custody history |
+| M12-02 | VERIFIED | Permit assigned returns after expiry and retain one receipt per action. | 048 |
+| M12-03 | VERIFIED | Isolate private application and avatar metadata by verified owner. | private object policies isolate two verified owners |
+| M12-04 | BLOCKED | Upload, list, sign and read each owner's synthetic file and deny the peer in both directions in hosted Storage. | two designated QA sessions and applications |
+| M13-01 | VERIFIED | Apply the approved version and currency to the configured medical fee. | 020 |
+| M13-02 | VERIFIED | Require the assigned provider visit and independent review for medical and skills results. | 031 |
+| M13-03 | VERIFIED | Preserve cancellation, follow-up and official result evidence for the configured assessment. | 031 |
+| M13-04 | BLOCKED | Validate approved provider prices and appointment outcomes against a real dev provider. | provider agreement and credentials |
+| M14-01 | VERIFIED | Assign the accountable office, licensed agency and receiving officer on a dated contract. | 047 |
+| M14-02 | VERIFIED | Complete handover and return only for the assigned case and officers. | 005 and 048 |
+| M14-03 | PENDING | Recover custody when the appointed officer is unavailable, with independent evidence and approval. | exception reassignment |
+| M14-04 | BLOCKED | Verify bilateral acceptance with designated independent counterparty users. | counterparty sessions |
+| M15-01 | VERIFIED | Require assigned officers and supporting evidence before clearing the applicable visa stage. | 024 |
+| M15-02 | VERIFIED | Block generic sign-off while an adverse clearance outcome is unresolved. | 024 |
+| M15-03 | VERIFIED | Produce the authorized print view only after independent clearance verification. | 024 |
+| M15-04 | BLOCKED | Validate explicit country configuration and direct authority lookup with approved credentials. | authority agreement |
+| M16-01 | VERIFIED | Record recruitment ticket evidence and require applicable BMET clearance before release. | 032 |
+| M16-02 | VERIFIED | Require independent release and a verified receiving contact when configured before departure. | 032 and 046 |
+| M16-03 | BLOCKED | Verify actual airline booking/status and approved country-specific authority data. | airline and authority credentials |
+| M17-01 | VERIFIED | Scope arrival reporting and corrections to the traveler and independent reviewer. | 025 |
+| M17-02 | VERIFIED | Restrict receiving to the assigned representative and require a flight-specific receipt. | 032 |
+| M17-03 | VERIFIED | Withdraw an edited contact until its new revision is independently verified. | 046 |
+| M17-04 | BLOCKED | Verify a real representative and traveler complete the receiving journey. | designated QA assignments |
+| M18-01 | VERIFIED | Compare approved and actual employment terms and retain discrepancy and corrective history. | 033 |
+| M18-02 | VERIFIED | Require independent employer/representative evidence and client acknowledgement before successful verification. | 033 |
+| M18-03 | VERIFIED | Reject expired required permit evidence. | 033 |
+| M18-04 | BLOCKED | Verify actual contractual records with authorized employer and representative sessions. | counterparty evidence |
+| M19-01 | VERIFIED | Block successful closure while required evidence, complaints or finance reconciliation remain outstanding. | country workflow requires independently verified employment |
+| M19-02 | VERIFIED | Preserve failed employment when resolving through compensation, replacement, refund or alternative disposition. | 033 |
+| M19-03 | PENDING | Record general cancellation independently of employment outcome and retain its follow-up history. | case cancellation |
+| M20-01 | VERIFIED | Separate finance entry, posting and reconciliation across three people. | 006 |
+| M20-02 | VERIFIED | Preserve original currency and exchange debit and credit on a mapped reversal. | 051 |
+| M20-03 | VERIFIED | Require independent approval of each policy-version journal mapping. | 051 |
+| M20-04 | VERIFIED | Display exact signed amounts by book, currency and reconciliation stage. | finance-summary tests |
+| M20-05 | PENDING | Version fee policies and prevent overlapping or unauthorized effective rates. | policy administration |
+| M20-06 | PENDING | Reconcile payroll and partner commissions against approved amounts without duplicate posting. | payroll and settlement |
+| M20-07 | PENDING | Produce wider ledger reports traceable to the posted journal lines. | ledger reporting |
+| M20-08 | BLOCKED | Verify actual classifications and settlement policy against approved finance evidence. | approved chart and policies |
+| M21-01 | VERIFIED | Publish a corporate vacancy after independent requisition approval. | 027 |
+| M21-02 | VERIFIED | Separate assessment, offer, applicant response and staff onboarding. | 013 |
+| M21-03 | VERIFIED | Grant membership only through separate authorized activation after hiring. | 019 |
+| M21-04 | VERIFIED | Require independent review of assigned employee training evidence. | 030 |
+| M21-05 | VERIFIED | Prevent overlapping attendance intervals and revoke action on grant expiry. | 041 |
+| M21-06 | PENDING | Schedule shifts and review historical timesheet corrections with retained originals. | shifts and timesheets |
+| M21-07 | PENDING | Record probation decisions and approve payroll using verified employment terms. | HR lifecycle |
+| M21-08 | BLOCKED | Verify employee acceptance with a separately scoped real QA employee. | employee session |
+| M22-01 | VERIFIED | Accept a confidential complaint without an ordinary subscription. | complaint intake is private |
+| M22-02 | VERIFIED | Route unnamed-subject complaints to independent triage. | 039 |
+| M22-03 | VERIFIED | Preserve original decisions through appeal, escalation and reassignment. | 036 |
+| M22-04 | VERIFIED | Require financial reconciliation for refund or compensation appeal outcomes. | 036 |
+| M22-05 | BLOCKED | Verify the complaint journey in separate complainant and investigator sessions. | designated QA case |
+| M23-01 | VERIFIED | Bind the travel quotation to one provider and verified requester. | 009 |
+| M23-02 | VERIFIED | Record supplier-issued segments, PNR and ticket references and require evidence for new ticket orders. | 052 |
+| M23-03 | PENDING | Record a scoped change or cancellation request against the exact issued segment. | ticket servicing |
+| M23-04 | PENDING | Present applicable original-currency fee and refund terms before recording independent customer consent. | ticket servicing |
+| M23-05 | PENDING | Record supplier-confirmed reissue or cancellation and preserve the original itinerary. | ticket servicing |
+| M23-06 | PENDING | Close financial treatment only with matching reconciled fee and refund evidence, preventing receipt reuse. | ticket servicing |
+| M23-07 | BLOCKED | Verify live supplier issuance and settlement against an authorized supplier account. | supplier credentials and authority |
+| M24-01 | VERIFIED | Match pilgrimage requests to approved offers and record client acceptance. | 009 |
+| M24-02 | PENDING | Verify the licensed operator and package version before accepting a pilgrim. | operator eligibility |
+| M24-03 | PENDING | Verify applicable eligibility documents and visa for each pilgrim. | pilgrim clearance |
+| M24-04 | PENDING | Assign a group, hotel, flight and transport and show its verified itinerary. | group operations |
+| M24-05 | PENDING | Require support coverage and reconciled package payment before closing a group booking. | field support and payments |
+| M25-01 | VERIFIED | Freeze milestones at quotation and require customer acceptance of each submitted revision before delivery. | 049 |
+| M25-02 | VERIFIED | Change accepted scope, price or dates only after owner consent and preserve prior terms. | 050 |
+| M25-03 | PENDING | Resolve a verified organization domain to exactly its approved branding. | domain serving |
+| M25-04 | BLOCKED | Verify real client and provider acceptance with agreed QA terms. | counterparty sessions |
+| M26-01 | VERIFIED | Save a tenant-scoped UTC-period executive snapshot and retain book and currency provenance. | 037 |
+| M26-02 | VERIFIED | Limit report export to the authorized executive scope. | 037 |
+| M26-03 | PENDING | Define remaining KPIs with provenance, date boundaries and visible unavailable inputs. | remaining metrics |
+| M26-04 | BLOCKED | Verify a populated executive report against designated authorized real-account records. | QA report fixture |
+| M27-01 | VERIFIED | Require both CRM and assistant grants for confirmed own-availability changes. | 023 |
+| M27-02 | VERIFIED | Enforce a daily model allowance and audited confirmation before tool execution. | 029 |
+| M27-03 | VERIFIED | Serialize approved daily and cumulative cloud spending reservations. | 035 |
+| M27-04 | PENDING | Implement approved voice and additional scoped tools with confirmation and audit. | remaining assistant capabilities |
+| M27-05 | BLOCKED | Verify live model response and authorized execution within an approved budget. | paid AI disabled |
+| M28-01 | VERIFIED | Record actors and resource IDs for protected decisions and financial transitions. | 006, 047 and 051 |
+| M28-02 | VERIFIED | Restore a native database to an isolated recovery point and verify its recorded evidence. | native backup/restore checkpoint |
+| M28-03 | PENDING | Resolve hosted advisor findings and document each accepted compliance control. | hosted security and compliance |
+| M28-04 | BLOCKED | Rehearse independent hosted Auth and private Storage recovery using an authorized backup. | authorized backup and recovery destination |
