@@ -7,6 +7,7 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
+import { OrderDispute, type Dispute } from "../../components/OrderDispute";
 import TicketItinerary, { type Itinerary } from "../../components/TicketItinerary";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -59,6 +60,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const r = await client.rpc("global_orders", { target: params.org ?? null });
   if (r.error) throw data("Orders unavailable", { status: 503, headers });
   const orders = r.data as Order[];
+  const disputes = orders.length ? await client.rpc("global_order_disputes",{target:params.org ?? null,review_desk:false}) : null;
+  if(disputes?.error) throw data("Order dispute records unavailable.",{headers,status:503});
   const travel = orders.some((order) => ["ticketing","travel"].includes(order.category))
     ? await client.rpc("global_ticket_itineraries",{target:params.org ?? null}) : null;
   const itineraries = Object.fromEntries(((travel?.data ?? []) as Itinerary[]).map((i) => [i.order,i]));
@@ -70,13 +73,15 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     options = q.data as Options;
   }
   return data(
-    { orders, itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
+    { orders, disputes:(disputes?.data ?? []) as Dispute[], itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
     { headers },
   );
 }
 const id = z.uuid();
 const utcInput = z.iso.datetime({local:true}).regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/);
 const command = z.discriminatedUnion("intent", [
+  z.object({intent:z.literal("dispute_file"),id,attempt:id,reason:z.string().trim().min(10).max(1200),proof:z.string().trim().min(4).max(180)}),
+  z.object({intent:z.literal("dispute_decide"),id,operation:z.literal("respond"),proof:z.string().trim().min(4).max(400)}),
   z.object({intent:z.literal("ticket"),id,attempt:id,traveler:z.string().trim().min(2).max(80),supplier:z.string().trim().min(2).max(100),
     booking:z.string().trim().regex(/^[a-z0-9]{5,12}$/i),ticket:z.string().trim().min(4).max(60),flight:z.string().trim().min(3).max(12),
     origin:z.string().trim().regex(/^[a-z]{3}$/i),destination:z.string().trim().regex(/^[a-z]{3}$/i),departs:utcInput,arrives:utcInput,proof:z.string().trim().min(4).max(140)}),
@@ -116,6 +121,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: 400, headers },
     );
   const x = input.data;
+  if (x.intent === "dispute_file" || x.intent === "dispute_decide") {
+    const result=x.intent==="dispute_file"
+      ? await client.rpc("global_order_dispute_file",{item:x.id,attempt:x.attempt,reason:x.reason,proof:x.proof})
+      : await client.rpc("global_order_dispute_decide",{item:x.id,operation:x.operation,proof:x.proof});
+    return data({message:result.error?"Unable to save this dispute evidence. Refresh the order.":"Dispute evidence recorded."},
+      {headers,status:result.error?(result.error.code==="42501"?403:409):200});
+  }
   if (x.intent === "ticket") {
     const {error}=await client.rpc("global_ticket_record",{target:params.org ?? null,item:x.id,attempt:x.attempt,traveler:x.traveler,supplier_name:x.supplier,
       booking:x.booking,ticket:x.ticket,flight_no:x.flight,from_airport:x.origin,to_airport:x.destination,departure:x.departs+"Z",arrival:x.arrives+"Z",proof:x.proof});
@@ -168,7 +180,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Orders() {
-  const { orders, options, org, draftId, itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
+  const { orders, options, org, draftId, disputes = [], itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -217,6 +229,15 @@ export default function Orders() {
           )}
           {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}>Manage ticket changes and cancellations</Link>}
           {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
+          {disputes.filter(d=>d.order===o.id).map(d=><OrderDispute key={d.id} record={d}/>)}
+          {!org && o.mine && ["accepted","delivered","disputed"].includes(o.status) && !disputes.some(d=>d.order===o.id && !d.decision) &&
+            <details><summary>Dispute order</summary><Form method="post">
+              <input type="hidden" name="intent" value="dispute_file"/><input type="hidden" name="id" value={o.id}/>
+              <input type="hidden" name="attempt" value={draftId}/>
+              <label>What happened?<textarea name="reason" required minLength={10} maxLength={1200}/></label>
+              <label>Customer evidence reference<input name="proof" required minLength={4} maxLength={180}/></label>
+              <button>Submit for dispute review</button>
+            </Form></details>}
           {o.delivery && <p>Delivery receipt · {o.delivery}</p>}
           {o.category === "digital" && <DeliveryMilestones order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
           {o.category === "digital" && <OrderChanges order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
@@ -250,7 +271,7 @@ export default function Orders() {
           )}
           {((!org &&
             o.mine &&
-            ["quoted", "accepted", "delivered"].includes(o.status)) ||
+            ["quoted", "delivered"].includes(o.status)) ||
             (org && !o.mine && o.status === "accepted" && (!itineraries[o.id]?.required || itineraries[o.id].segments.some(segment => !segment.state || segment.state === "issued")) && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
             <Form method="post">
               <input type="hidden" name="intent" value="step" />
@@ -282,11 +303,7 @@ export default function Orders() {
                       Accept delivery
                     </button>
                   )}
-                  {o.status !== "quoted" && (
-                    <button name="next" value="disputed">
-                      Dispute order
-                    </button>
-                  )}
+
                 </>
               )}
             </Form>

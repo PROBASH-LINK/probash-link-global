@@ -2627,3 +2627,43 @@ test("bilateral signatures bind both scoped representatives to one immutable agr
   await db.query("reset role");
   assert.equal((await db.query("select count(*)::int n from public.activity_log where resource=$1 and event='agreement.revision_signed'",[id])).rows[0].n,2);
 });
+
+
+test("independent order dispute review preserves the original terms through redelivery and customer acceptance",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040059_order_dispute_resolution.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M23","order.fulfil");
+  await grant(tenant,dmd,"M23","order.fulfil");
+  const offer=(await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'travel','QA service','QA agreed',true,now()+interval '30 days') returning id",[tenant])).rows[0].id;
+  await as(clientA);const req=(await db.query("select public.global_request($1,'travel','QA travel','QA service enquiry') id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) id",[req,offer])).rows[0].id;
+  const step="select public.global_order_step($1,$2,$3)";
+  const file="select public.global_order_dispute_file($1,$2,$3,'QA customer receipt')";
+  const decide="select public.global_order_dispute_decide($1,$2,$3)";
+  const desk="select public.global_order_disputes($1,$2) q";
+  const attempt=randomUUID(), filing=[order,attempt,"First delivery does not meet the agreed terms"];
+  await as(reviewer);await db.query("select public.global_order_quote($1,$2,'QA agreed itinerary',10.25,'USD',now()+interval '2 days')",[tenant,order]);
+  await as(clientA);await db.query(step,[order,"accepted",null]);
+  await as(reviewer);await db.query(step,[order,"delivered","QA first receipt"]);
+  await as(clientB);await denied(file,filing);
+  await as(clientA);await db.query(file,filing);await db.query(file,filing);
+  await denied(file,[order,attempt,"Changed complaint statement"],"23505");
+  await denied(step,[order,"completed",null]);await denied(decide,[attempt,"respond","QA owner response"]);
+  await as(clientB);assert.deepEqual((await db.query(desk,[null,false])).rows[0].q,[]);
+  await as(reviewer);await db.query(decide,[attempt,"respond","QA original confirmation"]);
+  await denied(decide,[attempt,"respond","QA altered response"]);
+  await as(dmd,"aal2");await denied(decide,[attempt,"resume","QA conflicted member"]);
+  await as(md);await denied(decide,[attempt,"resume","QA no step up"]);
+  await as(md,"aal2");const decision=[attempt,"redeliver","QA independent review requires a corrected delivery"];
+  await db.query(decide,decision);await db.query(decide,decision);
+  await as(clientA);await denied(step,[order,"completed",null]);
+  await as(reviewer);await db.query(step,[order,"delivered","QA corrected receipt"]);
+  await as(clientA);
+  const second=randomUUID();await db.query(step,[order,"disputed",null]);
+  await db.query(file,[order,second,"Review the second delivery before acceptance"]);
+  await as(md,"aal2");await db.query(decide,[second,"resume","QA second receipt confirms the work"]);
+  await as(clientA);await db.query(step,[order,"completed",null]);
+  const history=(await db.query(desk,[null,false])).rows[0].q;
+  assert.equal(history.length,2);
+  assert.deepEqual(history.map(d=>[d.delivery,d.decision]),[["QA corrected receipt","resume"],["QA first receipt","redeliver"]]);
+  assert.equal(history[1].amount,"10.25");assert.equal(history[1].response,"QA original confirmation");
+});

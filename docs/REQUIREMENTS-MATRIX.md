@@ -10,7 +10,7 @@ Baseline as of 04 December 2026. Approval comes from the execution lock in [MAST
 | M04 User, Role, Permission & Delegation | 03 | Invite or bind an existing identity and grant bounded, expiring scopes. | Membership, role, permission, grant, invitation | [AC-04](ACCEPTANCE-TESTS.md#ac-04) | Proposed | PARTIAL — Active memberships and expiring tenant grants. In-app verified-email invitation, expiry, revocation and bounded membership activation implemented. The staff.place grant controls the placement roster and assignment actions. Limited delegation supports three operational grants with bounded expiry and issuer-only revocation. Dev 041 adds time-bounded delegation of the employee's own attendance permission under the same issuer and entitlement checks. Other role administration remains open. |
 | M05 Subscription, Licensing & Entitlements | 03 | Resolve dated plan, contract, package, allowance and essential-service exceptions. | Plan, plan module, subscription, entitlement, usage | [AC-05](ACCEPTANCE-TESTS.md#ac-05) | Proposed | PARTIAL — Dated entitlements enforced, protected change path. Dev migration 034 provides versioned public plans, one trial per organization and plan, monthly and annual renewals, finance evidence and independent executive activation. The executive desk and public catalog show published packages. Tenant request controls require the requester permission in an organization. Chrome verified the current empty catalog; published-package visibility and request controls passed fixture tests. Dev 042 reports active memberships, active branches and linked application file counts/bytes to authorized subscription users. A live executive opened the organization usage view. Dev 043 enforces independently published and activated organization-wide seat and branch ceilings. The native test covered grandfathered records, growth, expiry, overlapping terms and isolation. An executive opened the capacity form in Chrome. Dev 044 adds a contract byte ceiling for additional new-intake documents, with continued evidence access for existing obligations. Two concurrent native connections contested the final seat, branch and storage allowance. Each admitted exactly one writer. The live executive form shows all three limits. Dev 057 adds independently approved contract discounts, explicit customer choice and full-term finance checks. Live two-tenant Storage acceptance and live commercial agreements remain open. |
 | M06 Business Partners & Digital Agreements | 08 | Verify counterparties and authorize bilateral services within a signed agreement. | Agreement, counterparty, service term, signature | [AC-06](ACCEPTANCE-TESTS.md#ac-06) | Proposed | PARTIAL — Verified counterparties and dual executive review of external signatures, licence and mandate references provision a dated processing contract (047). Dev 058 adds MFA signatures from distinct authorized representatives on the same immutable service terms. Settlement remains open. |
-| M07 Service Marketplace & Orders | 08 | Accept a quote, place an order, record delivery, acceptance and dispute. | Service, quotation, order, delivery, acceptance | [AC-07](ACCEPTANCE-TESTS.md#ac-07) | Proposed | PARTIAL — Private request, selected provider quotation, acceptance, delivery, dispute flag and client confirmation. Supplier settlement and order-dispute resolution outstanding. |
+| M07 Service Marketplace & Orders | 08 | Accept a quote, place an order, record delivery, acceptance and dispute. | Service, quotation, order, delivery, acceptance | [AC-07](ACCEPTANCE-TESTS.md#ac-07) | Proposed | PARTIAL — Private request, selected provider quotation, acceptance, delivery, dispute flag and client confirmation. Dev 059 preserves evidence, collects the provider response and records an independent decision before resuming delivery. Supplier settlement remains open. |
 | M08 Marketing, Advertising & Lead Distribution | 05 | Track consent and channel, distribute eligible leads by policy, preserve ownership. | Campaign, spend, lead, assignment, assignment history | [AC-08](ACCEPTANCE-TESTS.md#ac-08) | Proposed | PARTIAL — M08 routing plus M09 intake rights select an eligible organization, then an available worker. Channel integrations, campaign-level policy, spend and ROI remain open. |
 | M09 CRM, WhatsApp & Communication | 05 | Verify inbound messages, deduplicate, accept staff takeover and schedule consented follow-up. | Channel, contact, conversation, message, follow-up | [AC-09](ACCEPTANCE-TESTS.md#ac-09) | Proposed | PARTIAL — Tenant inbox, availability, sticky deduplication and case progress. Migration 018 routes consented central referrals across authorized, staffed organizations before individual assignment, with stable retry ownership. Dev 038 lets an authorized intake manager allocate an unowned lead once an eligible worker becomes available, using the same tenant allocator as intake. Signed external webhooks and live channels remain open. |
 | M10 Employer, Job Demand & Recruitment | 05 | Approve employer demand, publish an overseas job, version applicable recruitment stages. | Employer, demand, vacancy, workflow, recruitment case | [AC-10](ACCEPTANCE-TESTS.md#ac-10) | Proposed | PARTIAL — Separate overseas opportunities, applicant submission, scoped review and shortlisting. Managed Saudi activation (028, local) enforces the approved contract, licensed agency, client and document evidence, versioned fee, separate Accounts and Admin decisions and one MFA-verified executive. Employer demand administration and live contract enrollment remain open. |
@@ -47,7 +47,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PART
 | M04 | 4 | 0 | 1 | 0 | 5 |
 | M05 | 8 | 1 | 0 | 1 | 10 |
 | M06 | 2 | 0 | 1 | 0 | 3 |
-| M07 | 2 | 1 | 1 | 0 | 4 |
+| M07 | 3 | 0 | 1 | 0 | 4 |
 | M08 | 3 | 0 | 2 | 1 | 6 |
 | M09 | 2 | 0 | 3 | 1 | 6 |
 | M10 | 2 | 1 | 0 | 1 | 4 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PART
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 90 | 3 | 23 | 23 | 139 |
+| Total | 91 | 2 | 23 | 23 | 139 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-139 individually identified criteria: 90 verified, 3 partial, 23 pending and 23 externally blocked. Completion: 90/139 (64.7%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+139 individually identified criteria: 91 verified, 2 partial, 23 pending and 23 externally blocked. Completion: 91/139 (65.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M06-03 | PENDING | Match partner settlement to the approved agreement, services and reconciliation. | partner settlement |
 | M07-01 | VERIFIED | Bind one private request to a matching approved provider offer on retry. | service request is matched |
 | M07-02 | VERIFIED | Require the requester to accept the quotation and separately accept delivered work. | 009 |
-| M07-03 | PARTIAL | Open a dispute and persist its independent decision without changing the original evidence. | 009 dispute intake only |
+| M07-03 | VERIFIED | Open a dispute and persist its independent decision without changing the original evidence. | 059; synthetic PostgreSQL disagreement, redelivery, legacy dispute, independent decision and customer acceptance; Chrome review queue |
 | M07-04 | PENDING | Match marketplace invoice and supplier settlement to the agreed order and currency. | invoice and settlement |
 | M08-01 | VERIFIED | Route a centrally received lead to one eligible organization and then an available employee. | 018 |
 | M08-02 | VERIFIED | Retain ownership on duplicate intake and hold leads when there is no eligible handler. | 038 |
