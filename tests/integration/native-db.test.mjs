@@ -2466,3 +2466,29 @@ test("ticket servicing retains consent, reissues or cancels a leg and independen
   const journals=(await db.query("select debit,credit,amount from global_private.posted_journals where entry_id=any($1::uuid[]) order by debit",[[entries.refund,reverse]])).rows;
   assert.deepEqual(journals,[{debit:"CASH",credit:"REFUNDS",amount:"14.00"},{debit:"REFUNDS",credit:"CASH",amount:"14.00"}]);
 });
+
+test("document revisions keep originals, reject forks and isolate applicant history", async () => {
+  await db.query("create schema if not exists storage");
+  await db.query("create table storage.objects(bucket_id text,name text,unique(bucket_id,name))");
+  await db.query((await readFile("supabase/migrations/202612040054_application_document_versions.sql","utf8")).trim().slice(6,-7));
+  await as(clientA); const item=await submit();
+  await as(clientB); const peer=await submit();
+  const files=Array.from({length:4},()=>randomUUID()+".pdf");
+  await db.query("reset role");
+  for (const f of files.slice(0,3)) await db.query("insert into storage.objects values('global-private-applications',$1)",[clientA+"/"+item+"/"+f]);
+  await db.query("insert into storage.objects values('global-private-applications',$1)",[clientB+"/"+peer+"/"+files[3]]);
+  const revise="select public.global_document_version($1,$2,$3,'Employment letter',$4)";
+  const read="select public.global_document_versions($1) q";
+  const args=[item,files[0],files[1],"Correct date"];
+  await as(clientB);await denied(revise,args);await denied(read,[item]);
+  await as(clientA);await denied(revise,[item,files[0],files[3],"Foreign file"]);
+  await db.query(revise,args);await db.query(revise,args);
+  await denied(revise,[item,files[0],files[2],"Stale fork"],"23514");
+  await db.query(revise,[item,files[1],files[2],"Confirm dates"]);
+  await denied(revise,[item,files[2],files[0],"Invalid cycle"],"23514");
+  const rows=(await db.query(read,[item])).rows[0].q;
+  assert.deepEqual(rows.map(r=>[r.revision,r.name,r.note]),[[3,files[2],"Confirm dates"],[2,files[1],"Correct date"],[1,files[0],"Original file"]]);
+  assert.equal(new Set(rows.map(r=>r.series)).size,1);
+  await denied("select * from global_private.application_document_versions");
+  await as(clientB);assert.deepEqual((await db.query(read,[peer])).rows[0].q,[]);
+});

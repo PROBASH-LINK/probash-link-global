@@ -13,6 +13,9 @@ import { member, posted, readBody } from "../../.server/platform";
 import { ownOrigin } from "../../core/validation/forms";
 const bucket = "global-private-applications";
 const pageSize = 25;
+const storedName = z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(pdf|png|jpg)$/);
+type Version = { series: string; revision: number; name: string; title: string; note: string; recorded: string };
+
 async function owned(request: Request, id?: string) {
   const session = await member(request);
   if (!z.uuid().safeParse(id).success)
@@ -52,8 +55,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   });
   if (error)
     throw data("Private storage unavailable", { status: 503, headers });
+  const history = await client.rpc("global_document_versions", { item: params.id });
+  if (history.error && history.error.code !== "PGRST202") throw data("Document history unavailable", {status:503,headers});
+  const selected = storedName.safeParse(new URL(request.url).searchParams.get("previous"));
   return data(
     {
+      versions: (history.data ?? []) as Version[], versioning: !history.error, previous: selected.success ? selected.data : null,
       files: (files ?? []).slice(0, pageSize).map((f) => ({
         name: f.name,
         bytes: Number(f.metadata?.size ?? 0),
@@ -71,7 +78,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const store = client.storage.from(bucket);
   const type = request.headers.get("Content-Type") ?? "";
   if (type.startsWith("application/x-www-form-urlencoded")) {
-    const name = (await posted(request)).name ?? "";
+    const fields = await posted(request);
+    if (fields.intent === "revision") {
+      const parsed = z.object({previous:storedName, replacement:storedName, title:z.string().trim().min(2).max(80), note:z.string().trim().min(4).max(180)}).safeParse(fields);
+      if (!parsed.success) return data({message:"Choose two saved files, a title and a revision reason.",url:null},{headers,status:400});
+      const v=parsed.data;
+      const result=await client.rpc("global_document_version",{item:params.id,previous_file:v.previous,next_file:v.replacement,document_title:v.title,reason:v.note});
+      return data({message:result.error ? "Revision unavailable. Check the latest version and both saved files." : "Document revision recorded.",url:null},{headers,status:result.error?409:200});
+    }
+    const name = fields.name ?? "";
     if (!/^[0-9a-f-]{36}\.(pdf|png|jpg)$/.test(name))
       throw data("Unknown document", { status: 400, headers });
     const r = await store.createSignedUrl(prefix + "/" + name, 60, {
@@ -161,8 +176,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
   return data({ message: "File could not be stored.", url: null }, { status: 503, headers });
 }
 export default function Documents() {
-  const { files, page, hasNext } = useLoaderData<typeof loader>(),
+  const { files, page, hasNext, versions = [], versioning, previous } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
+  const latest = new Map<string,Version>();
+  for (const v of versions) if (!latest.has(v.series) || latest.get(v.series)!.revision < v.revision) latest.set(v.series,v);
+  const previousVersion = versions.find(v=>v.name===previous);
+  const suffix = previous ? "&previous=" + encodeURIComponent(previous) : "";
   return (
     <section className="wrap page narrow">
       <Link to="/track">← Application tracking</Link>
@@ -200,22 +219,36 @@ export default function Documents() {
             : "There are no documents on this page."}
         </p>
       )}
+      {versioning && previous && <p>Choose the saved replacement for {previousVersion?.title ?? previous}. <Link to={"?page="+page}>End selection</Link></p>}
       {files.map((f) => (
-        <Form key={f.name} method="post">
+        <article key={f.name}><Form method="post">
           <p>
             {f.name} · {Math.ceil(f.bytes / 1024)} KB
           </p>
           <input type="hidden" name="name" value={f.name} />
           <button>Prepare private download</button>
         </Form>
+        {versioning && !previous && !versions.some(v=>v.name===f.name) && <Link to={"?page="+page+"&previous="+encodeURIComponent(f.name)}>Select as original document</Link>}
+        {versioning && previous && f.name!==previous && !versions.some(v=>v.name===f.name) && <details><summary>Use this file as the next version</summary><Form method="post">
+          <input type="hidden" name="intent" value="revision" /><input type="hidden" name="previous" value={previous} />
+          <input type="hidden" name="replacement" value={f.name} /><label>Document title<input name="title" defaultValue={previousVersion?.title ?? ""} readOnly={!!previousVersion} minLength={2} maxLength={80} required /></label>
+          <label>Reason for revision<textarea name="note" required minLength={4} maxLength={180} /></label><button>Record revision</button></Form></details>}
+        </article>
       ))}
+      {latest.size>0 && <section><h2>Document history</h2>{[...latest.values()].map(current=><article key={current.series}>
+        <h3>{current.title}</h3><Link to={"?page="+page+"&previous="+encodeURIComponent(current.name)}>Select replacement for version {current.revision}</Link>
+        <ol>{versions.filter(v=>v.series===current.series).map(v=><li key={v.revision}>
+          <strong>Version {v.revision} · {v.name===current.name?"Current":"Superseded"}</strong>
+          <p>{v.note} · Recorded <time dateTime={v.recorded}>{v.recorded}</time></p>
+          <Form method="post"><input name="name" value={v.name} type="hidden" /><button>Download version {v.revision}</button></Form>
+        </li>)}</ol></article>)}</section>}
       {(page > 1 || hasNext) && (
         <nav className="workspaceLinks" aria-label="Document pages">
           {page > 1 && (
-            <Link to={"?page=" + (page - 1)}>Previous documents</Link>
+            <Link to={"?page=" + (page - 1) + suffix}>Previous documents</Link>
           )}
           <span aria-current="page">Page {page}</span>
-          {hasNext && <Link to={"?page=" + (page + 1)}>Next documents</Link>}
+          {hasNext && <Link to={"?page=" + (page + 1) + suffix}>Next documents</Link>}
         </nav>
       )}
     </section>

@@ -30,7 +30,7 @@ beforeEach(() => {
   fake.record.mockResolvedValue({ data: { id }, error: null });
   fake.eq.mockImplementation(() => ({ eq: fake.eq, maybeSingle: fake.record }));
   fake.list.mockResolvedValue({ data: [], error: null });
-  fake.capacity.mockResolvedValue({ data: true, error: null });
+  fake.capacity.mockImplementation(async (name: string) => ({ data: name === "global_document_versions" ? [] : true, error: null }));
   fake.download.mockResolvedValue({ data: null, error: { code: "not_found" } });
   fake.upload.mockResolvedValue({ data: {}, error: null });
 });

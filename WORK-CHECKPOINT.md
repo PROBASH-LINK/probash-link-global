@@ -290,3 +290,7 @@ The existing requirements matrix now contains 139 unique criteria across M01–M
 ### M20-07 general ledger · source b1fb07d
 
 Finance staff can filter posted, mapped journals by inclusive UTC dates and trace each debit or credit to its source. Balances stay separate by book, account and currency. Two unit tests cover opening balances, reversals, currency isolation and exact amounts. The mobile finance test passed after scoping its opening-balance assertion to the expanded account. Chromium result: 1 passed (5.0s), last-run status passed, failedTests empty. TypeScript and affected ESLint returned 0. The register contains 86 verified, 2 partial, 28 pending and 23 externally blocked. Next independent work includes document lifecycle and fee-policy administration.
+
+### M11-04 owner document versions
+
+Owners can record successive versions of existing private uploads, inspect revision reasons and download originals. One native PostgreSQL journey verified ownership, missing files, stale revisions, retries and cycles using synthetic metadata. Seven document route tests, TypeScript and affected ESLint passed. Authorized dev result PLG54_COMPLETE 202612040054. The hosted two-tenant QA gate remains open. The matrix reconciles 87 verified, 2 partial, 27 pending and 23 externally blocked across 139 identified criteria and 28 modules. Next independent dependency is fee-policy administration (M20-05).

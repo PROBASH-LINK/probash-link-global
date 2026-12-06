@@ -14,7 +14,7 @@ Baseline as of 04 December 2026. Approval comes from the execution lock in [MAST
 | M08 Marketing, Advertising & Lead Distribution | 05 | Track consent and channel, distribute eligible leads by policy, preserve ownership. | Campaign, spend, lead, assignment, assignment history | [AC-08](ACCEPTANCE-TESTS.md#ac-08) | Proposed | PARTIAL — M08 routing plus M09 intake rights select an eligible organization, then an available worker. Channel integrations, campaign-level policy, spend and ROI remain open. |
 | M09 CRM, WhatsApp & Communication | 05 | Verify inbound messages, deduplicate, accept staff takeover and schedule consented follow-up. | Channel, contact, conversation, message, follow-up | [AC-09](ACCEPTANCE-TESTS.md#ac-09) | Proposed | PARTIAL — Tenant inbox, availability, sticky deduplication and case progress. Migration 018 routes consented central referrals across authorized, staffed organizations before individual assignment, with stable retry ownership. Dev 038 lets an authorized intake manager allocate an unowned lead once an eligible worker becomes available, using the same tenant allocator as intake. Signed external webhooks and live channels remain open. |
 | M10 Employer, Job Demand & Recruitment | 05 | Approve employer demand, publish an overseas job, version applicable recruitment stages. | Employer, demand, vacancy, workflow, recruitment case | [AC-10](ACCEPTANCE-TESTS.md#ac-10) | Proposed | PARTIAL — Separate overseas opportunities, applicant submission, scoped review and shortlisting. Managed Saudi activation (028, local) enforces the approved contract, licensed agency, client and document evidence, versioned fee, separate Accounts and Admin decisions and one MFA-verified executive. Employer demand administration and live contract enrollment remain open. |
-| M11 Candidate, Client Portal & Tracking | 04 | Register applicant and allow a verified client to access their own case and authorized history. | Person, candidate, client binding, case | [AC-11](ACCEPTANCE-TESTS.md#ac-11) | Proposed | PARTIAL — Client tracking, chosen orders, case status and private document routes. Dev 040 adds an applicant-only chronological case history of stage, payment and reversal, processing-office custody, flight, arrival, employment review and complaint submission events, plus a separate scheduled itinerary. Dev 046 releases the assigned representative’s independently verified business contact for the owner’s released flight. A revised contact becomes invisible until independently checked. Document lifecycle and real applicant acceptance remain open. |
+| M11 Candidate, Client Portal & Tracking | 04 | Register applicant and allow a verified client to access their own case and authorized history. | Person, candidate, client binding, case | [AC-11](ACCEPTANCE-TESTS.md#ac-11) | Proposed | PARTIAL — Client tracking, chosen orders, case status and private document routes. Dev 040 adds an applicant-only chronological case history of stage, payment and reversal, processing-office custody, flight, arrival, employment review and complaint submission events, plus a separate scheduled itinerary. Dev 046 releases the assigned representative’s independently verified business contact for the owner’s released flight. A revised contact becomes invisible until independently checked. 054 preserves the owner's original and replacement files, revision reasons and download history. Live applicant acceptance remains open. |
 | M12 Passport, Documents & Custody | 06 | Register a private document and record a signed chain of custody. | Document, document version, custody transfer, receipt | [AC-12](ACCEPTANCE-TESTS.md#ac-12) | Proposed | PARTIAL — Two-party handover, receipts and return, case-bound office access. Checked-in application and avatar RLS policies pass two-owner metadata tests on native PostgreSQL. Real hosted file delivery with independent owner sessions remains open. |
 | M13 Medical, Takamol & Skill Training | 06 | Apply approved price/policy version and country rules for appointment, result and optional training. | Stage, provider, assessment, evidence, policy version | [AC-13](ACCEPTANCE-TESTS.md#ac-13) | Proposed | PARTIAL — Local migration 020 links approved workflow-specific medical fee versions to case receipts, independent reconciliation and stage approval. Local 031 adds configured provider bookings, cancellation, follow-up, official outcome references and independent stage verification for medical, Takamol or skills assessments. Direct provider connections and approved live mappings remain open. |
 | M14 Processing Office & Inter-Agency Operations | 06 | A counterparty accepts assigned work with accountable officer, due date, and scoped case access. | Processing request, engagement, officer assignment, access grant | [AC-14](ACCEPTANCE-TESTS.md#ac-14) | Proposed | PARTIAL — Contract-nominated office, licensed agency, assigned officer and receipt history. Signed contract provisioning and designated officer eligibility passed in 047. After expiry, only original assigned parties with current personal grants can return an original already held and acknowledge receipt (048). Reassignment for unavailable officers and real counterparty acceptance remain open. |
@@ -39,6 +39,38 @@ Update an individual gate only after an actual route, server, authorization, dat
 
 The matrix has 28 domain acceptance gates (AC-01 through AC-28). All 28 are PARTIAL, and 0 have met every applicable acceptance criterion. The outcome and remaining-work columns identify the open scope for each gate. These gates aggregate individual business requirements. The individual acceptance register below now supplies a separate denominator and evidence boundaries. The domain count is not a percentage of implementation effort.
 
+| Module | Verified | Partial | Pending | Externally blocked | Identified |
+|---|---:|---:|---:|---:|---:|
+| M01 | 4 | 0 | 0 | 1 | 5 |
+| M02 | 3 | 0 | 1 | 1 | 5 |
+| M03 | 4 | 0 | 1 | 1 | 6 |
+| M04 | 4 | 0 | 1 | 0 | 5 |
+| M05 | 7 | 0 | 2 | 1 | 10 |
+| M06 | 1 | 0 | 2 | 0 | 3 |
+| M07 | 2 | 1 | 1 | 0 | 4 |
+| M08 | 3 | 0 | 2 | 1 | 6 |
+| M09 | 2 | 0 | 3 | 1 | 6 |
+| M10 | 2 | 1 | 0 | 1 | 4 |
+| M11 | 4 | 0 | 0 | 1 | 5 |
+| M12 | 3 | 0 | 0 | 1 | 4 |
+| M13 | 3 | 0 | 0 | 1 | 4 |
+| M14 | 2 | 0 | 1 | 1 | 4 |
+| M15 | 3 | 0 | 0 | 1 | 4 |
+| M16 | 2 | 0 | 0 | 1 | 3 |
+| M17 | 3 | 0 | 0 | 1 | 4 |
+| M18 | 3 | 0 | 0 | 1 | 4 |
+| M19 | 2 | 0 | 1 | 0 | 3 |
+| M20 | 5 | 0 | 2 | 1 | 8 |
+| M21 | 5 | 0 | 2 | 1 | 8 |
+| M22 | 4 | 0 | 0 | 1 | 5 |
+| M23 | 6 | 0 | 0 | 1 | 7 |
+| M24 | 1 | 0 | 4 | 0 | 5 |
+| M25 | 2 | 0 | 1 | 1 | 4 |
+| M26 | 2 | 0 | 1 | 1 | 4 |
+| M27 | 3 | 0 | 1 | 1 | 5 |
+| M28 | 2 | 0 | 1 | 1 | 4 |
+| Total | 87 | 2 | 27 | 23 | 139 |
+
 ## Shared requirements
 
 | Lock | Cross-cutting outcome | Acceptance evidence |
@@ -54,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-139 individually identified criteria: 86 verified, 2 partial, 28 pending and 23 externally blocked. Completion: 86/139 (61.9%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+139 individually identified criteria: 87 verified, 2 partial, 27 pending and 23 externally blocked. Completion: 87/139 (62.6%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -115,7 +147,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M11-01 | VERIFIED | Show a verified applicant only their own chronological case history. | 040 |
 | M11-02 | VERIFIED | Distinguish planned flight from actual payment and departure events. | 040 |
 | M11-03 | VERIFIED | Release verified flight contact only to the assigned traveler during the receiving window. | 046 |
-| M11-04 | PENDING | Preserve file versions and make the authorized document lifecycle visible to its owner. | document lifecycle |
+| M11-04 | VERIFIED | Preserve file versions and make the authorized document lifecycle visible to its owner. | 054; native document revision journey and owner route tests |
 | M11-05 | BLOCKED | Verify the full applicant portal with an authorized representative QA case. | QA application |
 | M12-01 | VERIFIED | Persist both signatures and the correct custodian across physical handovers. | 005 custody history |
 | M12-02 | VERIFIED | Permit assigned returns after expiry and retain one receipt per action. | 048 |
