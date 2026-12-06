@@ -2151,3 +2151,28 @@ test("registered organization activation requires two current independent execut
   assert.deepEqual(final,{active:true,directory_visible:false,members:0,modules:0,approvals:1});
   await db.query("set local role anon");await denied(desk);
 });
+
+test("reviewing counterparty evidence provisions one usable dated processing agreement",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040047_processing_contract_review.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M14","processing.send"); await grant(secondTenant,clientB,"M14","processing.receive");
+  for(const org of [tenant,secondTenant]) await db.query(`insert into public.organization_registrations
+    (applicant,retry_key,country,legal_name,licence,status,reviewer,decision_ref,decision_at,org_id)
+    values($1,gen_random_uuid(),'ZZ','QA partner',$2,'verified',$3,'QA legal',now(),$4)`,[clientA,randomUUID(),md,org]);
+  const desk="select public.global_processing_contract_desk() val";
+  const propose=`select public.global_processing_contract_propose($1,$2,$3,$4,$5,now()-interval '1 day',now()+interval '7 days',
+    'QA agreement v1','QA sending signature','QA office signature','QA licence and mandate')`;
+  const decide="select public.global_processing_contract_decide($1,'approved','QA independent review')";
+  const attempt=randomUUID(),args=[attempt,tenant,secondTenant,tenant,clientB];
+  await as(md);await denied(propose,args);
+  await as(md,"aal2");await db.query(propose,args);await db.query(propose,args);await denied(decide,[attempt]);
+  await as(clientB);await denied(desk);await denied(decide,[attempt]);
+  await db.query("reset role");await db.query("update public.permission_grants set expires_at=now() where org_id=$1 and person_id=$2 and permission='processing.receive'",[secondTenant,clientB]);
+  await as(dmd,"aal2");await denied(decide,[attempt]);
+  await db.query("reset role");await db.query("update public.permission_grants set expires_at=null where org_id=$1 and person_id=$2 and permission='processing.receive'",[secondTenant,clientB]);
+  await as(dmd,"aal2");assert.equal((await db.query(desk)).rows[0].val.reviews[0].decide,true);
+  await db.query(decide,[attempt]);await db.query(decide,[attempt]);
+  await as(reviewer);assert.equal((await db.query("select public.global_processing_desk($1) val",[tenant])).rows[0].val.agreements.length,1);
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int n from public.activity_log where event='processing.contract_approved' and resource=$1",[attempt])).rows[0].n,1);
+  await db.query("set local role anon");await denied(desk);
+});
