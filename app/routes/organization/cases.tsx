@@ -60,7 +60,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const reviewIds = (await employmentLinks(client, params.org ?? null, headers)).map(row => row.item);
   const triage = desk.cases.some(c=>c.disputes.length) ? await client.rpc("global_dispute_triage",{target:params.org}) : null;
   if(triage?.error && triage.error.code !== "PGRST202") throw data("Complaint assignments unavailable",{headers,status:503});
-  return data({ ...desk, triage:(triage?.data??[]) as Triage[], reviewIds, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
+  return data({ ...desk, org:params.org, triage:(triage?.data??[]) as Triage[], reviewIds, hasAssessments, reports: (reports.data ?? []) as ArrivalReport[], clearances, assignments: (choices?.data ?? []) as Assignment[] }, { headers });
 }
 const id = z.uuid(),
   ref = z.string().trim().min(4).max(180),
@@ -209,6 +209,7 @@ export default function Cases() {
       {q.cases.map((c) => (
         <article className="card" key={c.id}>
           <h2>Case {c.id.slice(0, 8)}</h2>
+          {(q.manage || c.close) && <Link to={"/employment/"+c.id+"/cancellation?org="+q.org}>Cancellation and follow-up</Link>}
           {q.reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
           <p>
             {c.status} · Application {c.application}

@@ -84,6 +84,7 @@ export default function ClientCases() {
         <article className="card" key={c.id}>
           <h2>{c.title}</h2>
           <p>{c.status}</p>
+          <Link to={"/employment/"+c.id+"/cancellation"}>Cancellation and follow-up</Link>
           <Link to={"/track/cases/" + c.id + "/history"}>Case history and flight itinerary</Link>
           {reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
           <ol>

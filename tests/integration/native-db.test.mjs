@@ -2904,3 +2904,32 @@ test("assigned staff follow-ups respect opt-out and takeover and report actual p
   await as(clientA);assert.equal((await read()).jobs.find(j=>j.id===third).state,"read");
   await as(clientB);assert.deepEqual((await db.query("select public.global_followup_desk($1) q",[secondTenant])).rows[0].q,{});
 });
+
+
+test("case cancellation preserves the employment outcome and complaint rights while separating consent, finance and follow-up",async()=>{
+  const {item}=await employmentFixture();await db.query("reset role");
+  for(const migration of ["020_case_stage_fees","036_dispute_appeals","066_case_cancellation"]){
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  await grant(tenant,reviewer,"M19","case.manage");await grant(tenant,reviewer,"M22","dispute.resolve");
+  await db.query("insert into global_private.employment_reviews(case_id,state,terms,contract_ref,author,employment_outcome) values($1,'contract',$2,'QA contract',$3,'pending')",[item,contractFixture,reviewer]);
+  const id=randomUUID(),file="select public.global_case_cancel_request($1,$2,$3,'QA customer requests cancellation','QA request receipt')";
+  const desk="select public.global_case_cancellation_desk($1,$2) q",step="select public.global_case_cancel_step($1,$2,$3,$4,$5)";
+  await as(clientB);await denied(desk,[null,item]);await as(reviewer);
+  await db.query(file,[tenant,item,id]);await db.query(file,[tenant,item,id]);
+  await as(dmd);await denied(step,[tenant,id,1,"finance","QA premature"]);
+  await as(clientA);await db.query(step,[null,id,1,"consent","QA confirmed by customer"]);
+  const complaint=(await db.query("select public.global_case_dispute($1,$2,'QA unresolved complaint') id",[item,dmd])).rows[0].id;
+  await as(dmd);assert.deepEqual((await db.query("select public.global_cancellation_finance_queue($1) id",[tenant])).rows.map(r=>r.id),[item]);
+  await db.query(step,[tenant,id,2,"finance","QA zero balance checked"]);
+  await as(md);await denied(step,[tenant,id,3,"cancel","QA closure review"],"23514");
+  await as(reviewer);await db.query("select public.global_resolve_dispute($1,$2,'resolved_without_compensation','QA decision')",[tenant,complaint]);
+  await as(md);await db.query(step,[tenant,id,3,"cancel","QA closure review"]);
+  await as(clientA);await db.query(step,[null,id,4,"note","QA return appointment completed"]);
+  await db.query("select public.global_appeal_step(null,$1,0,'submit','QA appeal','QA follow-up appeal evidence',null)",[complaint]);
+  const state=(await db.query(desk,[null,item])).rows[0].q;assert.equal(state.caseStatus,"cancelled");
+  assert.deepEqual(state.requests[0].history.map(h=>h.operation),["requested","consent","finance","cancel","note"]);
+  assert.equal(state.requests[0].history[2].proof,"Finance review recorded");
+  await db.query("reset role");assert.equal((await db.query("select employment_outcome from global_private.employment_reviews where case_id=$1",[item])).rows[0].employment_outcome,"pending");
+  await denied("update public.employment_cases set status='closed_successfully' where id=$1",[item],"23514");
+});

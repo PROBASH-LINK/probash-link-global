@@ -49,6 +49,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const desk = q.data as Desk;
+  const cancellations=desk.reconcile ? await client.rpc("global_cancellation_finance_queue",{target:params.org}) : null;
+  if(cancellations?.error)throw data("Cancellation finance queue unavailable.",{headers,status:503});
   const bills=await client.rpc("global_order_invoice_desk",{target:params.org,finance:true});
   if(bills.error) throw data("Supplier settlement unavailable.",{headers,status:503});
   const tickets = await client.rpc("global_ticket_finance_queue", { target: params.org });
@@ -58,7 +60,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, org:params.org, cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -131,13 +133,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, org, cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
       {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
+      {cancellations.length>0 && <section><h2>Case cancellation reconciliation</h2><ul>{cancellations.map(id=><li key={id}><Link to={"/employment/"+id+"/cancellation?org="+org}>Review cancellation · {id}</Link></li>)}</ul></section>}
       {bills.length>0 && <section aria-label="Supplier settlements"><h2>Supplier settlements</h2>
         {bills.map(row=><article className="card" key={row.order}><h3>{row.title}</h3><MarketplaceInvoice row={row} attempt={key}/></article>)}</section>}
       {ticketOrders.length > 0 && <section><h2>Ticket fees and refunds</h2><ul>{ticketOrders.map(id => <li key={id}><Link relative="path" to={"../orders/" + id + "/tickets"}>Review ticket settlement · {id}</Link></li>)}</ul></section>}
