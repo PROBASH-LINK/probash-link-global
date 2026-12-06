@@ -7,6 +7,7 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
+import { MarketplaceInvoice, type Invoice } from "../../components/MarketplaceInvoice";
 import { OrderDispute, type Dispute } from "../../components/OrderDispute";
 import TicketItinerary, { type Itinerary } from "../../components/TicketItinerary";
 import { z } from "zod";
@@ -60,6 +61,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const r = await client.rpc("global_orders", { target: params.org ?? null });
   if (r.error) throw data("Orders unavailable", { status: 503, headers });
   const orders = r.data as Order[];
+  const bills=orders.some(o=>o.status==="completed") ? await client.rpc("global_order_invoice_desk",{target:params.org ?? null,finance:false}) : null;
+  if(bills?.error) throw data("Invoices unavailable.",{headers,status:503});
   const disputes = orders.length ? await client.rpc("global_order_disputes",{target:params.org ?? null,review_desk:false}) : null;
   if(disputes?.error) throw data("Order dispute records unavailable.",{headers,status:503});
   const travel = orders.some((order) => ["ticketing","travel"].includes(order.category))
@@ -73,13 +76,15 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     options = q.data as Options;
   }
   return data(
-    { orders, disputes:(disputes?.data ?? []) as Dispute[], itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
+    { orders, bills:(bills?.data ?? []) as Invoice[], disputes:(disputes?.data ?? []) as Dispute[], itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
     { headers },
   );
 }
 const id = z.uuid();
 const utcInput = z.iso.datetime({local:true}).regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/);
 const command = z.discriminatedUnion("intent", [
+  z.object({intent:z.literal("invoice"),id,invoice:z.string().trim().min(4).max(140),supplier:z.string().trim().min(2).max(140),
+    bill:z.string().trim().min(4).max(140),policy:id}),
   z.object({intent:z.literal("dispute_file"),id,attempt:id,reason:z.string().trim().min(10).max(1200),proof:z.string().trim().min(4).max(180)}),
   z.object({intent:z.literal("dispute_decide"),id,operation:z.literal("respond"),proof:z.string().trim().min(4).max(400)}),
   z.object({intent:z.literal("ticket"),id,attempt:id,traveler:z.string().trim().min(2).max(80),supplier:z.string().trim().min(2).max(100),
@@ -121,6 +126,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: 400, headers },
     );
   const x = input.data;
+  if (x.intent === "invoice") {
+    const result=await client.rpc("global_order_invoice",{target:params.org ?? null,item:x.id,invoice:x.invoice,supplier:x.supplier,bill:x.bill,chosen_policy:x.policy});
+    return data({message:result.error?"Invoice unavailable. Check the accepted order, policy and references.":"Invoice issued."},{headers,status:result.error?409:200});
+  }
   if (x.intent === "dispute_file" || x.intent === "dispute_decide") {
     const result=x.intent==="dispute_file"
       ? await client.rpc("global_order_dispute_file",{item:x.id,attempt:x.attempt,reason:x.reason,proof:x.proof})
@@ -180,7 +189,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Orders() {
-  const { orders, options, org, draftId, disputes = [], itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
+  const { orders, options, org, draftId, disputes = [], bills = [], itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -229,6 +238,7 @@ export default function Orders() {
           )}
           {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}>Manage ticket changes and cancellations</Link>}
           {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
+          {bills.filter(row=>row.order===o.id).map(row=><MarketplaceInvoice row={row} key={row.order} attempt={draftId}/>)}
           {disputes.filter(d=>d.order===o.id).map(d=><OrderDispute key={d.id} record={d}/>)}
           {!org && o.mine && ["accepted","delivered","disputed"].includes(o.status) && !disputes.some(d=>d.order===o.id && !d.decision) &&
             <details><summary>Dispute order</summary><Form method="post">

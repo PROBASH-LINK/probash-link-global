@@ -2667,3 +2667,49 @@ test("independent order dispute review preserves the original terms through rede
   assert.deepEqual(history.map(d=>[d.delivery,d.decision]),[["QA corrected receipt","resume"],["QA first receipt","redeliver"]]);
   assert.equal(history[1].amount,"10.25");assert.equal(history[1].response,"QA original confirmation");
 });
+
+
+test("marketplace supplier settlement follows the completed order currency, payable, receipt and reconciled reversal",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040060_marketplace_invoices.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M23","order.fulfil");
+  for(const [person,right] of [[reviewer,"finance.approve"],[clientB,"finance.enter"],[md,"finance.approve"],[dmd,"finance.reconcile"]]){
+    await grant(tenant,person,"M20",right);
+  }
+  const offer=(await db.query("insert into public.service_offers(org_id,category,title,agreement_ref,approved,valid_until) values($1,'travel','QA supplied service','QA agreement V1',true,now()+interval '20 days') returning id",[tenant])).rows[0].id;
+  const policies={};
+  for(const unit of ["USD","EUR"]){
+    policies[unit]=(await db.query("insert into public.finance_policies(org_id,book,label,version,currency,amount,effective_from,approved) values($1,'partner',$2,'v3',$2,30.15,now()-interval '2 days',true) returning id",[tenant,unit])).rows[0].id;
+  }
+  await as(clientA);const req=(await db.query("select public.global_request($1,'travel','QA trip','QA itinerary request') id",[randomUUID()])).rows[0].id;
+  const open="select public.global_order_open($1,$2) id",order=(await db.query(open,[req,offer])).rows[0].id;
+  assert.equal((await db.query(open,[req,offer])).rows[0].id,order);
+  const step="select public.global_order_step($1,$2,$3)",issue="select public.global_order_invoice($1,$2,'QA invoice','QA vendor','QA bill',$3)";
+  const desk="select public.global_order_invoice_desk($1,$2) q", remit="select public.global_order_remit($1,$2,$3,$4)";
+  const confirm="select public.global_finance_confirm_invoice($1,$2,$3)";
+  await as(reviewer);await db.query("select public.global_order_quote($1,$2,'Agreed synthetic travel',45.99,'USD',now()+interval '5 days')",[tenant,order]);
+  await as(clientA);await db.query(step,[order,"accepted",null]);await as(reviewer);
+  await db.query(step,[order,"delivered","QA delivered"]);await denied(issue,[tenant,order,policies.USD]);
+  await as(clientA);await db.query(step,[order,"completed",null]);await denied(issue,[tenant,order,policies.USD]);
+  await as(reviewer);await denied(issue,[tenant,order,policies.EUR]);
+  await db.query(issue,[tenant,order,policies.USD]);await db.query(issue,[tenant,order,policies.USD]);
+  await as(clientA);const invoice=(await db.query(desk,[null,false])).rows[0].q[0];
+  assert.equal(invoice.total,"45.99");assert.equal(invoice.agreement,"QA agreement V1");assert.equal(invoice.due,null);assert.equal(invoice.status,"issued");
+  await as(clientB);assert.deepEqual((await db.query(desk,[null,false])).rows[0].q,[]);
+  await db.query("reset role");await db.query("update public.finance_policies set effective_until=now()-interval '1 day' where id=$1",[policies.USD]);
+  const retry=randomUUID(),args=[tenant,order,retry,"QA supplier receipt"];
+  await as(clientB);await denied(remit,[secondTenant,order,retry,"QA supplier receipt"]);
+  await db.query(remit,args);await db.query(remit,args);await denied(remit,[tenant,order,randomUUID(),"QA second receipt"]);
+  await db.query("reset role");const entry=(await db.query("select id,amount from public.finance_entries where retry_key=$1",[retry])).rows[0];
+  assert.equal(entry.amount,"30.15");await as(reviewer);await denied(confirm,[tenant,entry.id,"post"]);
+  await as(md);await db.query(confirm,[tenant,entry.id,"post"]);await as(dmd);await db.query(confirm,[tenant,entry.id,"reconcile"]);
+  const status=async()=>(await db.query(desk,[tenant,true])).rows[0].q[0].status;
+  assert.equal(await status(),"reconciled");await as(clientB);
+  const reverse="select public.global_finance_enter($1,null,$2,$3,$4) id";
+  await denied(reverse,[tenant,entry.id,"QA SUPPLIER RECEIPT",randomUUID()],"23505");
+  const reversed=(await db.query(reverse,[tenant,entry.id,"QA returned payment",randomUUID()])).rows[0].id;
+  assert.equal(await status(),"reversal pending");
+  await as(md);await db.query(confirm,[tenant,reversed,"post"]);await as(dmd);await db.query(confirm,[tenant,reversed,"reconcile"]);
+  assert.equal(await status(),"awaiting remittance");
+  await as(clientB);await db.query(remit,[tenant,order,randomUUID(),"QA replacement payment"]);
+  assert.equal(await status(),"awaiting posting");
+});

@@ -1,3 +1,4 @@
+import { MarketplaceInvoice, type Invoice } from "../../components/MarketplaceInvoice";
 import FinanceJournals, { type JournalDesk } from "../../components/FinanceJournals";
 import { financeBookSummary } from "../../core/finance-summary";
 import { employmentLinks } from "../../.server/employment-links";
@@ -48,6 +49,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const desk = q.data as Desk;
+  const bills=await client.rpc("global_order_invoice_desk",{target:params.org,finance:true});
+  if(bills.error) throw data("Supplier settlement unavailable.",{headers,status:503});
   const tickets = await client.rpc("global_ticket_finance_queue", { target: params.org });
   if (tickets.error && tickets.error.code !== "PGRST202") throw data("Ticket reconciliation unavailable", { headers, status: 503 });
   const journal = await client.rpc("global_journal_desk",{target:params.org});
@@ -55,7 +58,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -70,6 +73,13 @@ const confirm = z.object({
 export async function action({ request, params }: ActionFunctionArgs) {
   const form = await posted(request);
   const { client, headers } = await member(request);
+  if(form.intent==="marketplace_remit"){
+    const x=z.object({id:z.uuid(),attempt:z.uuid(),proof:z.string().trim().min(4).max(140)}).safeParse(form);
+    if(!x.success) return data({message:"Check the remittance reference."},{headers,status:400});
+    const result=await client.rpc("global_order_remit",{target:params.org,item:x.data.id,attempt:x.data.attempt,proof:x.data.proof});
+    return data({message:result.error?"Remittance unavailable. Check the invoice, receipt and finance authority.":"Remittance entered for independent posting."},
+      {headers,status:result.error?409:200});
+  }
   if (form.intent === "mapping_propose" || form.intent === "mapping_decide") {
     const code=z.string().trim().regex(/^[A-Z0-9][A-Z0-9._-]{0,39}$/);
     const mapping=z.discriminatedUnion("intent",[
@@ -104,7 +114,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
         receipt_ref: c.data.reference,
       })
     : d.success
-      ? await client.rpc("global_finance_confirm", {
+      ? await client.rpc("global_finance_confirm_invoice", {
           target,
           item: d.data.id,
           operation: d.data.intent,
@@ -121,13 +131,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Finance ledger</h1>
       {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
+      {bills.length>0 && <section aria-label="Supplier settlements"><h2>Supplier settlements</h2>
+        {bills.map(row=><article className="card" key={row.order}><h3>{row.title}</h3><MarketplaceInvoice row={row} attempt={key}/></article>)}</section>}
       {ticketOrders.length > 0 && <section><h2>Ticket fees and refunds</h2><ul>{ticketOrders.map(id => <li key={id}><Link relative="path" to={"../orders/" + id + "/tickets"}>Review ticket settlement · {id}</Link></li>)}</ul></section>}
       {settlements.length>0 && <section><h2>Employment settlements</h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}>Review settlement · {row.item}</Link></li>)}</ul></section>}
       <p>
