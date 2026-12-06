@@ -17,7 +17,7 @@ Baseline as of 04 December 2026. Approval comes from the execution lock in [MAST
 | M11 Candidate, Client Portal & Tracking | 04 | Register applicant and allow a verified client to access their own case and authorized history. | Person, candidate, client binding, case | [AC-11](ACCEPTANCE-TESTS.md#ac-11) | Proposed | PARTIAL — Client tracking, chosen orders, case status and private document routes. Dev 040 adds an applicant-only chronological case history of stage, payment and reversal, processing-office custody, flight, arrival, employment review and complaint submission events, plus a separate scheduled itinerary. Dev 046 releases the assigned representative’s independently verified business contact for the owner’s released flight. A revised contact becomes invisible until independently checked. 054 preserves the owner's original and replacement files, revision reasons and download history. Live applicant acceptance remains open. |
 | M12 Passport, Documents & Custody | 06 | Register a private document and record a signed chain of custody. | Document, document version, custody transfer, receipt | [AC-12](ACCEPTANCE-TESTS.md#ac-12) | Proposed | PARTIAL — Two-party handover, receipts and return, case-bound office access. Checked-in application and avatar RLS policies pass two-owner metadata tests on native PostgreSQL. Real hosted file delivery with independent owner sessions remains open. |
 | M13 Medical, Takamol & Skill Training | 06 | Apply approved price/policy version and country rules for appointment, result and optional training. | Stage, provider, assessment, evidence, policy version | [AC-13](ACCEPTANCE-TESTS.md#ac-13) | Proposed | PARTIAL — Local migration 020 links approved workflow-specific medical fee versions to case receipts, independent reconciliation and stage approval. Local 031 adds configured provider bookings, cancellation, follow-up, official outcome references and independent stage verification for medical, Takamol or skills assessments. Direct provider connections and approved live mappings remain open. |
-| M14 Processing Office & Inter-Agency Operations | 06 | A counterparty accepts assigned work with accountable officer, due date, and scoped case access. | Processing request, engagement, officer assignment, access grant | [AC-14](ACCEPTANCE-TESTS.md#ac-14) | Proposed | PARTIAL — Contract-nominated office, licensed agency, assigned officer and receipt history. Signed contract provisioning and designated officer eligibility passed in 047. After expiry, only original assigned parties with current personal grants can return an original already held and acknowledge receipt (048). Reassignment for unavailable officers and real counterparty acceptance remain open. |
+| M14 Processing Office & Inter-Agency Operations | 06 | A counterparty accepts assigned work with accountable officer, due date, and scoped case access. | Processing request, engagement, officer assignment, access grant | [AC-14](ACCEPTANCE-TESTS.md#ac-14) | Proposed | PARTIAL — Contract-nominated office, licensed agency, assigned officer and receipt history. Signed contract provisioning and designated officer eligibility passed in 047. After expiry, only original assigned parties with current personal grants can return an original already held and acknowledge receipt (048). Dev 062 allows an eligible replacement after two independent MFA executive actions and the new officer's receipt, on the specific case only. Real counterparty acceptance remains open. |
 | M15 Visa, MOFA, Tasheer & Clearance | 06 | Record only applicable checks, evidence, outcome and verification for the workflow version. | Stage, assessment, verification, document | [AC-15](ACCEPTANCE-TESTS.md#ac-15) | Proposed | PARTIAL — Configured visa fee stages require independent reconciliation before evidence approval. Assigned officers record official clearance, refusal or further-information outcomes with evidence. An adverse recorded result blocks generic signoff until cleared. An internal print view is available for an authorized, independently verified clearance with a recorded cleared outcome. Direct online authority lookup and approved country configurations remain open. |
 | M16 BMET, Ticket & Departure | 07 | Verify clearances, book approved travel and condition departure on applicable receiving arrangements. | Clearance, itinerary leg, departure, representative assignment | [AC-16](ACCEPTANCE-TESTS.md#ac-16) | Proposed | PARTIAL — Local 032 records an issued ticket against the traveler case, enforces configured BMET and receiving requirements and requires independent release before actual departure. Live authority, airline booking, status feed and approved country mappings remain open. |
 | M17 Overseas Representatives & Airport Receiving | 07 | Assign the representative, record verified contact, actual arrival and receiving evidence. | Representative, receiving assignment, handover | [AC-17](ACCEPTANCE-TESTS.md#ac-17) | Proposed | PARTIAL — Scoped stage officer assignment and deadlines, client arrival reports, independent review and returned-report correction are implemented locally. Local 032 adds the assigned representative’s receiving desk, contact acknowledgement, flight-specific airport receipt and a closure gate for required receiving. Dev 046 requires independently verified, revision-specific receiving contact details for required release and departure. The approved traveler sees the number only while the assignment and receiving window are active. Actual representative assignments, communications and real traveler acceptance remain open. |
@@ -54,7 +54,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06 and AC-07
 | M11 | 4 | 0 | 0 | 1 | 5 |
 | M12 | 3 | 0 | 0 | 1 | 4 |
 | M13 | 3 | 0 | 0 | 1 | 4 |
-| M14 | 2 | 0 | 1 | 1 | 4 |
+| M14 | 3 | 0 | 0 | 1 | 4 |
 | M15 | 3 | 0 | 0 | 1 | 4 |
 | M16 | 2 | 0 | 0 | 1 | 3 |
 | M17 | 3 | 0 | 0 | 1 | 4 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06 and AC-07
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 93 | 2 | 21 | 23 | 139 |
+| Total | 94 | 2 | 20 | 23 | 139 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-139 individually identified criteria: 93 verified, 2 partial, 21 pending and 23 externally blocked. Completion: 93/139 (66.9%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+139 individually identified criteria: 94 verified, 2 partial, 20 pending and 23 externally blocked. Completion: 94/139 (67.6%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M13-04 | BLOCKED | Validate approved provider prices and appointment outcomes against a real dev provider. | provider agreement and credentials |
 | M14-01 | VERIFIED | Assign the accountable office, licensed agency and receiving officer on a dated contract. | 047 |
 | M14-02 | VERIFIED | Complete handover and return only for the assigned case and officers. | 005 and 048 |
-| M14-03 | PENDING | Recover custody when the appointed officer is unavailable, with independent evidence and approval. | exception reassignment |
+| M14-03 | VERIFIED | Recover custody when the appointed officer is unavailable, with independent evidence and approval. | 062; PostgreSQL stale case, MFA approvals, physical receipt, replacement return after expiry and preserved custody history; Chrome executive desk |
 | M14-04 | BLOCKED | Verify bilateral acceptance with designated independent counterparty users. | counterparty sessions |
 | M15-01 | VERIFIED | Require assigned officers and supporting evidence before clearing the applicable visa stage. | 024 |
 | M15-02 | VERIFIED | Block generic sign-off while an adverse clearance outcome is unresolved. | 024 |

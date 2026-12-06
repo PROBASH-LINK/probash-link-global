@@ -101,6 +101,7 @@ export default function Approvals() {
       <p className="eyebrow">{q.officeTitle ?? "Executive workspace"}</p>
       <h1>Entitlement approvals</h1>
       <Link to="/executive/order-disputes">Order dispute review</Link>
+      <Link to="/work/custody-recovery">Custody recovery</Link>
       <Link to="/executive/processing-agreements">Processing agreements</Link>
       <Link to="/organizations/register">Organization registration and activation</Link>
       {q.subscriptions && <Link to="/work/subscriptions">Subscription plans and activation</Link>}

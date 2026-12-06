@@ -3,6 +3,7 @@ export default [
   index("routes/public/home.tsx"),
   route("services", "routes/public/services.tsx"),
   route("executive/order-disputes", "routes/executive/order-disputes.tsx"),
+  route("work/custody-recovery", "routes/processing-office/custody-recovery.tsx"),
   route("executive/processing-agreements", "routes/executive/processing-contracts.tsx"),
   route("organizations/register", "routes/organization/register.tsx"),
   route("employee/invitations", "routes/employee/invitations.tsx"),

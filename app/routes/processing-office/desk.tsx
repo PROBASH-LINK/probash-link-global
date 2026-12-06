@@ -11,6 +11,7 @@ import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 type Desk = {
   sender: boolean;
+  recoveryOrg?:string;
   candidates: { id: string; title: string }[];
   agreements: { id: string; name: string }[];
   cases: {
@@ -36,7 +37,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
       status: r.error.code === "42501" ? 403 : 503,
     });
-  return data(r.data as Desk, { headers });
+  const recovery=await client.rpc("global_custody_recovery_desk",{target:params.org});
+  return data({...r.data as Desk,recoveryOrg:recovery.data?.records?.length ? params.org : undefined}, { headers });
 }
 const receipt = z.string().trim().min(4).max(140);
 const command = z.discriminatedUnion("intent", [
@@ -110,6 +112,7 @@ export default function Processing() {
     <section className="wrap page narrow">
       <Link to="/workspace">← My workspaces</Link>
       <h1>Processing & custody</h1>
+      {q.recoveryOrg && <Link to={"/work/custody-recovery?org="+q.recoveryOrg}>Custody recovery requests</Link>}
       {result && <p role="status">{result.message}</p>}
       {q.sender && q.candidates.length > 0 && q.agreements.length > 0 && (
         <Form method="post">

@@ -2762,3 +2762,41 @@ test("partner service match binds a returned case, the approved counterparties a
   await as(clientB,"aal2");assert.equal((await payment()).state,"reversed");assert.equal((await payment()).proof,"QA payee bank receipt");
   await denied(receive,[secondTenant,order,entry]);
 });
+
+
+test("exceptional custody recovery changes only the approved case after the new officer acknowledges physical receipt",async()=>{
+  for(const migration of ["048_custody_return","062_custody_recovery"]){
+    await db.query((await readFile("supabase/migrations/202612040"+migration+".sql","utf8")).trim().slice(6,-7));
+  }
+  const {id,agreement}=await custodyFixture();
+  const substitute=randomUUID();await db.query("reset role");
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'replacement@example.invalid',now())",[substitute]);
+  await grant(secondTenant,substitute,"M14","processing.receive");
+  const move="select public.global_custody_step($1,$2,$3,$4)";
+  const propose="select public.global_custody_recover_propose($1,$2,$3,'QA independent evidence of unavailability')";
+  const step="select public.global_custody_recover_step($1,$2,$3)", read="select public.global_custody_recovery_desk($1) q";
+  await as(md,"aal2");const stale=randomUUID();await db.query(propose,[stale,id,substitute]);
+  await as(clientB);await db.query(move,[secondTenant,id,"accepted","QA office acceptance"]);
+  await as(dmd,"aal2");await denied(step,[stale,"approve","QA stale review"]);
+  await as(reviewer);await db.query(move,[tenant,id,"offered","QA handover"]);
+  await as(clientB);await db.query(move,[secondTenant,id,"received","QA original receipt"]);
+  await db.query("reset role");
+  await db.query("update public.processing_agreements set valid_from=now()-interval '30 days',valid_until=now()-interval '1 day' where id=$1",[agreement]);
+  await db.query("update public.permission_grants set expires_at=now() where org_id=$1 and person_id=$2 and permission='processing.receive'",[secondTenant,clientB]);
+  const attempt=randomUUID();await as(md);await denied(propose,[attempt,id,substitute]);await as(md,"aal2");
+  await denied(propose,[attempt,id,clientA]);await db.query(propose,[attempt,id,substitute]);await db.query(propose,[attempt,id,substitute]);
+  await denied(step,[attempt,"approve","QA own approval"]);await as(substitute,"aal2");await denied(step,[attempt,"receive","QA early handover"]);
+  await as(dmd,"aal2");await db.query(step,[attempt,"approve","QA independent inspection"]);
+  await as(substitute);assert.equal((await db.query(read,[secondTenant])).rows[0].q.records[0].replacingHolder,true);
+  await denied(step,[attempt,"receive","QA physical receipt"]);await denied(move,[secondTenant,id,"return_offered","QA early return"]);
+  await as(substitute,"aal2");await db.query(step,[attempt,"receive","QA physical receipt"]);await db.query(step,[attempt,"receive","QA physical receipt"]);
+  await db.query(move,[secondTenant,id,"return_offered","QA replacement return"]);
+  await as(clientB);await denied(move,[secondTenant,id,"return_offered","QA previous officer"]);
+  await as(reviewer);await db.query(move,[tenant,id,"returned","QA final source receipt"]);
+  await db.query("reset role");
+  const result=(await db.query("select c.custodian,c.replacement_officer,a.designated_officer,c.status from public.processing_cases c join public.processing_agreements a on a.id=c.agreement_id where c.id=$1",[id])).rows[0];
+  assert.deepEqual(result,{custodian:reviewer,replacement_officer:substitute,designated_officer:clientB,status:"returned"});
+  const transitions=(await db.query("select to_status,custodian from public.custody_history where case_id=$1 order by id",[id])).rows;
+  assert.deepEqual(transitions.slice(-4).map(h=>h.custodian),[clientB,substitute,substitute,reviewer]);
+  assert.equal(transitions.filter(h=>h.to_status==="officer_reassigned").length,1);
+});
