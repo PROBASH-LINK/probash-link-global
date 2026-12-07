@@ -1,5 +1,9 @@
 export type Locale = "en" | "bn" | "ar";
 export type Theme = "auto" | "light" | "dark";
+
+export function isWorkspaceRoute(pathname: string) {
+  return /^\/(?:track|workspace|organization|employee|employment|work|executive|recruitment\/activation|account)(?:\/|$)/.test(pathname);
+}
 export function preferences(raw: string) {
   const parts = raw.split(";").map((x) => x.trim());
   const lang = parts.find((x) => x.startsWith("plg_lang="))?.slice(9);

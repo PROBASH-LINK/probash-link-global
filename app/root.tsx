@@ -17,11 +17,13 @@ import {
 import "./styles/site.css";
 import "./styles/aurora.css";
 import { WorkspaceFrame } from "./components/WorkspaceFrame";
+import { PublicFooter } from "./components/PublicFooter";
 import { closeDisclosures, startPublicMenus, startPublicNavbarMotion } from "./components/public-navigation";
 import { Language, translate } from "./components/Language";
 import {
   preferences,
   labels,
+  isWorkspaceRoute,
   type Locale,
   type Theme,
 } from "./config/presentation";
@@ -34,6 +36,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return {
     brand,
     whatsapp: phone ? officialWhatsAppUrl(phone) : null,
+    copyrightYear: new Date().getUTCFullYear(),
     ...preferences(request.headers.get("Cookie") ?? ""),
   };
 }
@@ -114,17 +117,19 @@ export default function App() {
   const [section, detail] = pathname.split("/").slice(1);
   const marketSection = detail && Object.hasOwn(marketSections, section) ? marketSections[section] : null;
   const serviceDetail = services.some((service) => service.slug === section);
-  const publicHeader = showContact || serviceDetail || ["work-permits", "track", "verify", "about", "privacy", "terms", "subscriptions", "partnership"].includes(section);
-  const movingHeader = publicHeader && section !== "track";
+  const publicShell = !isWorkspaceRoute(pathname) &&
+    !["auth", "organizations", "request", "complaints"].includes(section);
+  const publicFooter = publicShell && display;
+
   useEffect(() => {
-    if (!movingHeader || !header.current) return;
+    if (!publicShell || !header.current) return;
     const stopMotion = startPublicNavbarMotion(header.current);
     const stopMenus = startPublicMenus(header.current, () => setOpen(false));
     return () => {
       stopMenus();
       stopMotion();
     };
-  }, [movingHeader]);
+  }, [publicShell]);
 
   function closeMenu() {
     closeDisclosures(header.current);
@@ -156,10 +161,34 @@ export default function App() {
     [l[13], "/verify"],
   ];
 
+  const preferenceControls = (
+    <>
+      <select
+        aria-label="Navigation language"
+        disabled={!preferencesReady}
+        value={lang}
+        onChange={(e) => changeLang(e.target.value as Locale)}
+      >
+        <option value="en">English</option>
+        <option value="bn">বাংলা</option>
+        <option value="ar">العربية</option>
+      </select>
+      <select
+        aria-label="Appearance"
+        disabled={!preferencesReady}
+        value={theme}
+        onChange={(e) => changeTheme(e.target.value as Theme)}
+      >
+        <option value="auto">{t("System")}</option>
+        <option value="light">{t("Light")}</option>
+        <option value="dark">{t("Dark")}</option>
+      </select>
+    </>
+  );
+
   return (
     <Language.Provider value={lang}>
-      <header ref={header} className={publicHeader ? "marketHeader" : undefined}
-        data-sticky-navbar={movingHeader || undefined}
+      {publicShell ? <header ref={header} className="marketHeader" data-sticky-navbar
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           const focusedPanel = event.target instanceof Element
@@ -183,26 +212,7 @@ export default function App() {
             <Link to="/contact">{l[14]}</Link>
             {!display?.brand && <a className="utilityChannel" href={officialFacebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>}
             {display?.whatsapp && <a className="utilityChannel" href={display.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-            <select
-              aria-label="Navigation language"
-              disabled={!preferencesReady}
-              value={lang}
-              onChange={(e) => changeLang(e.target.value as Locale)}
-            >
-              <option value="en">English</option>
-              <option value="bn">বাংলা</option>
-              <option value="ar">العربية</option>
-            </select>
-            <select
-              aria-label="Appearance"
-              disabled={!preferencesReady}
-              value={theme}
-              onChange={(e) => changeTheme(e.target.value as Theme)}
-            >
-              <option value="auto">{t("System")}</option>
-              <option value="light">{t("Light")}</option>
-              <option value="dark">{t("Dark")}</option>
-            </select>
+            {preferenceControls}
           </div>
         </div>
         <div className="wrap nav">
@@ -246,7 +256,7 @@ export default function App() {
                 ))}
               </div>
             </details>
-            {publicHeader && <details className="explore servicesMenu" name="main-navigation" onBlur={(event) => {
+            <details className="explore servicesMenu" name="main-navigation" onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
             }}>
               <summary>{lang === "bn" ? "সেবা ও অংশীদার" : lang === "ar" ? "الخدمات والشركاء" : "Services and partners"}</summary>
@@ -281,7 +291,7 @@ export default function App() {
                   </details>
                 </section>
               </div>
-            </details>}
+            </details>
             <Link className="navApply" to="/apply">{t("Apply now")}</Link>
             <Link className="login" to="/login">
               {l[6]} <span aria-hidden="true">↗</span>
@@ -298,56 +308,22 @@ export default function App() {
             </div>
           </div>
         )}
-      </header>
+      </header> : <header className="workspaceTopbar">
+        <div className="workspaceTopbarInner">
+          <Brand />
+          <div className="workspacePreferences">{preferenceControls}</div>
+        </div>
+      </header>}
       <main id="content" aria-busy={navigation.state !== "idle"}>
         <WorkspaceFrame>
           <Outlet />
         </WorkspaceFrame>
       </main>
-      {showContact && pathname !== "/contact" && (display?.whatsapp
+      {publicShell && showContact && pathname !== "/contact" && (display?.whatsapp
         ? <a className="floatingContact" href={display.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"><span aria-hidden="true">↗</span></a>
         : <Link className="floatingContact" to="/contact" aria-label={l[14]} title={l[14]}><span aria-hidden="true">↗</span></Link>)}
-      <footer className="marketFooter">
-        <div className="wrap footer">
-          <section className="footerIdentity"><Brand />
-            <p>{t("Compare destinations and work information. Get to know the agencies before taking your next step.")}</p>
-            {!display?.brand && <div className="socialLinks">
-              <a href={officialFacebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>
-              {display?.whatsapp && <a href={display.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-            </div>}
-          </section>
-          <section><h2>{l[5]}</h2><div className="footerLinks">
-            <Link to="/about">{t("About")}</Link>
-            <Link to="/directory">{l[10]}</Link>
-            <Link to="/directory?view=licences">{t("RL licence verification")}</Link>
-            <Link to="/countries">{l[8]}</Link>
-            <Link to="/subscriptions">{t("Subscriptions")}</Link>
-            <Link to="/jobs">{l[1]}</Link>
-            <Link to="/careers">{l[2]}</Link>
-            <Link to="/professions">{l[9]}</Link>
-            <Link to="/work-permits">{l[11]}</Link>
-            <Link to="/how-it-works">{t("How it works")}</Link>
-          </div></section>
-          <section><h2>{t("Support and policies")}</h2><div className="footerLinks">
-            <Link to="/privacy">{t("Privacy")}</Link><Link to="/terms">{t("Service terms")}</Link>
-            <Link to="/complaints">{t("Complaints")}</Link>
-            <Link to="/verify">{l[13]}</Link>
-            <Link to="/support">{l[4]}</Link>
-            <Link to="/organizations/register">{t("Register an organization →")}</Link>
-            <Link to="/login">{l[6]}</Link>
-          </div></section>
-          <section className="footerHelp">
-            <h2>{l[14]}</h2>
-            <Link to="/contact" className="footerContact">
-              <strong>{t("Contact support")}</strong><span aria-hidden="true">↗</span>
-            </Link>
-            <div className="footerLinks">
-              <Link to="/track">{l[12]}</Link>
-              <Link to="/apply">{t("Apply now")}</Link>
-            </div>
-          </section>
-        </div>
-      </footer>
+      {publicFooter && <PublicFooter logo={<Brand />} brand={publicFooter.brand}
+        lang={lang} whatsapp={publicFooter.whatsapp} year={publicFooter.copyrightYear} />}
     </Language.Provider>
   );
 }

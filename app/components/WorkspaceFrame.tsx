@@ -1,6 +1,7 @@
 import { useLabel, useText } from "./Language";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
+import { isWorkspaceRoute } from "../config/presentation";
 
 export function WorkspaceFrame({ children }: { children: ReactNode }) {
   const operationalLabel = useLabel();
@@ -18,13 +19,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     dialog.current?.close();
   }, [pathname]);
-  if (
-    !/^\/(?:track|workspace|organization|employee|employment|work|executive|recruitment\/activation|account)(?:\/|$)/.test(
-      pathname,
-    ) ||
-    pathname === "/executive"
-  )
-    return children;
+  if (!isWorkspaceRoute(pathname) || pathname === "/executive") return children;
   const org = /^\/organization\/([\da-f-]{36})(?:\/|$)/i.exec(pathname)?.[1];
   const items = [
     {
