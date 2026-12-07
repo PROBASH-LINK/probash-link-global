@@ -14,6 +14,10 @@ import {
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
+type PilgrimPayment = {
+  id: string; title: string; amount: string; currency: string; status: string;
+  settled: boolean; open: boolean; policies: {id:string;label:string;version:string}[];
+};
 type PayrollItem = {id:string;starts:string;ends:string;reference:string;gross:string;currency:string;policies:{id:string;label:string;version:string}[];
   entries:{id:string;reference:string;status:string}[]};
 type StageFee = { item: string; step: number; label: string; version: string; currency: string; amount: string; settled: boolean; pending: boolean };
@@ -51,6 +55,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const desk = q.data as Desk;
+  const receipts=desk.entry ? await client.rpc("global_pilgrim_payment_desk",{target:params.org}) : null;
+  if(receipts?.error && receipts.error.code!=="PGRST202")throw data("Pilgrimage receipts unavailable.",{headers,status:503});
   const payroll=desk.entry ? await client.rpc("global_payroll_posting_desk",{target:params.org}) : null;
   if(payroll?.error && payroll.error.code!=="42501")throw data("Payroll journal unavailable.",{headers,status:503});
   const cancellations=desk.reconcile ? await client.rpc("global_cancellation_finance_queue",{target:params.org}) : null;
@@ -64,7 +70,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, org:params.org, payroll:(payroll?.data ?? []) as PayrollItem[], cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, org:params.org, receipts:(receipts?.data ?? []) as PilgrimPayment[], payroll:(payroll?.data ?? []) as PayrollItem[], cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -79,6 +85,13 @@ const confirm = z.object({
 export async function action({ request, params }: ActionFunctionArgs) {
   const form = await posted(request);
   const { client, headers } = await member(request);
+  if(form.intent==="pilgrim_receipt"){
+    const receipt=z.object({booking:z.uuid(),policy:z.uuid(),attempt:z.uuid(),proof:z.string().trim().min(4).max(140)}).safeParse(form);
+    if(!receipt.success)return data({message:"Check the booking, policy and bank receipt reference."},{headers,status:400});
+    const x=receipt.data;
+    const result=await client.rpc("global_pilgrim_payment_enter",{target:params.org,item:x.booking,policy:x.policy,attempt:x.attempt,proof:x.proof});
+    return data({message:result.error?"Unable to record the receipt. Check MFA, payment policy and existing receipts.":"Booking receipt entered for independent posting and reconciliation."},{headers,status:result.error?(result.error.code==="42501"?403:409):200});
+  }
   if(form.intent==="payroll_enter"){
     const entry=z.object({item:z.uuid(),policy:z.uuid(),attempt:z.uuid(),reference:z.string().trim().min(4).max(140)}).safeParse(form);
     if(!entry.success)return data({message:"Check the statement and journal reference."},{headers,status:400});
@@ -145,7 +158,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
-  const { desk: q, org, payroll = [], cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
+  const { desk: q, org, receipts = [], payroll = [], cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -153,6 +166,14 @@ export default function Finance() {
       <h1>Finance ledger</h1>
       {q.entry && <Link to={"/organization/"+org+"/commissions"}>Partner commissions</Link>}
       {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
+      {receipts.length>0 && <section><h2>Pilgrimage booking payments</h2>{receipts.map(r=><article className="card" key={r.id}>
+        <h3>{r.title}</h3><p>Booking {r.id} · {r.currency} {r.amount}</p>
+        <p>{r.settled?"Payment reconciled":r.status==="completed"?"Closed booking · payment requires reconciliation":"Payment awaiting reconciliation"}</p>
+        {r.open && (r.policies.length ? <Form method="post"><input type="hidden" name="intent" value="pilgrim_receipt"/>
+          <input type="hidden" name="booking" value={r.id}/><input type="hidden" name="attempt" value={key}/>
+          <label>Approved booking policy<select name="policy" required>{r.policies.map(p=><option key={p.id} value={p.id}>{p.label} · {p.version}</option>)}</select></label>
+          <label>Bank receipt reference<input name="proof" minLength={4} maxLength={140} required/></label><button>Record booking payment</button></Form>:
+          <p>A matching approved receipt policy and account mapping are required.</p>)}</article>)}</section>}
       {payroll.length>0 && <section><h2>Approved gross payroll</h2>{payroll.map(p=><article className="card" key={p.id}><h3>{p.reference}</h3>
         <p>{p.starts} to {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · {e.status}</p>)}
         {p.entries.every(e=>e.status==="reversed") && (p.policies.length>0 ? <Form method="post"><input type="hidden" name="intent" value="payroll_enter"/>

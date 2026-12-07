@@ -3361,3 +3361,45 @@ test("pilgrim evidence and group itinerary require separate checks and keep cust
   await as(md,"aal2");await db.query("select public.global_pilgrimage_package_review($1,$2,'revoke','QA licence withdrawn')",[tenant,edition]);
   await as(clientA);await denied(submit,[order,randomUUID(),randomUUID(),"QA late traveler",20],"23514");
 });
+
+test("pilgrimage closure requires return, field evidence, cleared itinerary and independently reconciled booking funds",async()=>{
+  const {order,edition}=await pilgrimBookingFixture();
+  await db.query("reset role");
+  for(const f of ["051_finance_journals","055_fee_policy_versions","080_pilgrimage_payment_closure"])
+    await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M20","finance.enter");await grant(tenant,md,"M20","finance.approve");await grant(tenant,dmd,"M20","finance.reconcile");
+  const [policy,person,check,group]=Array.from({length:4},()=>randomUUID());
+  await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from,approved) values($1,$2,'pilgrimage','QA package','01','USD',250,now(),true)",[policy,tenant]);
+  const desk="select public.global_pilgrim_payment_desk($1) d";
+  const enter="select public.global_pilgrim_payment_enter($1,$2,$3,$4,$5) id", confirm="select public.global_finance_confirm($1,$2,$3)";
+  const deliver="select public.global_order_step($1,'delivered','QA return and field support receipt')";
+  await as(reviewer,"aal2");await denied(enter,[tenant,order,policy,randomUUID(),"QA missing mapping"],"23514");
+  await db.query("reset role");
+  await db.query("insert into global_private.journal_mappings(id,org_id,policy_id,policy_version,debit,credit,evidence,maker,decision,reviewer) values(gen_random_uuid(),$1,$2,'01','BANK','PILGRIMAGE','QA mapping',$3,'approved',$4)",[tenant,policy,reviewer,md]);
+  await as(clientA);await db.query("select public.global_pilgrim_submit($1,$2,$3,'QA traveler','QA documents','QA visa',current_date+10)",[order,person,check]);
+  await as(md,"aal2");await db.query("select public.global_pilgrim_check($1,$2,$3,'cleared','QA verified visa')",[tenant,order,check]);
+  await as(reviewer);await db.query("select public.global_pilgrim_group($1,$2,$3,'QA Group','QA flight','QA hotel','QA bus','QA support',current_date-2,current_date+6)",[tenant,order,group]);
+  await denied(enter,[tenant,order,policy,randomUUID(),"QA MFA required"]);
+  await as(dmd,"aal2");await db.query("select public.global_pilgrim_group_decide($1,$2,$3,'approved','QA verified hotel and support')",[tenant,order,group]);
+  await as(reviewer,"aal2");const args=[tenant,order,policy,randomUUID(),"QA bank receipt"];
+  const entry=(await db.query(enter,args)).rows[0].id;assert.equal((await db.query(enter,args)).rows[0].id,entry);
+  await denied(enter,[tenant,order,policy,randomUUID(),"QA duplicate"],"23514");
+  await as(md);await denied(confirm,[tenant,entry,"post"]);await as(md,"aal2");await db.query(confirm,[tenant,entry,"post"]);
+  await as(reviewer,"aal2");assert.equal((await db.query(desk,[tenant])).rows[0].d[0].settled,false);
+  await as(dmd,"aal2");await db.query(confirm,[tenant,entry,"reconcile"]);
+  await as(reviewer,"aal2");assert.equal((await db.query(desk,[tenant])).rows[0].d[0].settled,true);
+  // Simulate the return date for this transaction's package only.
+  await denied(deliver,[order],"23514");await db.query("reset role");
+  await db.query("update global_private.pilgrimage_packages set departs=current_date,returns_on=current_date where id=$1",[edition]);
+  await as(reviewer,"aal2");await denied(deliver,[order],"23514");
+  await db.query("select public.global_pilgrim_allocate($1,$2,$3,$4,'QA airport manifest')",[tenant,order,person,group]);
+  await denied("select public.global_order_step($1,'delivered',' ')",[order],"23514");await db.query(deliver,[order]);
+  const rev=(await db.query("select public.global_finance_enter($1,null,$2,'QA bank reversal',$3) id",[tenant,entry,randomUUID()])).rows[0].id;
+  await as(clientA);const close="select public.global_order_step($1,'completed',null)";await denied(close,[order],"23514");
+  await as(md,"aal2");await db.query(confirm,[tenant,rev,"post"]);await as(dmd,"aal2");await db.query(confirm,[tenant,rev,"reconcile"]);
+  await as(reviewer,"aal2");const second=(await db.query(enter,[tenant,order,policy,randomUUID(),"QA replacement receipt"])).rows[0].id;
+  await as(md,"aal2");await db.query(confirm,[tenant,second,"post"]);await as(dmd,"aal2");await db.query(confirm,[tenant,second,"reconcile"]);
+  await as(clientA);await db.query(close,[order]);await as(reviewer,"aal2");
+  await db.query("select public.global_finance_enter($1,null,$2,'QA post-close refund',$3)",[tenant,second,randomUUID()]);
+  const result=(await db.query(desk,[tenant])).rows[0].d[0];assert.equal(result.status,"completed");assert.equal(result.settled,false);
+});

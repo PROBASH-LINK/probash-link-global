@@ -27,7 +27,7 @@ Baseline as of 04 December 2026. Approval comes from the execution lock in [MAST
 | M21 Human Capital Management, Talent Acquisition & HRMS | 08 | Publish a corporate vacancy, assess applicants, approve an offer, onboard and manage employment. | Corporate vacancy, application, interview, offer, employee, assignment | [AC-21](ACCEPTANCE-TESTS.md#ac-21) | Proposed | PARTIAL — Corporate interview, assessment, independent offer approval, applicant response and identity-referenced onboarding pass local transaction tests. Local migration 019 links a verified onboarded hire to a membership-only staff invitation by Auth UUID. Independent approval of a workforce requisition publishes one corporate vacancy through the existing career application path. Local 030 adds employee course assignment, evidence submission, correction and independently reviewed readiness. Dev 041 provides own clock-in/out and recent attendance by organization, with server timestamps, single-open-interval enforcement, audit history, and time-bounded delegation of attendance.record. Real employee acceptance, shift scheduling, timesheet corrections, probation and payroll remain open. |
 | M22 Complaints, Compensation & Disputes | 04 | Accept confidential cases, assign an independent reviewer, investigate, appeal and record resolution. | Complaint, assignment, subject, evidence, resolution, appeal | [AC-22](ACCEPTANCE-TESTS.md#ac-22) | Proposed | PARTIAL — Private intake, case disputes, independent named-subject resolution, compensation disposition and reopening. Dev 036 supports an evidence-backed appeal of the original decision, independent reviewer claim with deadline, escalation and reassignment, corrective action, separate finance review for refund or compensation and final disposition. Open appeals block each case closure outcome. Dev 039 adds separate reviewer assignment, conflict evidence and independent original decisions for complaints without a named staff subject. Real-account workflow acceptance remains open. |
 | M23 Travel, Tours & Air Ticketing | 09 | Quote and book suppliers, itineraries, travelers and tickets; settle changes and refunds. | Package, itinerary, booking, traveler, ticket, supplier | [AC-23](ACCEPTANCE-TESTS.md#ac-23) | Proposed | PARTIAL — Travel/ticket requests, provider offers, quotes and delivery. 052 records supplier-issued segments, booking and ticket references, traveler reference and UTC itinerary. New ticketing orders require issuance evidence for delivery. 053 records customer consent, supplier reissue or cancellation and independently reconciled fees and refunds. Live supplier acceptance remains open. |
-| M24 Hajj & Umrah Management | 09 | Verify operator, package, pilgrim eligibility, group, travel, hotel and support. | Pilgrimage group, pilgrim, eligibility, accommodation, booking | [AC-24](ACCEPTANCE-TESTS.md#ac-24) | Proposed | PARTIAL — Pilgrimage requests and provider order workflow. Licensed operators, group, visa, hotel, transport and field operations outstanding. |
+| M24 Hajj & Umrah Management | 09 | Verify operator, package, pilgrim eligibility, group, travel, hotel and support. | Pilgrimage group, pilgrim, eligibility, accommodation, booking | [AC-24](ACCEPTANCE-TESTS.md#ac-24) | Proposed | VERIFIED — Synthetic licensed package, individual clearance, group itinerary and support, reconciled receipts and customer closure (078–080). |
 | M25 Branding, Website & Digital Services | 09 | Deliver an approved digital service order and receive client acceptance; serve organization branding. | Brand, verified domain, service order, deliverable | [AC-25](ACCEPTANCE-TESTS.md#ac-25) | Proposed | PARTIAL — Digital service orders with scope, quotation, delivery and client acceptance. Quoted digital delivery milestones, client corrections, versioned resubmission and final acceptance enforced in 049. Accepted terms now have dated amendments for scope, total and optional milestone rescheduling with independent client consent, revision protection and preserved prior terms (050). Real partner/client acceptance and verified brand/domain serving remain open. |
 | M26 Executive Reporting & Business Intelligence | 10 | Aggregate authorized metrics with provenance, period and scope. | Metric definition, fact, report, export | [AC-26](ACCEPTANCE-TESTS.md#ac-26) | Proposed | PARTIAL — Dev 037 adds immutable organization and UTC-period executive snapshots, case and CRM counts, complaint intake and reconciled net ledger totals by currency/book, with an authorized CSV download. Wider KPI definitions and live executive acceptance remain open. |
 | M27 AI Assistant, Automation & Integrations | 10 | Execute bounded actions through existing permission-checked services and authorized integrations. | Assistant thread, tool request, approval, integration, job | [AC-27](ACCEPTANCE-TESTS.md#ac-27) | Proposed | PARTIAL — A zero-model-cost Bangla/English command assistant previews an own-availability change, requires confirmation, checks M27 and CRM grants, audits and rereads the saved result. Local 029 adds a bounded loopback model adapter, per-organization daily allowance, durable suggestions, human confirmation and audited tool execution. The application includes an OpenAI Responses tool adapter. Dev migration 035 provides provider-specific approval and serialized daily and cumulative USD reservations. Hosted verification found no configured budget. Hosted private credential configuration, real model acceptance, voice and wider actions remain open. |
@@ -37,7 +37,7 @@ Update an individual gate only after an actual route, server, authorization, dat
 
 ## Completion reconciliation · 05 December 2026
 
-The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 and AC-19 meet the stated synthetic dev workflow checks. The other 25 domain gates are partial. The outcome and remaining-work columns identify the open scope for each gate. These gates aggregate individual business requirements. The individual acceptance register below now supplies a separate denominator and evidence boundaries. The domain count is not a percentage of implementation effort.
+The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, AC-19 and AC-24 meet the stated synthetic dev workflow checks. The other 24 domain gates are partial. The outcome and remaining-work columns identify the open scope for each gate. These gates aggregate individual business requirements. The individual acceptance register below now supplies a separate denominator and evidence boundaries. The domain count is not a percentage of implementation effort.
 
 | Module | Verified | Partial | Pending | Externally blocked | Identified |
 |---|---:|---:|---:|---:|---:|
@@ -64,12 +64,12 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M21 | 17 | 0 | 0 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
-| M24 | 1 | 3 | 1 | 0 | 5 |
+| M24 | 5 | 0 | 0 | 0 | 5 |
 | M25 | 2 | 0 | 1 | 1 | 4 |
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 113 | 3 | 10 | 23 | 149 |
+| Total | 117 | 2 | 7 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 113 verified, 5 partial, 8 pending and 23 externally blocked. Completion: 113/149 (75.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 117 verified, 2 partial, 7 pending and 23 externally blocked. Completion: 117/149 (78.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -218,10 +218,10 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M23-06 | VERIFIED | Close financial treatment only with matching reconciled fee and refund evidence, preventing receipt reuse. | 053; PostgreSQL ticket servicing journey and Chromium consent screen |
 | M23-07 | BLOCKED | Verify live supplier issuance and settlement against an authorized supplier account. | supplier credentials and authority |
 | M24-01 | VERIFIED | Match pilgrimage requests to approved offers and record client acceptance. | 009 |
-| M24-02 | PARTIAL | Verify the licensed operator and package version before accepting a pilgrim. | 078 native PostgreSQL operator verification, version-specific booking consent and revocation. Hosted application and per-pilgrim admission pending. |
-| M24-03 | PARTIAL | Verify applicable eligibility documents and visa for each pilgrim. | 079 native roster, document and visa checks through return, independent clearance, private references and withdrawal passed. Hosted verification pending. |
-| M24-04 | PARTIAL | Assign a group, hotel, flight and transport and show its verified itinerary. | 079 native itinerary coverage, independent review and allocation of cleared travelers passed. Hosted verification pending. |
-| M24-05 | PENDING | Require support coverage and reconciled package payment before closing a group booking. | field support and payments |
+| M24-02 | VERIFIED | Verify the licensed operator and package version before accepting a pilgrim. | 078 native PostgreSQL operator verification, version-specific booking consent and revocation. 079 individual clearance passed. Dev SQL Editor confirmed both versions. |
+| M24-03 | VERIFIED | Verify applicable eligibility documents and visa for each pilgrim. | 079 native roster, document and visa checks through return, independent clearance, private references and withdrawal passed. Dev SQL Editor confirmed 079 and private-table RLS. |
+| M24-04 | VERIFIED | Assign a group, hotel, flight and transport and show its verified itinerary. | 079 native itinerary coverage, independent review and allocation of cleared travelers passed. Dev SQL Editor confirmed 079 and private-table RLS. |
+| M24-05 | VERIFIED | Require support coverage and reconciled package payment before closing a group booking. | 080 native booking-specific receipt, balanced posting, reconciliation, reversal, field evidence and customer close. Dev SQL Editor confirmed 080, private grants and closure trigger. |
 | M25-01 | VERIFIED | Freeze milestones at quotation and require customer acceptance of each submitted revision before delivery. | 049 |
 | M25-02 | VERIFIED | Change accepted scope, price or dates only after owner consent and preserve prior terms. | 050 |
 | M25-03 | PENDING | Resolve a verified organization domain to exactly its approved branding. | domain serving |

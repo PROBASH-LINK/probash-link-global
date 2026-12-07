@@ -16,7 +16,7 @@ export async function loader({request,params}:LoaderFunctionArgs) {
 const proof=z.string().trim().min(4).max(160);
 const date=z.iso.date().transform(value=>value+"T00:00:00Z");
 const command=z.discriminatedUnion("intent",[
-  z.object({intent:z.literal("propose"),attempt:z.uuid(),book:z.enum(["partner","recruitment","subscription","payroll","commission"]),label:z.string().trim().min(2).max(100),
+  z.object({intent:z.literal("propose"),attempt:z.uuid(),book:z.enum(["partner","recruitment","subscription","payroll","commission","pilgrimage"]),label:z.string().trim().min(2).max(100),
     revision:z.string().trim().min(1).max(60),currency:z.string().regex(/^[A-Z]{3}$/),amount:z.string().regex(/^\d{1,14}(\.\d{1,2})?$/),
     start:date,end:date,previous:z.union([z.uuid(),z.literal("")]),proof}),
   z.object({intent:z.literal("decide"),id:z.uuid(),choice:z.enum(["approved","declined"]),proof})
@@ -45,7 +45,7 @@ export default function FeePolicies() {
     {desk.policies.length?<ul>{desk.policies.map(p=><li key={p.id}>{description(p)} · {p.start} to {p.end??"open-ended"}</li>)}</ul>:<p>No approved rates.</p>}
     <h2>Propose a rate</h2>
     <Form method="post"><input type="hidden" name="intent" value="propose"/><input type="hidden" name="attempt" value={attempt}/>
-      <label>Book<select name="book"><option value="partner">Partner</option><option value="recruitment">Recruitment</option><option value="subscription">Subscription</option><option value="payroll">Payroll</option><option value="commission">Commission</option></select></label>
+      <label>Book<select name="book"><option value="partner">Partner</option><option value="recruitment">Recruitment</option><option value="subscription">Subscription</option><option value="payroll">Payroll</option><option value="commission">Commission</option><option value="pilgrimage">Pilgrimage booking receipts</option></select></label>
       <label>Policy name<input name="label" required minLength={2} maxLength={100}/></label>
       <label>Version<input name="revision" required maxLength={60}/></label><label>Currency<input name="currency" required pattern="[A-Z]{3}"/></label>
       <label>Amount<input name="amount" inputMode="decimal" required/></label>
