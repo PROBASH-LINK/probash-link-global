@@ -896,27 +896,164 @@ summary {
 }
 .footerHelp .footerContact { margin-block:0 .7rem; }
 
-/* Keep the Original's inset Aurora bar on public pages, with the GLOBAL utility row. */
+/* Public Aurora glass. Authenticated workspace chrome keeps its own styles. */
+.marketHeader {
+  --nav-midnight:#090F1F;
+  --nav-navy:#0B1533;
+  --nav-surface:#15243C;
+  --nav-electric:#00C8E8;
+  --nav-cyan:#43D9EF;
+  --nav-violet:#8B5CF6;
+  --nav-gold:#C6A568;
+  --nav-pearl:#E8EDF7;
+  --nav-glass:radial-gradient(ellipse at 14% 0%, color-mix(in srgb, var(--nav-electric) 15%, transparent), transparent 62%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--nav-violet) 20%, transparent), transparent 64%),
+    linear-gradient(118deg, light-dark(#f5fcfef5, #15243cf5), light-dark(#e3f0faf2, #0b1533f7) 68%, light-dark(#ece8faf5, #090f1ff5));
+  --nav-panel:linear-gradient(145deg, light-dark(#f5fcfefa, #15243cf7), light-dark(#e9eefaf7, #0b1533fa) 68%, light-dark(#eee8faf7, #211b3ef7));
+  --nav-ink:light-dark(var(--nav-navy), var(--nav-pearl));
+  --nav-highlight:light-dark(#006477, var(--nav-cyan));
+  --nav-edge:light-dark(#92b9c9, #43d9ef60);
+  --nav-depth:inset 0 1px light-dark(#fff9, #e8edf726), inset 0 -1px 6px #00c8e823, 0 8px 28px light-dark(#0b153326, #090f1f68);
+}
 :root[data-theme] .marketHeader {
   background:transparent;
   border-block-end:0;
   padding-block-end:.6rem;
 }
+.marketHeader[data-sticky-navbar] {
+  position:sticky;
+  inset-block-start:0;
+  z-index:20;
+}
+.marketHeader .utility {
+  background:var(--nav-midnight);
+  color:var(--nav-pearl);
+}
+.marketHeader .utility select {
+  background:var(--nav-surface) !important;
+  color:var(--nav-pearl) !important;
+}
 .marketHeader .wrap.nav {
+  position:relative;
   width:min(96%,91rem);
   margin-block-start:.55rem;
-  background:linear-gradient(112deg, color-mix(in srgb, var(--surface) 84%, #197bbb), var(--surface) 76%);
-  border:1px solid var(--glass-edge);
+  background:var(--nav-glass);
+  color:var(--nav-ink);
+  border:1px solid var(--nav-edge);
+  border-block-end-color:color-mix(in srgb, var(--nav-edge) 60%, var(--nav-electric));
   border-radius:1.3rem;
-  box-shadow:var(--shadow), inset 0 1px 0 #8ce8ff38;
+  box-shadow:var(--nav-depth);
+  backdrop-filter:blur(18px);
   gap:.9rem;
   padding-inline:clamp(.75rem, 1.8vw, 1.7rem);
 }
+.marketHeader #navigation :is(summary, a) {
+  border-radius:.5rem;
+}
+.marketHeader #navigation :is(.explore > summary, .serviceSubmenu > summary) {
+  padding:.45rem .55rem;
+}
+.marketHeader #navigation :is(a:not(.login,.navApply), summary):is(:hover,:focus-visible,[aria-current="page"]),
+.marketHeader #navigation details[open] > summary,
+.marketHeader > .marketReturn a:hover {
+  color:var(--nav-highlight);
+  background:color-mix(in srgb, var(--nav-electric) 13%, transparent);
+  text-decoration:none;
+}
+.marketHeader #navigation :is(a, summary):focus-visible {
+  outline:2px solid var(--nav-highlight);
+  outline-offset:1px;
+}
+.marketHeader #navigation > a[aria-current="page"] {
+  box-shadow:inset 0 -2px var(--nav-highlight);
+}
+.marketHeader #navigation .navApply {
+  color:var(--nav-midnight);
+  background:var(--nav-cyan);
+}
+.marketHeader #navigation .login {
+  color:var(--nav-pearl);
+  background:var(--nav-navy);
+  border:1px solid var(--nav-edge);
+}
+.marketHeader #navigation .login:hover { border-color:var(--nav-gold); }
+.marketHeader #navigation .serviceMenuGrid > section {
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+.marketHeader #navigation .serviceMenuGrid strong {
+  color:var(--nav-ink);
+}
+.marketHeader #navigation .serviceSubmenu {
+  border-block-start:1px solid var(--nav-edge);
+  margin-block-start:.4rem;
+}
+.marketHeader #navigation .serviceSubmenu a {
+  margin-inline-start:.55rem;
+}
+.marketHeader #navigation > .explore > div {
+  background:var(--nav-panel);
+  border-color:var(--nav-edge);
+  color:var(--nav-ink);
+  box-shadow:var(--nav-depth);
+  min-inline-size:0;
+}
 @media (min-width:851px) {
   :root[data-theme] .marketHeader #navigation { background:transparent; }
+  .marketHeader #navigation > .explore { position:static; }
+  .marketHeader #navigation > .explore > div {
+    inset-inline: auto .5rem;
+    inline-size:min(21rem,calc(100% - 1rem));
+    max-block-size:min(64dvh,calc(100dvh - var(--market-header-height, 7rem) - 1rem));
+    overflow:auto;
+    backdrop-filter:blur(14px);
+  }
+  .marketHeader #navigation > .servicesMenu > div {
+    inline-size:min(38rem,calc(100% - 1rem));
+  }
 }
 @media (max-width:850px) {
   .marketHeader .wrap.nav { min-height:3.6rem; }
+  :root[data-theme] .marketHeader #navigation {
+    inset-inline:0;
+    padding:.8rem;
+    inline-size:100%;
+    max-block-size:calc(100dvh - var(--market-header-height, 7rem) - .65rem);
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+    background:var(--nav-panel);
+    color:var(--nav-ink);
+    border:1px solid var(--nav-edge);
+    border-radius:.9rem;
+    box-shadow:var(--nav-depth);
+    backdrop-filter:blur(14px);
+  }
+  .marketHeader .menu {
+    color:var(--nav-ink);
+    background:var(--nav-panel);
+    border-color:var(--nav-edge);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .marketHeader[data-sticky-navbar] {
+    transition:transform 195ms cubic-bezier(.18,.85,.32,1.12);
+  }
+  .marketHeader[data-scroll-hidden]:not(:focus-within, :has(#navigation details[open], .menu[aria-expanded="true"])) {
+    transform:translate3d(0,calc(-100% - .85rem),0);
+    pointer-events:none;
+  }
+  .marketHeader #navigation :is(summary, a) {
+    transition:color 180ms ease, background-color 180ms ease;
+  }
+  .marketHeader #navigation > details[open] > div,
+  .marketHeader #navigation.open {
+    animation:navbar-menu-enter 180ms cubic-bezier(.22,.75,.24,1) both;
+  }
+  @keyframes navbar-menu-enter {
+    from { opacity:0; transform:translateY(-.35rem); }
+    to { opacity:1; transform:translateY(0); }
+  }
 }
 
 .cinematic .heroText { padding-block:clamp(2.4rem, 3.5vw, 3.6rem); }

@@ -17,6 +17,7 @@ import {
 import "./styles/site.css";
 import "./styles/aurora.css";
 import { WorkspaceFrame } from "./components/WorkspaceFrame";
+import { closeDisclosures, startPublicMenus, startPublicNavbarMotion } from "./components/public-navigation";
 import { Language, translate } from "./components/Language";
 import {
   preferences,
@@ -109,11 +110,26 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(display?.theme ?? "auto");
   const l = labels[lang];
   const t = (label: string) => translate(label, lang);
-  const explore = useRef<HTMLDetailsElement>(null);
+  const header = useRef<HTMLElement>(null);
   const [section, detail] = pathname.split("/").slice(1);
   const marketSection = detail && Object.hasOwn(marketSections, section) ? marketSections[section] : null;
   const serviceDetail = services.some((service) => service.slug === section);
-  const publicHeader = showContact || serviceDetail || ["work-permits", "track", "about", "privacy", "terms", "subscriptions", "partnership"].includes(section);
+  const publicHeader = showContact || serviceDetail || ["work-permits", "track", "verify", "about", "privacy", "terms", "subscriptions", "partnership"].includes(section);
+  const movingHeader = publicHeader && section !== "track";
+  useEffect(() => {
+    if (!movingHeader || !header.current) return;
+    const stopMotion = startPublicNavbarMotion(header.current);
+    const stopMenus = startPublicMenus(header.current, () => setOpen(false));
+    return () => {
+      stopMenus();
+      stopMotion();
+    };
+  }, [movingHeader]);
+
+  function closeMenu() {
+    closeDisclosures(header.current);
+    setOpen(false);
+  }
   function changeLang(value: Locale) {
     setLang(value);
     document.documentElement.lang = value;
@@ -142,18 +158,21 @@ export default function App() {
 
   return (
     <Language.Provider value={lang}>
-      <header className={publicHeader ? "marketHeader" : undefined}
+      <header ref={header} className={publicHeader ? "marketHeader" : undefined}
+        data-sticky-navbar={movingHeader || undefined}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
-          const activePanel = event.target instanceof Element
+          const focusedPanel = event.target instanceof Element
             ? event.target.closest<HTMLDetailsElement>("details[open]")
             : null;
-          const panel = activePanel ?? explore.current;
-          if (panel?.open) {
-            panel.open = false;
+          const panel = focusedPanel ?? (open ? null : header.current?.querySelector<HTMLDetailsElement>("#navigation > details[open]"));
+          if (panel) {
+            event.preventDefault();
             panel.querySelector("summary")?.focus();
+            panel.open = false;
           } else if (open) {
-            setOpen(false);
+            event.preventDefault();
+            closeMenu();
             menuButton.current?.focus();
           }
         }}
@@ -193,7 +212,7 @@ export default function App() {
             className="menu"
             aria-expanded={open}
             aria-controls="navigation"
-            onClick={() => setOpen(!open)}
+            onClick={() => open ? closeMenu() : setOpen(true)}
           >
             {l[7]}
           </button>
@@ -202,11 +221,7 @@ export default function App() {
             aria-label="Main"
             className={open ? "open" : ""}
             onClick={(e) => {
-              if (e.target instanceof Element && e.target.closest("a")) {
-                setOpen(false);
-                const panel = e.target.closest("details");
-                if (panel) panel.open = false;
-              }
+              if (e.target instanceof Element && e.target.closest("a")) closeMenu();
             }}
           >
             {nav.map(([name, to]) => (
@@ -216,7 +231,7 @@ export default function App() {
             ))}
             <details
               className="explore"
-              ref={explore}
+              name="main-navigation"
               onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget))
                   event.currentTarget.open = false;
@@ -231,7 +246,7 @@ export default function App() {
                 ))}
               </div>
             </details>
-            {publicHeader && <details className="explore servicesMenu" onBlur={(event) => {
+            {publicHeader && <details className="explore servicesMenu" name="main-navigation" onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
             }}>
               <summary>{lang === "bn" ? "সেবা ও অংশীদার" : lang === "ar" ? "الخدمات والشركاء" : "Services and partners"}</summary>
@@ -241,6 +256,12 @@ export default function App() {
                   <Link to="/recruitment">{t("Overseas recruitment")}</Link>
                   <Link to="/work-permits">{l[11]}</Link>
                   <Link to="/countries">{l[8]}</Link>
+                  <details className="serviceSubmenu">
+                    <summary>{t("Work directories")}</summary>
+                    <Link to="/jobs">{l[1]}</Link>
+                    <Link to="/professions">{l[9]}</Link>
+                    <Link to="/careers">{l[2]}</Link>
+                  </details>
                 </section>
                 <section>
                   <strong>{t("Travel & tours")}</strong>
@@ -253,6 +274,11 @@ export default function App() {
                   <Link to="/directory">{l[10]}</Link>
                   <Link to="/partnership">{t("Business partnerships")}</Link>
                   <Link to="/digital">{t("Digital services")}</Link>
+                  <details className="serviceSubmenu">
+                    <summary>{t("Agency registration and verification")}</summary>
+                    <Link to="/organizations/register">{t("Register an organization")}</Link>
+                    <Link to="/directory?view=licences">{t("RL licence verification")}</Link>
+                  </details>
                 </section>
               </div>
             </details>}

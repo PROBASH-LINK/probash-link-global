@@ -238,12 +238,13 @@ test("service dropdown and return navigation keep Original discovery context", a
   const menu = page.getByRole("button", { name: "Menu" });
   await menu.click();
   const panel = page.locator(".servicesMenu");
-  await panel.locator("summary").press("Enter");
+  const trigger = panel.locator(":scope > summary");
+  await trigger.press("Enter");
   await panel.getByRole("link", { name: "Air tickets", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(panel).not.toHaveAttribute("open", "");
-  await expect(panel.locator("summary")).toBeFocused();
-  await panel.locator("summary").press("Enter");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
   await panel.getByRole("link", { name: "Air tickets", exact: true }).click();
   await expect(page).toHaveURL(/\/ticketing$/);
   await expect(menu).toHaveAttribute("aria-expanded", "false");
