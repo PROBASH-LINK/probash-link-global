@@ -128,3 +128,9 @@ Exclude the peer's BDT 900.00, the BDT 500.00 reconciled at the next UTC midnigh
 ### Device and document verification delta after 676ac75
 
 D08 now has browser evidence for locally calculated document checksums, prefilled version context and private response headers. M27-04 has simulated evidence for localized, on-device dictation, retry and cancellation without submitting a command. These checks supplement the previous local SSR gate. Fresh hosted two-owner Storage and physical microphone acceptance are still recorded separately in the matrix.
+
+### Hosted Storage and physical dictation delta after 65fa7ee
+
+- D08 and M12-04 still require two independently verified, ordinary GLOBAL dev QA sessions and two synthetic application IDs. The connected browser and verifier configuration did not supply them. Use separate profiles or isolated sessions, bind each QA application to its own tenant and test file, then verify owner checksums and signed bytes plus peer denials in both directions. Keep session material private.
+- M27-04 now lets the operator explicitly install or retry a downloadable on-device language pack. Real Chrome reported en-US downloadable and bn-BD unavailable, and returned false when asked to install en-US with user activation. On a supported Chrome device, bring a local language pack to ready, then grant one-time microphone access and speak a synthetic phrase such as “My deadlines”. Verify that it fills the command and shows confirmation before any action. The two focused Chrome regression cases passed with TypeScript and affected ESLint. Physical dictation is still pending.
+- Verified acceptance remains 133/165 (80.61%).
