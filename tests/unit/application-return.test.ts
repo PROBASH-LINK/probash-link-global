@@ -23,6 +23,15 @@ describe("application handoff", () => {
     ).toBe("/request/travel");
     expect(next.get("set-cookie")).toContain("Max-Age=0");
   });
+  it("preserves public work selection while leaving free text out of an authenticated return", () => {
+    const path = "/jobs/20000000-0000-4000-8000-000000000001";
+    const headers = new Headers();
+    saveApplicationReturn(new Request(origin + path + "?country=qatar&work=warehouse-worker&profession=logistics&q=private&agency=other&sort=name"), headers);
+    const cookie = headers.get("set-cookie")!.split(";")[0];
+    expect(takeApplicationReturn(new Request(origin, { headers: { Cookie: cookie } }), new Headers())).toBe(
+      path + "?country=qatar&profession=logistics&work=warehouse-worker&sort=name",
+    );
+  });
   it.each([
     "https://example.invalid",
     "//example.invalid",

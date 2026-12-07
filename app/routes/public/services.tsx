@@ -1,17 +1,19 @@
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { services } from "../../config/services";
-import { serviceImages } from "../../config/discovery";
+import { marketFilters, marketPath, serviceImages } from "../../config/discovery";
 export const meta = () => [{ title: "Service directory | PROBASH LINK" }];
 import { useLabel } from "../../components/Language";
 export default function Services() {
   const label = useLabel();
+  const [search] = useSearchParams();
+  const filters = marketFilters(search);
   return (
     <section className="wrap page">
       <p className="eyebrow">PROBASH LINK</p>
       <h1>{label("Service directory")}</h1>
       <div className="cards">
         {services.map((s) => (
-          <Link key={s.slug} className="card" to={"/" + s.slug}>
+          <Link key={s.slug} className="card" to={marketPath("/" + s.slug, filters)}>
             {serviceImages[s.slug] && (
               <img
                 className="serviceArt"

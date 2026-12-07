@@ -115,7 +115,7 @@ test("keyboard users can dismiss discovery and pause the hero while browsing", a
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
-  await expect(page.locator("details.explore")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#navigation details[open]")).toHaveCount(0);
   await page.getByRole("link", { name: "Start an application" }).focus();
   await expect(
     page.locator(".slideControls button[aria-pressed]"),
@@ -152,7 +152,7 @@ test("the Arabic public journey includes guidance, support and application instr
   await page.getByLabel("Navigation language").selectOption("ar");
   await expect(page.getByText("قدّم شكوى سرية واحتفظ بمرجعها.")).toBeVisible();
   await page.goto("/support");
-  await page.getByRole("link", {name:"تواصل مع الدعم"}).click();
+  await page.locator("main").getByRole("link", {name:"تواصل مع الدعم"}).click();
   await expect(page.getByRole("heading", {name:"تواصل مع الفريق"})).toBeVisible();
   await page.goto("/apply");
   await expect(page.getByRole("heading", {name:"اختر طلبك"})).toBeVisible();
@@ -251,7 +251,10 @@ test("service dropdown and return navigation keep Original discovery context", a
   await page.goto("/jobs?q=operations&agency=Development+Training+Agency");
   await page.getByRole("link", { name: /Technical operations assistant/ }).click();
   await page.locator(".marketReturn a").click();
-  await expect(page).toHaveURL(/\/jobs\?q=operations&agency=Development\+Training\+Agency$/);
+  await expect(page).toHaveURL(/\/jobs\?/);
+  const filters = new URL(page.url()).searchParams;
+  expect(filters.get("q")).toBe("operations");
+  expect(filters.get("agency")).toBe("Development Training Agency");
   await expect(page.locator("footer .footerContact")).toHaveAttribute("href", "/contact");
 });
 
@@ -276,4 +279,58 @@ test("national licence verification keeps the OEP source and GLOBAL directory se
   await page.getByRole("link", { name: "GLOBAL প্রোফাইল", exact: true }).click();
   await expect(page).toHaveURL(/\/directory$/);
   await expect(page.getByRole("heading", { name: "জাতীয় রিক্রুটিং এজেন্সি রেজিস্ট্রি" })).toHaveCount(0);
+});
+
+
+test("public discovery keeps selections through country, guide, vacancies and sign-in", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto("/?work=warehouse-worker");
+  await page.getByRole("link", { name: "Browse by country", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Find a country" }).fill("Qatar");
+  await page.locator("main form").getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator("main .photoTile")).toHaveCount(1);
+  await page.locator("main").getByRole("link", { name: /Qatar/ }).click();
+  const tabs = page.getByRole("navigation", { name: "Country information" });
+  await tabs.getByRole("link", { name: "Preparation" }).click();
+  await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("work")).toBe("warehouse-worker");
+  await tabs.getByRole("link", { name: "Questions" }).click();
+  await page.getByText("Where do I find current vacancies?", { exact: true }).click();
+  await expect(page.locator("main details[open]")).toHaveCount(1);
+  await page.getByRole("link", { name: "Work permit services", exact: true }).click();
+  await page.locator("main").getByRole("link", { name: "Warehouse worker", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Warehouse worker", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Browse opportunities", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Overseas jobs", exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Destination" })).toHaveValue("qatar");
+  await expect(page.getByRole("combobox", { name: "Type of work" })).toHaveValue("warehouse-worker");
+  await page.getByRole("combobox", { name: "Destination" }).selectOption("");
+  await page.getByRole("combobox", { name: "Type of work" }).selectOption("");
+  await page.getByRole("combobox", { name: "Sort results" }).selectOption("name");
+  await page.getByRole("button", { name: "Find openings" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("name");
+  await page.getByRole("link", { name: /Technical operations assistant/ }).click();
+  await page.locator("main").getByRole("link", { name: "Development Training Agency", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Development Training Agency" })).toBeVisible();
+  await page.locator("main").getByRole("link", { name: /Technical operations assistant/ }).click();
+  await page.getByRole("textbox", { name: "Application statement" }).fill("Synthetic preview application statement.");
+  await page.getByRole("button", { name: "Submit application" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  const cookie = (await page.context().cookies()).find((entry) => entry.name === "plg_application_return");
+  expect(cookie?.httpOnly).toBe(true);
+  expect(decodeURIComponent(cookie?.value ?? "")).toMatch(/^\/jobs\/[^?]+\?sort=name$/);
+});
+
+test("Original guidance keeps destination on mobile and switches to agency onboarding", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto("/how-it-works?country=qatar");
+  const body = page.locator("main");
+  const artwork = body.locator('img[src="/images/v1-market-guidance.webp"]');
+  await expect.poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(body.getByRole("link", { name: "Find a country and work" })).toHaveAttribute("href", "/jobs?country=qatar");
+  await body.getByRole("link", { name: "For agencies" }).click();
+  await expect(body.getByRole("link", { name: "For agencies" })).toHaveAttribute("aria-current", "page");
+  await expect(body.getByRole("link", { name: "Introduce your agency" })).toHaveAttribute("href", "/organizations/register");
+  await body.getByText("When will my agency profile appear?", { exact: true }).click();
+  await expect(body.locator("details[open]")).toHaveCount(1);
 });

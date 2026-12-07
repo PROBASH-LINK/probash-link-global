@@ -1,7 +1,7 @@
 import { Form, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { useLabel, useText } from "../../components/Language";
 import { WorkTopics } from "../../components/MarketDiscovery";
-import { destinations, workTopics } from "../../config/discovery";
+import { destinations, marketFilters, marketPath, workTopics } from "../../config/discovery";
 
 const sections = ["overview", "preparation", "next"] as const;
 
@@ -23,12 +23,8 @@ export function loader({ request, params }: LoaderFunctionArgs) {
   const topic = workTopics.find((item) => item.id === params.topic);
   if (params.topic && !topic) throw new Response(null, { status: 404 });
   const selected = sections.find((section) => section === query.get("tab")) ?? "overview";
-  const filters = new URLSearchParams();
-  if (country) filters.set("country", country.id);
-  for (const key of ["agency", "profession", "q"]) {
-    const value = query.get(key)?.trim();
-    if (value && value.length <= 180) filters.set(key, value);
-  }
+  const filters = marketFilters(query);
+  if (topic) filters.set("work", topic.id);
   return { country, topic: topic && { id: topic.id, title: topic.title, image: topic.image }, selected, filters: filters.toString() };
 }
 
@@ -41,8 +37,7 @@ export default function WorkPermits() {
   const label = useLabel();
   const { topic, country, selected, filters } = useLoaderData<typeof loader>();
   const query = new URLSearchParams(filters);
-  if (topic) query.set("work", topic.id);
-  const openings = { pathname: "/jobs", search: query.toString() };
+  const openings = marketPath("/jobs", query);
   const description = topic ? roleDetails[topic.id] : null;
   const tabs = [
     t("Overview", "কাজের পরিচিতি", "نظرة عامة"),
@@ -58,7 +53,7 @@ export default function WorkPermits() {
         <div>
           <p className="workPermitKicker">{t("Work information", "কাজের তথ্য", "معلومات العمل")}</p>
           <h1>{topic ? t(topic.title[0], topic.title[1], topic.title[2]) : label("Work permits")}</h1>
-          {country && <Link to={"/countries/" + country.id}>{label(country.name)}</Link>}
+          {country && <Link to={marketPath("/countries/" + country.id, query)}>{label(country.name)}</Link>}
           <p>{t(
             "Review the work, prepare questions and find published openings.",
             "কাজের ধরন জানুন, প্রশ্ন প্রস্তুত করুন এবং প্রকাশিত চাকরি দেখুন।",
@@ -108,7 +103,7 @@ export default function WorkPermits() {
             {selected === "next" && <>
               <h2>{tabs[2]}</h2>
               <p>{t("Check the agency’s registration, written terms and costs before applying or paying.", "আবেদন বা অর্থ প্রদানের আগে এজেন্সির নিবন্ধন, লিখিত শর্ত ও খরচ যাচাই করুন।", "تحقق من تسجيل الوكالة والشروط المكتوبة والتكاليف قبل التقديم أو الدفع.")}</p>
-              <Link to="/directory">{label("Agency directory")}</Link>
+              <Link to={marketPath("/directory", query)}>{label("Agency directory")}</Link>
             </>}
           </article>
         </>

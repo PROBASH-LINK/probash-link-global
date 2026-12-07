@@ -1,16 +1,19 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { useLabel, useText } from "../../components/Language";
 import { catalog } from "../../.server/platform";
+import { marketFilters, marketPath, publishedMatches } from "../../config/discovery";
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { organizations, listings } = await catalog(request);
   const organization = organizations.find((o) => o.id === params.id);
   if (!organization) throw new Response(null, { status: 404 });
   const unique =
     organizations.filter((o) => o.name === organization.name).length === 1;
+  const filters = marketFilters(new URL(request.url).searchParams);
   return {
     organization,
+    filters: filters.toString(),
     openings: unique
-      ? listings.filter((l) => l.organization === organization.name)
+      ? publishedMatches(listings.filter((l) => l.organization === organization.name), filters)
       : [],
     unique,
   };
@@ -18,7 +21,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 export default function Agency() {
   const label = useLabel();
   const t = useText();
-  const { organization, openings, unique } = useLoaderData<typeof loader>();
+  const { organization, openings, unique, filters } = useLoaderData<typeof loader>();
   return (
     <section className="wrap page narrow">
       <Link className="back" to="/directory">
@@ -35,11 +38,12 @@ export default function Agency() {
         <div><dt>{label("Corporate careers")}</dt><dd>{openings.filter(o => o.kind === "careers").length}</dd></div>
       </dl>}
       <h2>{label("Published openings")}</h2>
+      {filters && <Link to={"/directory/" + organization.id}>{t("View all of this agency’s published openings", "এই এজেন্সির সব প্রকাশিত চাকরি দেখুন", "اعرض كل الوظائف المنشورة لهذه الوكالة")}</Link>}
       {openings.length ? (
         <ul className="linklist">
           {openings.map((o) => (
             <li key={o.id}>
-              <Link to={"/" + o.kind + "/" + o.id}>
+              <Link to={marketPath("/" + o.kind + "/" + o.id, new URLSearchParams(filters))}>
                 <span>
                   <bdi>{o.title}</bdi> · <bdi>{o.location}</bdi>
                 </span>

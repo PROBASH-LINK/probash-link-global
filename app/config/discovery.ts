@@ -101,3 +101,35 @@ export const workTopics = [
   { id: "restaurant-worker", title: ["Restaurant worker", "রেস্তোরাঁর কর্মী", "عامل مطعم"], image: "v1-work-hospitality", terms: /restaurant|waiter|chef|রেস্তোরাঁ|مطعم/iu },
   { id: "warehouse-worker", title: ["Warehouse worker", "গুদামের কর্মী", "عامل مستودع"], image: "v1-work-industry", terms: /warehouse|গুদাম|مستودع/iu },
 ] as const;
+
+
+export function marketFilters(source: URLSearchParams, options: { freeText?: boolean } = {}) {
+  const params = new URLSearchParams();
+  const country = destinations.find((value) => value.id === source.get("country"));
+  const profession = professions.find((value) => value.id === source.get("profession"));
+  const work = workTopics.find((value) => value.id === source.get("work"));
+  if (country) params.set("country", country.id);
+  if (profession) params.set("profession", profession.id);
+  if (work) params.set("work", work.id);
+  if (options.freeText !== false) {
+    for (const field of ["agency", "q"]) {
+      const value = source.get(field)?.trim();
+      if (value && value.length <= 180) params.set(field, value);
+    }
+  }
+  const order = source.get("sort");
+  if (order === "name" || order === "country") params.set("sort", order);
+  return params;
+}
+
+export function marketPath(path: string, filters: URLSearchParams) {
+  const url = new URL(path, "http://localhost");
+  for (const [key, value] of filters) url.searchParams.set(key, value);
+  return url.pathname + url.search + url.hash;
+}
+
+export function publishedWorkImage(row: Listing) {
+  if (row.kind !== "jobs") return undefined;
+  return workTopics.find((topic) => topic.terms.test(row.title))?.image
+    ?? professions.find((profession) => profession.terms.test(row.title))?.image;
+}

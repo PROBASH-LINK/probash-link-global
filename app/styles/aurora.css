@@ -872,3 +872,90 @@ summary {
 .registryResults h3 { margin-top:0; }
 .registryResults dl div { display:grid; grid-template-columns:minmax(7em, 1fr) 2fr; gap:.45rem; }
 .registryResults dd { margin:0; overflow-wrap:anywhere; }
+
+
+.marketSearchModes { display:flex; gap:.55rem 1rem; flex-wrap:wrap; margin-block:.65rem; }
+.marketSearchModes a { display:inline-flex; min-height:2.7rem; align-items:center; color:var(--accent); font-weight:650; }
+.publicProcess { margin-block:1.5rem; padding:clamp(1rem,2vw,1.6rem); background:var(--surface); border:1px solid var(--glass-edge); border-radius:1rem; }
+.publicProcess li + li { margin-block-start:.8rem; }
+.publicProcess li p { margin-block:.2rem; }
+.resultTotal { margin-block:1.1rem; font-weight:650; }
+.opportunityHeading { position:static; z-index:auto; border:0; background:transparent; }
+:root[data-theme] .opportunityHeading { background:transparent; }
+@media (prefers-reduced-motion:no-preference) {
+  .heroScene { animation: heroReveal .45s ease-out both; }
+  @keyframes heroReveal { from { opacity:.5; } to { opacity:1; } }
+}
+
+
+@media (min-width:1051px) {
+  .page form.marketSearchSortable { grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr)) auto; }
+}
+@media (min-width:681px) {
+  .marketFooter .wrap.footer { grid-template-columns:1.35fr repeat(3,minmax(0,1fr)); gap:clamp(1rem,3vw,3rem); }
+}
+.footerHelp .footerContact { margin-block:0 .7rem; }
+
+/* Keep the Original's inset Aurora bar on public pages, with the GLOBAL utility row. */
+:root[data-theme] .marketHeader {
+  background:transparent;
+  border-block-end:0;
+  padding-block-end:.6rem;
+}
+.marketHeader .wrap.nav {
+  width:min(96%,91rem);
+  margin-block-start:.55rem;
+  background:linear-gradient(112deg, color-mix(in srgb, var(--surface) 84%, #197bbb), var(--surface) 76%);
+  border:1px solid var(--glass-edge);
+  border-radius:1.3rem;
+  box-shadow:var(--shadow), inset 0 1px 0 #8ce8ff38;
+  gap:.9rem;
+  padding-inline:clamp(.75rem, 1.8vw, 1.7rem);
+}
+@media (min-width:851px) {
+  :root[data-theme] .marketHeader #navigation { background:transparent; }
+}
+@media (max-width:850px) {
+  .marketHeader .wrap.nav { min-height:3.6rem; }
+}
+
+.cinematic .heroText { padding-block:clamp(2.4rem, 3.5vw, 3.6rem); }
+.cinematic h1 { font-size:clamp(2.65rem, 5.7vw, 5.4rem); }
+@media (min-width:1051px) {
+  .cinematic .heroText, .cinematic + .finder { width:min(93%,86rem); }
+  .cinematic + .finder {
+    margin-block-start:-1.15rem;
+    padding:1.2rem clamp(1.1rem,2vw,1.8rem);
+    border:1px solid var(--glass-edge);
+    border-radius:1.1rem;
+    background:var(--surface);
+    box-shadow:var(--shadow);
+  }
+  .finder .marketSearch {
+    background:transparent;
+    border:0;
+    box-shadow:none;
+    padding:0;
+  }
+}
+
+.publicJourney .profileBanner > div { position:absolute; inset-inline:clamp(1rem, 4vw, 3rem); inset-block-end:1.6rem; }
+.publicJourney .profileBanner h1 { position:static; }
+.publicJourney .profileBanner p { margin-block-end:0; }
+@media (max-width:850px) {
+  .page nav.workPermitTabs {
+    display:flex;
+    position:static;
+    width:auto;
+    padding:0;
+    background:transparent;
+    box-shadow:none;
+  }
+}
+.publicJourney .steps { padding-inline-start:1.6rem; }
+.publicJourney .steps a, .publicJourney .publicProcess a:not(.button) { color:var(--accent); }
+.publicJourney .publicJourneyNext { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.publicJourneyNext .publicProcess { margin-block:.5rem; }
+@media (max-width:680px) {
+  .publicJourney .publicJourneyNext { grid-template-columns:1fr; }
+}

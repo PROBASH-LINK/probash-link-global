@@ -113,7 +113,7 @@ export default function App() {
   const [section, detail] = pathname.split("/").slice(1);
   const marketSection = detail && Object.hasOwn(marketSections, section) ? marketSections[section] : null;
   const serviceDetail = services.some((service) => service.slug === section);
-  const showServiceMenu = serviceDetail || ["services", "directory", "work-permits"].includes(section);
+  const publicHeader = showContact || serviceDetail || ["work-permits", "track", "about", "privacy", "terms", "subscriptions", "partnership"].includes(section);
   function changeLang(value: Locale) {
     setLang(value);
     document.documentElement.lang = value;
@@ -142,7 +142,7 @@ export default function App() {
 
   return (
     <Language.Provider value={lang}>
-      <header
+      <header className={publicHeader ? "marketHeader" : undefined}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           const activePanel = event.target instanceof Element
@@ -231,7 +231,7 @@ export default function App() {
                 ))}
               </div>
             </details>
-            {showServiceMenu && <details className="explore servicesMenu" onBlur={(event) => {
+            {publicHeader && <details className="explore servicesMenu" onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
             }}>
               <summary>{lang === "bn" ? "সেবা ও অংশীদার" : lang === "ar" ? "الخدمات والشركاء" : "Services and partners"}</summary>
@@ -299,6 +299,8 @@ export default function App() {
             <Link to="/jobs">{l[1]}</Link>
             <Link to="/careers">{l[2]}</Link>
             <Link to="/professions">{l[9]}</Link>
+            <Link to="/work-permits">{l[11]}</Link>
+            <Link to="/how-it-works">{t("How it works")}</Link>
           </div></section>
           <section><h2>{t("Support and policies")}</h2><div className="footerLinks">
             <Link to="/privacy">{t("Privacy")}</Link><Link to="/terms">{t("Service terms")}</Link>
@@ -307,10 +309,16 @@ export default function App() {
             <Link to="/support">{l[4]}</Link>
             <Link to="/organizations/register">{t("Register an organization →")}</Link>
             <Link to="/login">{l[6]}</Link>
-          </div>
+          </div></section>
+          <section className="footerHelp">
+            <h2>{l[14]}</h2>
             <Link to="/contact" className="footerContact">
-              <strong>{l[14]}</strong><span aria-hidden="true">↗</span>
+              <strong>{t("Contact support")}</strong><span aria-hidden="true">↗</span>
             </Link>
+            <div className="footerLinks">
+              <Link to="/track">{l[12]}</Link>
+              <Link to="/apply">{t("Apply now")}</Link>
+            </div>
           </section>
         </div>
       </footer>

@@ -1,10 +1,21 @@
 import { Form, Link, useSearchParams } from "react-router";
 import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { marketFilters, marketPath, publishedMatches } from "../../config/discovery";
 import { catalog, oepRegistry } from "../../.server/platform";
 import { useLabel, useText } from "../../components/Language";
 export async function loader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams;
-  if (params.get("view") !== "licences") return { published: (await catalog(request)).organizations, registryView: null };
+  if (params.get("view") !== "licences") {
+    const catalogue = await catalog(request);
+    const context = marketFilters(params);
+    context.delete("q");
+    const scoped = ["country", "work", "profession"].some((field) => context.has(field));
+    const names = scoped ? new Set(publishedMatches(catalogue.listings.filter((row) => row.kind === "jobs"), context).map((row) => row.organization)) : null;
+    const published = names ? catalogue.organizations.filter((organization) =>
+      names.has(organization.name) && catalogue.organizations.filter((row) => row.name === organization.name).length === 1
+    ) : catalogue.organizations;
+    return { published, registryView: null };
+  }
   const filters = {
     query: (params.get("q") ?? "").trim().slice(0, 180),
     status_filter: (params.get("status") ?? "").slice(0, 80),
@@ -18,6 +29,8 @@ export default function Directory() {
   const { published, registryView } = useLoaderData<typeof loader>();
   const [params] = useSearchParams();
   const term = params.get("q") ?? "";
+  const context = marketFilters(params);
+  context.delete("q");
   const rows = published.filter((o) =>
     o.name.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()),
   );
@@ -29,7 +42,8 @@ export default function Directory() {
       {registryView ? <LicenceRegistry view={registryView} /> : <>
       <Link to="/organizations/register">{label("Register an organization →")}</Link>
       <p>{label("Organizations with a published directory profile appear here.")}</p>
-      <Form method="get" className="directoryFilter" key={term}>
+      <Form method="get" className="directoryFilter" key={term + context.toString()}>
+        {[...context].map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
         <label>{label("Agency name")}<input name="q" type="search" defaultValue={term} />
         </label>
         <button className="button">{label("Search agencies")}</button>
@@ -37,7 +51,7 @@ export default function Directory() {
       <ul className="linklist">
         {rows.map((x) => (
           <li key={x.id}>
-            <Link to={"/directory/" + x.id}>{x.name} →</Link>
+            <Link to={marketPath("/directory/" + x.id, context)}>{x.name} →</Link>
           </li>
         ))}
       </ul>

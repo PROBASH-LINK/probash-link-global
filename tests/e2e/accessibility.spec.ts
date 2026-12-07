@@ -74,7 +74,9 @@ test("appearance follows the device while the catalogue stays open", async ({ pa
   await expect(root).toHaveCSS("color-scheme", "dark");
   await expect(page.getByRole("heading", { name: "Overseas jobs" })).toBeVisible();
   const report = await new AxeBuilder({ page }).withTags(["wcag2aa"]).analyze();
-  expect(report.violations.map((violation) => violation.id)).toEqual([]);
+  expect(report.violations.flatMap((violation) =>
+    violation.nodes.map((node) => ({ rule: violation.id, target: node.target, detail: node.failureSummary })),
+  )).toEqual([]);
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("color-scheme", "light");
 });

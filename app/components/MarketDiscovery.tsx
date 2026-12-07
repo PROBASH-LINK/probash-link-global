@@ -6,10 +6,12 @@ export function MarketSearch({
   params = new URLSearchParams(),
   action = "/jobs",
   agencies = [],
+  sortable = false,
 }: {
   params?: URLSearchParams;
   action?: string;
   agencies?: string[];
+  sortable?: boolean;
 }) {
   const t = useText();
   const label = useLabel();
@@ -17,7 +19,7 @@ export function MarketSearch({
     <Form
       method="get"
       action={action}
-      className="marketSearch"
+      className={"marketSearch" + (sortable && action === "/jobs" ? " marketSearchSortable" : "")}
       key={params.toString()}
     >
       <label>
@@ -76,6 +78,14 @@ export function MarketSearch({
           ))}
         </select>
       </label>
+      {sortable && <label>
+        {t("Sort results", "ফলাফল সাজান", "ترتيب النتائج")}
+        <select name="sort" defaultValue={params.get("sort") ?? ""}>
+          <option value="">{t("Relevance", "প্রাসঙ্গিকতা", "الصلة")}</option>
+          <option value="name">{t("Title", "পদের নাম", "العنوان")}</option>
+          <option value="country">{t("Location", "কর্মস্থল", "الموقع")}</option>
+        </select>
+      </label>}
       <button className="button">
         {t("Find openings", "চাকরি দেখুন", "عرض الوظائف")}
       </button>
@@ -83,20 +93,26 @@ export function MarketSearch({
   );
 }
 export function PhotoDirectory({
-  kind, limit, featured = false,
+  kind, limit, featured = false, query = "", filters = new URLSearchParams(),
 }: {
   kind: "countries" | "professions";
   limit?: number;
   featured?: boolean;
+  query?: string;
+  filters?: URLSearchParams;
 }) {
   const label = useLabel();
   const items = kind === "countries"
     ? featured ? originalCountryOrder.flatMap((id) => destinations.filter((country) => country.id === id)) : destinations
     : professions;
+  const term = query.trim().toLocaleLowerCase();
+  const visible = items.filter((item) =>
+    [label(item.name), item.name, item.id].some((name) => name.toLocaleLowerCase().includes(term)),
+  );
   return (
     <div className="photoDirectory">
-      {items.slice(0, limit).map((x) => (
-        <Link className="photoTile" to={"/" + kind + "/" + x.id} key={x.id}>
+      {visible.slice(0, limit).map((x) => (
+        <Link className="photoTile" to={{ pathname: "/" + kind + "/" + x.id, search: filters.toString() }} key={x.id}>
           <img
             loading="lazy"
             src={"/images/" + x.image + ".webp"}

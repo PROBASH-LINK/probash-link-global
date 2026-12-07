@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { serviceImages } from "../config/discovery";
+import { marketPath, serviceImages } from "../config/discovery";
 import { services } from "../config/services";
 
 import { useLabel, useText } from "./Language";
 const slides = services.filter((s) => serviceImages[s.slug]);
-export function CinematicHero() {
+export function CinematicHero({ filters = new URLSearchParams() }: { filters?: URLSearchParams }) {
   const t = useText();
   const label = useLabel();
   const [slide, setSlide] = useState(0);
@@ -47,7 +47,8 @@ export function CinematicHero() {
       <picture>
         <img
           key={current.slug}
-          fetchPriority="high"
+          className="heroScene"
+          fetchPriority={slide === 0 ? "high" : "auto"}
           src={"/images/" + serviceImages[current.slug] + ".webp"}
           alt=""
         />
@@ -74,7 +75,7 @@ export function CinematicHero() {
           )}
         </p>
         <div className="actions">
-          <Link className="button" to="/apply">
+          <Link className="button" to={marketPath("/apply", filters)}>
             {t("Start an application", "আবেদন শুরু করুন", "ابدأ طلبك")} ↗
           </Link>
           <Link className="glass" to="/track">
@@ -93,7 +94,7 @@ export function CinematicHero() {
           >
             ←
           </button>
-          <Link to={"/" + current.slug}>{label(current.name)}</Link>
+          <Link to={marketPath("/" + current.slug, filters)}>{label(current.name)}</Link>
           <div className="sceneSelectors" role="group" aria-label={t("Choose a scene", "ছবি নির্বাচন", "اختيار مشهد")}>
             {slides.map((scene, index) => (
               <button type="button" key={scene.slug} aria-current={index === slide || undefined}

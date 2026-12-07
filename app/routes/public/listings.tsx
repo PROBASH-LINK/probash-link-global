@@ -1,7 +1,7 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { useSearchParams } from "react-router";
 import { MarketSearch, WorkTopics } from "../../components/MarketDiscovery";
-import { professions, publishedMatches, workTopics } from "../../config/discovery";
+import { marketFilters, professions, publishedMatches, publishedWorkImage, workTopics } from "../../config/discovery";
 import { catalog } from "../../.server/platform";
 export async function loader({ request }: LoaderFunctionArgs) {
   const kind = new URL(request.url).pathname.startsWith("/jobs")
@@ -24,8 +24,12 @@ export default function Listings() {
   const label = useLabel();
   const t = useText();
   const { kind, rows: published } = useLoaderData<typeof loader>();
-  const [params] = useSearchParams();
+  const [search] = useSearchParams();
+  const params = marketFilters(search);
   const rows = publishedMatches(published, params);
+  const sort = params.get("sort");
+  if (sort === "name") rows.sort((first, second) => first.title.localeCompare(second.title));
+  if (sort === "country") rows.sort((first, second) => first.location.localeCompare(second.location) || first.title.localeCompare(second.title));
   const topic = workTopics.find((work) => work.id === params.get("work"));
   return (
     <section className="wrap page">
@@ -36,7 +40,7 @@ export default function Listings() {
           ? label("Find opportunities through participating recruiting organizations.")
           : label("Explore employment within PROBASH LINK and its partner organizations.")}
       </p>
-      <MarketSearch params={params} action={"/" + kind} agencies={published.map((row) => row.organization)} />
+      <MarketSearch sortable params={params} action={"/" + kind} agencies={published.map((row) => row.organization)} />
       {kind === "jobs" && <div className="jobCategories" role="group" aria-label={label("Professions")}>
         {professions.map((profession) => {
           const next = new URLSearchParams(params);
@@ -59,8 +63,10 @@ export default function Listings() {
           </p>}
         </section>
       )}
+      <p className="resultTotal" role="status">{t("Published results", "প্রকাশিত ফলাফল", "النتائج المنشورة")} · {rows.length}</p>
       <div className="cards">
         {rows.map((x) => (
+
           <Link
             to={{
               pathname: "/" + kind + "/" + x.id,
@@ -69,6 +75,7 @@ export default function Listings() {
             key={x.id}
             className="card"
           >
+            {publishedWorkImage(x) && <img className="serviceArt" src={"/images/" + publishedWorkImage(x) + ".webp"} alt="" loading="lazy" />}
             <small>{x.location}</small>
             <h2>{x.title}</h2>
             <p>{x.organization}</p>

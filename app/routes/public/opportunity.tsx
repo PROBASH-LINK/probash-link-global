@@ -11,7 +11,7 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { catalog, member, posted } from "../../.server/platform";
-import { destinations, workTopics } from "../../config/discovery";
+import { destinations, marketFilters, marketPath, publishedWorkImage, workTopics } from "../../config/discovery";
 import { applicationInput } from "../../core/validation/forms";
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const kind = new URL(request.url).pathname.startsWith("/jobs/")
@@ -28,11 +28,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       throw redirect("/work-permits/" + topic.id + "?" + selection);
     }
   }
-  const listing = (await catalog(request)).listings.find(
+  const { listings, organizations } = await catalog(request);
+  const listing = listings.find(
     (x) => x.id === params.id && x.kind === kind,
   );
   if (!listing) throw new Response(null, { status: 404 });
-  return listing;
+  const profiles = organizations.filter((organization) => organization.name === listing.organization);
+  return { ...listing, agencyId: profiles.length === 1 ? profiles[0].id : undefined, image: publishedWorkImage(listing) };
 }
 export async function action(args: ActionFunctionArgs) {
   const { request, params } = args;
@@ -64,16 +66,18 @@ export default function Opportunity() {
   const x = useLoaderData<typeof loader>();
   const [search] = useSearchParams();
   const result = useActionData<typeof action>();
+  const filters = marketFilters(search);
   return (
     <section className="wrap page narrow">
       <p className="eyebrow">
         {x.kind === "jobs" ? label("Overseas opportunity") : label("Corporate opportunity")}
       </p>
-      <Link className="back" to={{pathname:"/"+x.kind,search:search.toString()}}>{label("← Back to results")}</Link>
-      <h1>{x.title}</h1>
-      <p>
-        {x.organization} · {x.location}
-      </p>
+      <Link className="back" to={marketPath("/" + x.kind, filters)}>{label("← Back to results")}</Link>
+      <div className="opportunityHeading">
+        <h1>{x.title}</h1>
+        <p>{x.agencyId ? <Link to={marketPath("/directory/" + x.agencyId, filters)}><bdi>{x.organization}</bdi></Link> : <bdi>{x.organization}</bdi>} · <bdi>{x.location}</bdi></p>
+        {x.image && <img className="serviceCover" src={"/images/" + x.image + ".webp"} alt="" />}
+      </div>
       <p className="lead">{x.summary}</p>
       <Form method="post">
         <label>{label("Application statement")}<textarea name="statement" minLength={10} maxLength={3000} required />

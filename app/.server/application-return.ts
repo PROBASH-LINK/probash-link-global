@@ -1,4 +1,4 @@
-import { destinations } from "../config/discovery";
+import { destinations, marketFilters, marketPath } from "../config/discovery";
 const name = "plg_application_return";
 function publicApplication(value: string) {
   const [path, search = ""] = value.split("?", 2);
@@ -9,7 +9,7 @@ function publicApplication(value: string) {
   if (
     /^\/(jobs|careers)\/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(path)
   )
-    return path + suffix;
+    return marketPath(path, marketFilters(new URLSearchParams(search), { freeText: false }));
   return /^\/request\/(travel|ticketing|pilgrimage|digital)$/.test(path)
     ? path + suffix
     : null;
