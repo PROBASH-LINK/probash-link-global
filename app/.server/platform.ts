@@ -109,7 +109,12 @@ export async function catalog(request: Request): Promise<Catalog> {
     throw data("Catalog temporarily unavailable", { status: 503 });
   }
 }
-export async function contact(p: {
+export function contactIntakeAvailable(request: Request) {
+  return process.env.VERCEL !== "1" && process.env.NODE_ENV !== "production"
+    && permittedOrigin(request) !== null && existsSync(".local/runtime.json");
+}
+
+export async function contact(request: Request, p: {
   key: string;
   topic: string;
   email: string;
@@ -117,7 +122,7 @@ export async function contact(p: {
 }) {
   // This restricted intake pool is exclusively for the loopback development site.
   // A deployed adapter must supply a trusted ingress rate key and isolated database.
-  if (authConfigured() && process.env.NODE_ENV !== "development")
+  if (!contactIntakeAvailable(request))
     throw data("Contact intake is awaiting its isolated server connection.", {
       status: 503,
     });

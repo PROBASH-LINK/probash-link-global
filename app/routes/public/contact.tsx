@@ -8,15 +8,19 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { randomUUID } from "node:crypto";
-import { contact, posted } from "../../.server/platform";
+import { contact, contactIntakeAvailable, posted } from "../../.server/platform";
 import { contactInput } from "../../core/validation/forms";
 export function loader({ request }: LoaderFunctionArgs) {
   return {
+    available: contactIntakeAvailable(request),
     key: randomUUID(),
     topic: new URL(request.url).searchParams.get("topic"),
   };
 }
 export async function action({ request }: ActionFunctionArgs) {
+  if (!contactIntakeAvailable(request)) {
+    return data({ ok: false, message: "Contact intake is temporarily unavailable." }, { status: 503 });
+  }
   const input = contactInput.safeParse(await posted(request));
   if (!input.success)
     return data(
@@ -24,7 +28,7 @@ export async function action({ request }: ActionFunctionArgs) {
       { status: 400 },
     );
   try {
-    await contact(input.data);
+    await contact(request, input.data);
   } catch (error) {
     const limited = (error as { code?: string }).code === "PL429";
     return data(
@@ -50,8 +54,10 @@ export default function Contact() {
     <section className="wrap page narrow">
       <p className="eyebrow">{label("Support & partnerships")}</p>
       <h1>{label("Contact the team")}</h1>
-      <p className="lead">{label("Choose a topic and leave a short enquiry. Use a fictional address in this local preview.")}</p>
-      {result?.ok ? (
+      {x.available && <p className="lead">{label("Choose a topic and leave a short enquiry. Use a fictional address in this local preview.")}</p>}
+      {!x.available ? (
+        <p role="status">{label("Contact intake is temporarily unavailable.")}</p>
+      ) : result?.ok ? (
         <div className="notice" role="status">
           {label(result.message)}
         </div>

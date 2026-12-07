@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { proposeAvailability, proposeReservedAvailability } from "../../app/.server/model-assistant";
+import { approvedModel, proposeAvailability, proposeReservedAvailability } from "../../app/.server/model-assistant";
 
 const model = "test:local";
 afterEach(() => vi.unstubAllEnvs());
@@ -49,8 +49,20 @@ it("keeps authenticated gateway credentials in the loopback authorization header
 describe("OpenAI availability tool proposals",()=>{
   const cloud="openai:fixture-model";
   function configured() {
+    vi.stubEnv("PLG_PAID_AI_ENABLED","true");
     vi.stubEnv("PLG_OPENAI_MODEL","fixture-model");vi.stubEnv("OPENAI_API_KEY","synthetic-fixture-only");
   }
+  it("keeps paid inference off with stored credentials and a prior reservation", async () => {
+    configured();
+    vi.stubEnv("PLG_PAID_AI_ENABLED", "false");
+    vi.stubEnv("PLG_LOCAL_ASSISTANT_MODEL", model);
+    expect(approvedModel()).toBe(model);
+    const transport = vi.fn();
+    await expect(proposeReservedAvailability({model:cloud, previous:true, cloudReserved:true}, "Pause", transport)).rejects.toThrow();
+    vi.stubEnv("PLG_LOCAL_ASSISTANT_MODEL", cloud);
+    expect(approvedModel()).toBeNull();
+    expect(transport).not.toHaveBeenCalled();
+  });
   const valid={status:"completed",model:"fixture-model-2025-01-01",usage:{input_tokens:120,output_tokens:20},
     output:[{type:"function_call",name:"propose_own_availability",arguments:'{"action":"pause"}'}]};
   it("requires a cloud cost reservation before making a request",async()=>{

@@ -8,8 +8,12 @@ const format = { type: "object", properties: { action: { type: "string", enum: c
 // A local operator must install and approve the same model in both the server and tenant policy.
 export function approvedModel() {
   const cloud = process.env.PLG_OPENAI_MODEL?.trim();
-  if (cloud) return process.env.OPENAI_API_KEY?.trim() && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,90}$/.test(cloud) ? "openai:"+cloud : null;
-  return process.env.PLG_LOCAL_ASSISTANT_MODEL?.trim() || null;
+  if (cloud && process.env.PLG_PAID_AI_ENABLED === "true") {
+    return process.env.OPENAI_API_KEY?.trim() && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,90}$/.test(cloud)
+      ? "openai:" + cloud : null;
+  }
+  const local = process.env.PLG_LOCAL_ASSISTANT_MODEL?.trim();
+  return local && !local.startsWith("openai:") ? local : null;
 }
 export async function proposeAvailability(model: string, task: string, accepting: boolean, transport = fetch) {
   if (!model || model.startsWith("openai:") || approvedModel() !== model || !task.trim() || task.length > 480)

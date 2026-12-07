@@ -5,6 +5,13 @@ import { createHash } from "node:crypto";
 const project = "https://sbrgxhsbpvtatayizjbg.supabase.co";
 const enabled = process.env.PROBASH_LIVE_STORAGE === "1";
 
+async function requireOrdinaryQaAccount(call) {
+  const result = await call("/rest/v1/rpc/global_my_account", {});
+  assert.ok(result.ok, "Could not verify the QA account role");
+  const account = await result.json();
+  assert.ok(account?.office === null, "An ordinary QA account without an executive office is required");
+}
+
 // Creates one identifiable, retry-safe QA file in each designated test application.
 // Inputs belong in process memory. Outputs omit identities, sessions and signed URLs.
 test("hosted private files allow each owner and hide each peer's objects", { skip: !enabled }, async () => {
@@ -25,6 +32,7 @@ test("hosted private files allow each owner and hide each peer's objects", { ski
     assert.ok(auth.ok, "Independent QA sign-in required");
     const user = await auth.json();
     assert.ok(user.email_confirmed_at && user.id, "Verified QA identity required");
+    await requireOrdinaryQaAccount(call);
     const prefix = user.id + "/" + application;
     const lookup = await call("/rest/v1/applications?select=org_id,applicant_id&id=eq." + application);
     assert.ok(lookup.ok, "QA application lookup unavailable");
@@ -109,4 +117,18 @@ test("owner signed links resolve to the expected dev object for both Storage lin
   assert.equal(ownerSignedUrl(full, path).href, full);
   assert.throws(() => ownerSignedUrl(resource, "qa/other/synthetic.pdf"));
   assert.throws(() => ownerSignedUrl("https://example.invalid/storage/v1" + resource, path));
+});
+
+test("storage QA requires an explicitly ordinary account before creating a fixture", async () => {
+  const call = (account) => async (path, args) => {
+    assert.equal(path, "/rest/v1/rpc/global_my_account");
+    assert.deepEqual(args, {});
+    return Response.json(account);
+  };
+  await requireOrdinaryQaAccount(call({ office: null }));
+  for (const office of ["platform_founder", "platform_executive", "unknown"]) {
+    await assert.rejects(requireOrdinaryQaAccount(call({ office })), /ordinary QA account/);
+  }
+  await assert.rejects(requireOrdinaryQaAccount(call({})), /ordinary QA account/);
+  await assert.rejects(requireOrdinaryQaAccount(async () => new Response(null, {status:503})), /verify the QA account role/);
 });
