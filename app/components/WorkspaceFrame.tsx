@@ -19,7 +19,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     dialog.current?.close();
   }, [pathname]);
-  if (!isWorkspaceRoute(pathname) || pathname === "/executive") return children;
+  if (!isWorkspaceRoute(pathname) || /^\/executive\/?$/.test(pathname)) return children;
   const org = /^\/organization\/([\da-f-]{36})(?:\/|$)/i.exec(pathname)?.[1];
   const items = [
     {
@@ -72,6 +72,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
       to={item.to}
       aria-label={item.label}
       title={item.label}
+      onClick={() => dialog.current?.close()}
     >
       <span aria-hidden="true">{item.icon}</span>
       <b>{item.label}</b>

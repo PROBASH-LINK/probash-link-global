@@ -824,7 +824,7 @@ summary {
 }
 .workspaceSummary a:hover, .workspaceSummary a:focus-visible { background:#214760; }
 .workspaceSummary strong { font-size:1.35rem; color:#8ee9f4; }
-#application-reviews, #assigned-workspaces { scroll-margin-block-start:6rem; }
+.deskBody > section[id], #application-reviews, #assigned-workspaces { scroll-margin-block-start:6rem; }
 
 
 .heroDisclosure { color:#e1ebf9; font-size:.85rem; margin-block:.85rem 0; }

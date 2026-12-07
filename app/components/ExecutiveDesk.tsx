@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { curriculum } from "../config/executive-curriculum";
 import {
   counts,
@@ -29,6 +29,7 @@ type Props = {
 const sections = [
   ["overview", "Overview", "◈"],
   ["portfolio", "Organization portfolio", "▦"],
+  ["operating-overview", "Operating overview", "◎"],
   ["agenda", "Daily planner", "◷"],
   ["learning", "Learning academy", "▤"],
   ["governance", "Governance", "◇"],
@@ -178,7 +179,16 @@ export function ExecutiveDesk(p: Props) {
   const text = useLabel();
   const [rail, setRail] = useState(false);
   const org = p.selectedOrg;
-  const [, setQuery] = useSearchParams();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+
+  function selectOrganization(id: string) {
+    const next = new URLSearchParams(search);
+    next.set("org", id);
+    void navigate({ pathname, search: next.toString(), hash: window.location.hash }, {
+      preventScrollReset: true,
+    });
+  }
   const [hash, setHash] = useState("overview");
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -207,7 +217,7 @@ export function ExecutiveDesk(p: Props) {
   ));
   return (
     <div className={"executiveShell" + (rail ? " compact" : "")}>
-      <aside className="deskRail">
+      <aside className="deskRail" aria-label={text("Executive workspace")}>
         <button
           type="button"
           title={text(rail ? "Expand sidebar" : "Collapse sidebar")}
@@ -285,12 +295,7 @@ export function ExecutiveDesk(p: Props) {
                 {text("Organization")}
                 <select
                   value={org}
-                  onChange={(e) =>
-                    setQuery(
-                      { org: e.target.value },
-                      { preventScrollReset: true },
-                    )
-                  }
+                  onChange={(e) => selectOrganization(e.target.value)}
                 >
                   {p.organizations.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -327,7 +332,7 @@ export function ExecutiveDesk(p: Props) {
             <Link to="/account">{text("Security activity")}</Link>
           </div>
         </section>
-        <section className="deskPanel" aria-label={text("Latest report")}>
+        <section id="operating-overview" className="deskPanel" aria-label={text("Latest report")}>
           <h2>{text("Operating overview")}</h2>
           {p.reportUnavailable ? (
             <p role="status">

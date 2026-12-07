@@ -50,6 +50,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let subscriptions = false;
   let retained = false;
   let signAgreements = false;
+  let campaigns = false;
+  let assistant = false;
   let access = {
     placement: false,
     unitName: null as string | null,
@@ -70,7 +72,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue, roles] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue, roles, campaignAccess, assistantAccess] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -94,7 +96,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_demand_access", { target: params.org }),
       client.rpc("global_unit_name_access", { target: params.org }),
       client.rpc("global_role_receipts", { target: params.org }),
+      client.rpc("global_campaign_access", { target: params.org }),
+      client.rpc("global_assistant_access", { target: params.org }),
     ]);
+    campaigns = !campaignAccess.error && campaignAccess.data === true;
+    assistant = !assistantAccess.error && assistantAccess.data === true;
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
     activation = activationAccess.data === true;
@@ -156,6 +162,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       subscriptions,
       retained,
       signAgreements,
+      campaigns,
+      assistant,
       access,
       org: params.org,
     },
@@ -202,7 +210,7 @@ function WorkspaceGroup({ id, title, children }: { id: string; title: string; ch
 export default function Workspace() {
   const ui = useLabel();
   const t = useText();
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, campaigns, assistant, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -212,7 +220,9 @@ export default function Workspace() {
         {scope.organizations.find((o) => o.id === org)?.name ?? ui("My workspaces")}
       </h1>
         <div className="workspaceSummary">
-          <a href="#assigned-workspaces"><strong>{scope.organizations.length}</strong>{ui("My workspaces")}</a>
+          {scope.organizations.length > 0
+            ? <a href="#assigned-workspaces"><strong>{scope.organizations.length}</strong>{ui("My workspaces")}</a>
+            : <span>{t("No assigned organizations yet.", "এখনো কোনো প্রতিষ্ঠান বরাদ্দ হয়নি।", "لم تُسند إليك مؤسسات بعد.")}</span>}
           {org && reviewAccess && <a href="#application-reviews"><strong>{reviews.filter((review) => ["submitted", "under_review"].includes(review.status)).length}</strong>{ui("Awaiting review")}</a>}
           {access.unitName && <span>{ui("Assigned location ·")} <bdi>{access.unitName}</bdi></span>}
         </div>
@@ -253,9 +263,11 @@ export default function Workspace() {
           {activation && <Link to={"/recruitment/activation?org=" + org}>{ui("Recruitment activation")}</Link>}
           {vacancies && <Link to={"/organization/" + org + "/requisitions"}>{ui("Corporate vacancy requests")}</Link>}
           {access.hiring && <Link to={"/organization/" + org + "/hiring"}>{ui("Corporate hiring")}</Link>}
-          {access.crm && (
-            <Link to={"/organization/" + org + "/crm"}>{ui("Lead inbox")}</Link>
-          )}
+        </WorkspaceGroup>
+        <WorkspaceGroup id="workspace-crm" title={t("CRM and tools", "CRM ও সরঞ্জাম", "إدارة العملاء والأدوات")}>
+          {access.crm && <Link to={"/organization/" + org + "/crm"}>{ui("Lead inbox")}</Link>}
+          {campaigns && <Link to={"/organization/" + org + "/campaigns"}>{ui("Campaigns and attribution")}</Link>}
+          {assistant && <Link to={"/organization/" + org + "/assistant"}>{t("AI assistant", "এআই সহকারী", "مساعد الذكاء الاصطناعي")}</Link>}
         </WorkspaceGroup>
         <WorkspaceGroup id="workspace-staff" title={t("Staff workspace", "কর্মীদের কর্মক্ষেত্র", "مساحة عمل الموظفين")}>
           {offboarding && <Link to={"/organization/"+org+"/offboarding"}>{ui("Employee offboarding")}</Link>}

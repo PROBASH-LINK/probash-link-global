@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+import { build } from "esbuild";
+
+test("executive portfolio and mobile workspace keep their own navigation context", async ({ page }) => {
+  const fixture = await build({
+    write: false,
+    bundle: true,
+    jsx: "automatic",
+    platform: "browser",
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    stdin: {
+      resolveDir: process.cwd(),
+      loader: "tsx",
+      contents: `
+        import { createRoot } from "react-dom/client";
+        import { BrowserRouter, MemoryRouter, useSearchParams } from "react-router";
+        import { ExecutiveDesk } from "./app/components/ExecutiveDesk";
+        import { WorkspaceFrame } from "./app/components/WorkspaceFrame";
+        const organizations = [{ id: "alpha", name: "QA Alpha" }, { id: "beta", name: "QA Beta" }];
+        function ExecutiveFixture() {
+          const [query] = useSearchParams();
+          const selected = query.get("org") || "alpha";
+          return <ExecutiveDesk title="Co-Founder & Deputy Managing Director" person="qa-deputy" photo={false}
+            pending={0} ready={0} organizations={organizations} memberships={[organizations[1]]}
+            shortcuts={selected === "beta" ? [{ path:"campaigns", label:"Campaigns and attribution" }] : []}
+            selectedOrg={selected} snapshot={null} reportUnavailable={false}>QA approvals</ExecutiveDesk>;
+        }
+        const mode = new URLSearchParams(location.search).get("view");
+        createRoot(document.getElementById("root")).render(mode === "workspace" ?
+          <MemoryRouter initialEntries={["/workspace"]}><WorkspaceFrame>QA assigned workspaces</WorkspaceFrame></MemoryRouter> :
+          mode === "trailing" ?
+          <MemoryRouter initialEntries={["/executive/"]}><WorkspaceFrame><ExecutiveFixture /></WorkspaceFrame></MemoryRouter> :
+          <BrowserRouter><ExecutiveFixture /></BrowserRouter>);
+      `,
+    },
+  });
+  await page.route("**/__qa_workspace_navigation*", (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<!doctype html><html><body><div id="root"></div><script>' +
+      fixture.outputFiles[0].text.replaceAll("</script", "<\\/script") +
+      "</script></body></html>",
+  }));
+
+  await page.goto("/__qa_workspace_navigation?org=alpha&view=desk#operating-overview");
+  await expect(page.getByRole("heading", { name: "Co-Founder & Deputy Managing Director" })).toBeVisible();
+  const report = page.locator(".deskRail").getByRole("link", { name: "Operating overview" });
+  await expect(report).toHaveAttribute("aria-current", "location");
+  await expect(page.getByRole("link", { name: "Campaigns and attribution" })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Organization", exact: true }).selectOption("beta");
+  await expect(page).toHaveURL(/\?org=beta&view=desk#operating-overview$/);
+  await expect(page.getByRole("link", { name: "Campaigns and attribution" })).toHaveAttribute("href", "/organization/beta/campaigns");
+  await expect(page.getByRole("link", { name: "Open assigned operations" })).toHaveAttribute("href", "/organization/beta");
+
+  await page.goto("/__qa_workspace_navigation?view=trailing");
+  await expect(page.locator(".deskRail")).toHaveCount(1);
+
+  await page.goto("/__qa_workspace_navigation?view=workspace");
+  const opener = page.getByRole("button", { name: "Workspace menu" });
+  await opener.click();
+  const drawer = page.getByRole("dialog", { name: "Workspace navigation" });
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole("link", { name: "My workspaces" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(opener).toBeFocused();
+});

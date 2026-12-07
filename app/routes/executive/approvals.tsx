@@ -252,9 +252,9 @@ export default function Approvals() {
       <Link to="/account">{ui("Profile & security")}</Link>
       <p>{ui("Both executive identities must verify MFA. An independent executive approves the exact organization, module and expiry.")}</p>
       {result && <p role="status">{ui(result.message ?? "")}</p>}
-      <Form method="post">
+      {q.organizations.length > 0 && <Form method="post">
         <input type="hidden" name="intent" value="propose" />
-        <label>{ui("Organization")}<select name="target">
+        <label>{ui("Organization")}<select name="target" key={q.selectedOrg} defaultValue={q.selectedOrg}>
             {q.organizations.map((o) => (
               <option value={o.id} key={o.id}>
                 {o.name}
@@ -274,7 +274,7 @@ export default function Approvals() {
         <label>{ui("Access expires at midnight UTC")}<input type="date" name="until_date" required />
         </label>
         <button className="button">{ui("Submit proposal")}</button>
-      </Form>
+      </Form>}
       <h2>{ui("Pending proposals")}</h2>
       {q.changes.length === 0 ? (
         <p>{ui("No pending proposals.")}</p>
