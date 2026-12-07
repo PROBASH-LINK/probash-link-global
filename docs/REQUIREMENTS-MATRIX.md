@@ -64,7 +64,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M21 | 17 | 0 | 0 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
-| M24 | 1 | 1 | 3 | 0 | 5 |
+| M24 | 1 | 3 | 1 | 0 | 5 |
 | M25 | 2 | 0 | 1 | 1 | 4 |
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 113 verified, 3 partial, 10 pending and 23 externally blocked. Completion: 113/149 (75.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 113 verified, 5 partial, 8 pending and 23 externally blocked. Completion: 113/149 (75.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -219,8 +219,8 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M23-07 | BLOCKED | Verify live supplier issuance and settlement against an authorized supplier account. | supplier credentials and authority |
 | M24-01 | VERIFIED | Match pilgrimage requests to approved offers and record client acceptance. | 009 |
 | M24-02 | PARTIAL | Verify the licensed operator and package version before accepting a pilgrim. | 078 native PostgreSQL operator verification, version-specific booking consent and revocation. Hosted application and per-pilgrim admission pending. |
-| M24-03 | PENDING | Verify applicable eligibility documents and visa for each pilgrim. | pilgrim clearance |
-| M24-04 | PENDING | Assign a group, hotel, flight and transport and show its verified itinerary. | group operations |
+| M24-03 | PARTIAL | Verify applicable eligibility documents and visa for each pilgrim. | 079 native roster, document and visa checks through return, independent clearance, private references and withdrawal passed. Hosted verification pending. |
+| M24-04 | PARTIAL | Assign a group, hotel, flight and transport and show its verified itinerary. | 079 native itinerary coverage, independent review and allocation of cleared travelers passed. Hosted verification pending. |
 | M24-05 | PENDING | Require support coverage and reconciled package payment before closing a group booking. | field support and payments |
 | M25-01 | VERIFIED | Freeze milestones at quotation and require customer acceptance of each submitted revision before delivery. | 049 |
 | M25-02 | VERIFIED | Change accepted scope, price or dates only after owner consent and preserve prior terms. | 050 |

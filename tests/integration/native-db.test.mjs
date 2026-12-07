@@ -3317,3 +3317,47 @@ test("pilgrimage acceptance binds the licensed operator, independently verified 
   assert.ok(result.packages[0].selected);await as(md,"aal2");await db.query(decide,[tenant,edition,"revoke"]);
   await as(clientA);result=(await db.query(desk,[null,order])).rows[0].d;assert.equal(result.packages[0].status,"revoked");assert.ok(result.packages[0].selected);
 });
+
+async function pilgrimBookingFixture(){
+  for(const f of ["078_pilgrimage_packages","079_pilgrim_clearance_itinerary"])
+    await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M24","order.fulfil");await grant(tenant,reviewer,"M24","group.manage");await grant(tenant,reviewer,"M24","group.verify");
+  await grant(tenant,md,"M24","operator.verify");await grant(tenant,md,"M24","pilgrim.verify");await grant(tenant,dmd,"M24","group.verify");
+  const [offer,edition]=Array.from({length:2},()=>randomUUID());
+  await db.query("insert into public.service_offers values($1,$2,'pilgrimage','QA Umrah group','QA licence',true,now()+interval '1 month')",[offer,tenant]);
+  await as(clientA);const req=(await db.query("select public.global_request($1,'pilgrimage','QA group','QA family booking') id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) id",[req,offer])).rows[0].id;
+  await as(reviewer);await db.query("select public.global_order_quote($1,$2,'QA travel terms',250,'USD',now()+interval '2 days')",[tenant,order]);
+  await db.query("select public.global_pilgrimage_package_propose($1,$2,$3,'A','QA package',current_date+2,current_date+6,'QA operator licence',current_date+30,'QA official evidence','QA package traveler rules',true)",[tenant,offer,edition]);
+  await as(md,"aal2");await db.query("select public.global_pilgrimage_package_review($1,$2,'approved','QA checked licence')",[tenant,edition]);
+  await as(clientA);await db.query("select public.global_pilgrimage_accept($1,$2,250,'USD','QA confirmed terms')",[order,edition]);
+  return {order,edition};
+}
+test("pilgrim evidence and group itinerary require separate checks and keep customer rosters isolated",async()=>{
+  const {order,edition}=await pilgrimBookingFixture();
+  const [person,bad,good,group,wrong]=Array.from({length:5},()=>randomUUID());
+  await grant(secondTenant,clientB,"M24","pilgrim.verify");const submit="select public.global_pilgrim_submit($1,$2,$3,$4,'QA private document set','QA visa approval',current_date+$5::int)";
+  const review="select public.global_pilgrim_check($1,$2,$3,$4,'QA document examiner')";
+  const allocate="select public.global_pilgrim_allocate($1,$2,$3,$4,'QA boarding manifest')";
+  const prepare="select public.global_pilgrim_group($1,$2,$3,'QA Group A','QA confirmed flights','QA hotel booking','QA transfer confirmation','QA field duty contact',current_date+2,current_date+$4::int)";
+  const verify="select public.global_pilgrim_group_decide($1,$2,$3,'approved','QA supplier confirmations')";
+  const roster="select public.global_pilgrim_roster($1,$2) d";
+  await as(clientB,"aal2");await denied(roster,[secondTenant,order]);await denied(submit,[order,person,bad,"QA traveler",30]);
+  await as(clientA);await db.query(submit,[order,person,bad,"QA traveler",4]);await db.query(submit,[order,wrong,randomUUID(),"QA withdrawn traveler",20]);
+  await db.query("select public.global_pilgrim_withdraw($1,$2,'QA booking correction')",[order,wrong]);
+  await as(md,"aal2");await denied(review,[tenant,order,bad,"cleared"],"23514");await db.query(review,[tenant,order,bad,"returned"]);
+  await as(clientA);await db.query(submit,[order,person,good,"QA traveler",6]);await as(reviewer);
+  await denied(prepare,[tenant,order,group,5],"23514");await db.query(prepare,[tenant,order,group,6]);await denied(allocate,[tenant,order,person,group],"23514");
+  await as(reviewer,"aal2");await denied(verify,[tenant,order,group]);await as(dmd,"aal2");await db.query(verify,[tenant,order,group]);
+  await as(reviewer);await denied(allocate,[tenant,order,person,group],"23514");await as(md,"aal2");await db.query(review,[tenant,order,good,"cleared"]);
+  await as(reviewer);await db.query(allocate,[tenant,order,person,group]);await db.query(allocate,[tenant,order,person,group]);
+  const operations=(await db.query(roster,[tenant,order])).rows[0].d;
+  assert.ok(operations.travelers.every(t=>t.checks.every(c=>c.documents===null && c.visa===null)));
+  await as(clientA);const own=(await db.query(roster,[null,order])).rows[0].d;
+  assert.equal(own.travelers.find(t=>t.id===person).checks[1].visa,"QA visa approval");
+  assert.equal(own.groups[0].hotel,"QA hotel booking");assert.equal(own.groups[0].support,"QA field duty contact");
+  assert.equal(own.travelers.find(t=>t.id===wrong).withdrawn,"QA booking correction");
+  await denied("select public.global_pilgrim_withdraw($1,$2,'QA post allocation')",[order,person],"23514");
+  await as(md,"aal2");await db.query("select public.global_pilgrimage_package_review($1,$2,'revoke','QA licence withdrawn')",[tenant,edition]);
+  await as(clientA);await denied(submit,[order,randomUUID(),randomUUID(),"QA late traveler",20],"23514");
+});

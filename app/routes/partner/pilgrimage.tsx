@@ -31,7 +31,7 @@ export async function action({request,params}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function Pilgrimage(){
-  const {desk,org,attempt}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
+  const {desk,org,order,attempt}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
   return <section className="wrap page narrow"><Link to={org?"/organization/"+org:"/track/orders"}>{org?"Organization workspace":"My orders"}</Link><h1>Pilgrimage booking</h1>
     {response && <p role="status">{response.message}</p>}{desk.price && <p>Quotation · {desk.currency} {desk.price} · {desk.status}</p>}
     {desk.provide && <details><summary>Submit package and operator licence</summary><Form method="post"><input type="hidden" name="intent" value="propose"/>
@@ -42,6 +42,7 @@ export default function Pilgrimage(){
       <label>Issuing authority evidence<input name="source" required minLength={4} maxLength={180}/></label><label>Eligibility and required documents<textarea name="conditions" required minLength={10} maxLength={1200}/></label>
       <label>Visa required for this package<select name="visa" required><option value="yes">Yes</option><option value="no">No, as stated in the verified conditions</option></select></label>
       <button>Submit package for independent verification</button></Form></details>}
+    {desk.consent && (!org || desk.provide) && <Link to={(org?"/organization/"+org:"/track")+"/orders/"+order+"/pilgrims"}>Pilgrims and group itinerary</Link>}
     {!desk.packages.length && <p>No package available for this booking.</p>}{desk.packages.map(p=><article className="card" key={p.id}><h2>{p.title} · {p.revision}</h2>
       <p>{p.departs} to {p.returns} · {p.status}</p><p>Operator licence · {p.licence} · valid through {p.until}</p>
       <p>{p.eligibility}</p><p>{p.visa?"Visa verification required":"Visa exemption to be documented"}</p>

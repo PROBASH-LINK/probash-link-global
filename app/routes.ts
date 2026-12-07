@@ -31,6 +31,8 @@ export default [
   route("organization/:org/orders", "routes/partner/orders.tsx", {
     id: "providerOrders",
   }),
+  route("track/orders/:order/pilgrims", "routes/partner/pilgrims.tsx", { id: "customerPilgrims" }),
+  route("organization/:org/orders/:order/pilgrims", "routes/partner/pilgrims.tsx", { id: "operatorPilgrims" }),
   route("track/orders/:order/pilgrimage", "routes/partner/pilgrimage.tsx", { id: "customerPilgrimage" }),
   route("organization/:org/orders/:order/pilgrimage", "routes/partner/pilgrimage.tsx", { id: "providerPilgrimage" }),
   route("track/orders/:order/tickets", "routes/partner/ticket-servicing.tsx", { id: "customerTicketService" }),
