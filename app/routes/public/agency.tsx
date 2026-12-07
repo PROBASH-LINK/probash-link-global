@@ -64,7 +64,8 @@ export default function Agency() {
       <section id="registration" aria-labelledby="agency-registration-title">
         <h2 id="agency-registration-title">{t("Registration information", "নিবন্ধন তথ্য", "معلومات التسجيل")}</h2>
         <p>{label("For registration documents or service terms, contact support and quote the organization name.")}</p>
-        <Link className="button" to="/contact">{label("Contact support")}</Link>
+        <Link className="button" to="/contact">{label("Contact support")}</Link>{" "}
+        <Link to="/directory?view=licences">{label("RL licence verification")} →</Link>
       </section>
     </section>
   );

@@ -134,6 +134,7 @@ export default function App() {
     [l[8], "/countries"],
     [l[9], "/professions"],
     [l[10], "/directory"],
+    [t("RL licence verification"), "/directory?view=licences"],
     [l[11], "/work-permits"],
     [l[12], "/track"],
     [l[13], "/verify"],
@@ -292,6 +293,7 @@ export default function App() {
           <section><h2>{l[5]}</h2><div className="footerLinks">
             <Link to="/about">{t("About")}</Link>
             <Link to="/directory">{l[10]}</Link>
+            <Link to="/directory?view=licences">{t("RL licence verification")}</Link>
             <Link to="/countries">{l[8]}</Link>
             <Link to="/subscriptions">{t("Subscriptions")}</Link>
             <Link to="/jobs">{l[1]}</Link>

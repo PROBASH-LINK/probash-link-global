@@ -294,3 +294,8 @@ Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design inte
 | D02 / M09-06 · Official WhatsApp | GLOBAL contact route is the verified fallback. The Original sender and its configuration belong to Original. | GLOBAL messaging owner | Configure a separately approved GLOBAL sender and nominate one consenting test recipient. |
 | D02 / M05-09, M20-08 · Legal text and commercial notices | Public routes link to current guidance. Final statutory retention, refunds, fee and privacy wording requires owner sign-off. | GLOBAL legal, privacy and finance owners | Approve the exact versioned public policies and related finance rules. |
 | D02 · Staff Android entry | The Original download is specific to its own environment. | GLOBAL mobile owner | Approve a signed GLOBAL Android artifact and where its verified download will be hosted. |
+
+
+### National RL registry evidence
+
+The local National RL Registry extends D06 and M15-04 with a separate, read-only public projection, manual full-snapshot import, source and history controls. Official source checks identified three Original RL references and two unresolved names. Dataset reuse, migration 087 on GLOBAL dev, the first approved import and partner mapping are separately tracked in [OEP registry approval](OEP-REGISTRY-APPROVAL.md). Hosted QA authorization is limited to the named GLOBAL dev project and the existing M12-04, D08, D13, M26-04 and D11 criteria.

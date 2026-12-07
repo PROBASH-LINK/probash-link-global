@@ -254,3 +254,26 @@ test("service dropdown and return navigation keep Original discovery context", a
   await expect(page).toHaveURL(/\/jobs\?q=operations&agency=Development\+Training\+Agency$/);
   await expect(page.locator("footer .footerContact")).toHaveAttribute("href", "/contact");
 });
+
+
+test("national licence verification keeps the OEP source and GLOBAL directory separate", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/directory?view=licences");
+  await expect(page.getByRole("heading", { name: "National Recruiting Agency Registry" })).toBeVisible();
+  const official = page.getByRole("link", { name: "Verify on the official OEP website" });
+  await expect(official).toHaveAttribute("href", "https://www.oep.gov.bd/agencies");
+  await page.getByRole("searchbox", { name: "RL number or agency name" }).fill("RL-০০৩৩");
+  await page.getByLabel("Licence status").selectOption("Active");
+  await page.getByLabel("Validity date").selectOption("current");
+  await page.getByRole("button", { name: "Search licences" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("RL-০০৩৩");
+  await expect(page.getByRole("searchbox")).toHaveValue("RL-০০৩৩");
+  await expect(page.getByLabel("Licence status")).toHaveValue("Active");
+  await expect(page.getByLabel("Validity date")).toHaveValue("current");
+  await page.getByLabel("Navigation language").selectOption("bn");
+  await expect(page.getByRole("heading", { name: "জাতীয় রিক্রুটিং এজেন্সি রেজিস্ট্রি" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "সরকারি OEP সাইটে যাচাই করুন" })).toBeVisible();
+  await page.getByRole("link", { name: "GLOBAL প্রোফাইল", exact: true }).click();
+  await expect(page).toHaveURL(/\/directory$/);
+  await expect(page.getByRole("heading", { name: "জাতীয় রিক্রুটিং এজেন্সি রেজিস্ট্রি" })).toHaveCount(0);
+});

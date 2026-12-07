@@ -96,6 +96,7 @@ export default function Register() {
     <section className="wrap page narrow">
       <Link to="/directory"><LocalText value={"← Agency directory"} /></Link>
       <h1><LocalText value={"Organization registration"} /></h1>
+      <Link to="/directory?view=licences"><LocalText value={"RL licence verification"} /> →</Link>
       <p>
         <LocalText value={"Submit the legal identity for independent review. Account assignment and operational activation require separate authorization."} />
       </p>

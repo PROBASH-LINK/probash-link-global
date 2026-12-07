@@ -260,7 +260,8 @@ export function ExecutiveDesk(p: Props) {
             <p className="officeKicker">{text("Executive workspace")}</p>
             <h1>{p.title}</h1>
             {p.name && <p>{p.name}</p>}
-            <Link to="/account">{text("Profile & security")} →</Link>
+            <Link to="/account">{text("Profile & security")} →</Link>{" · "}
+            <Link to="/directory?view=licences">{text("RL licence verification")} →</Link>
           </div>
         </section>
         <div className="deskMetrics">

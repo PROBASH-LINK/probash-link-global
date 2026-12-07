@@ -109,6 +109,37 @@ export async function catalog(request: Request): Promise<Catalog> {
     throw data("Catalog temporarily unavailable", { status: 503 });
   }
 }
+export type OepRegistry = {
+  retrievedAt: string | null;
+  recordCount: number;
+  total: number;
+  statuses: string[];
+  rows: { rl: string; name: string; address: string; phone: string | null; status: string; validityText: string }[];
+};
+export async function oepRegistry(request: Request, filters: {
+  query: string;
+  status_filter: string;
+  validity: string;
+  page: number;
+}): Promise<OepRegistry | null> {
+  try {
+    if (process.env.VERCEL !== "1" && permittedOrigin(request) !== null) {
+      const result = await localPool().query<{ registry: OepRegistry }>(
+        "select public.global_search_oep_registry($1,$2,$3,$4) as registry",
+        [filters.query, filters.status_filter, filters.validity, filters.page],
+      );
+      return result.rows[0]?.registry ?? null;
+    }
+    if (process.env.PLG_OEP_REGISTRY_HOSTED_ENABLED !== "1") return null;
+    const { client } = session(request);
+    if (!client) return null;
+    const { data: result, error } = await client.rpc("global_search_oep_registry", filters);
+    return error ? null : result as OepRegistry;
+  } catch {
+    return null;
+  }
+}
+
 export function contactIntakeAvailable(request: Request) {
   return process.env.VERCEL !== "1" && process.env.NODE_ENV !== "production"
     && permittedOrigin(request) !== null && existsSync(".local/runtime.json");
