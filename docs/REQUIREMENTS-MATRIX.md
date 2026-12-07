@@ -255,7 +255,7 @@ The business inventory above keeps its original identifiers and evidence. The si
 | D07 | VERIFIED | Find the six service categories and retain the selected country through the safe private application handoff. | Service routes, Chrome and application-return unit tests. |
 | D08 | PARTIAL | Verify a private document digest and a customer receipt without disclosing another owner's records. | Scoped document and receipt tests passed. Hosted two-owner proof remains M12-04. |
 | D09 | VERIFIED | Open the updated Founder desk in the actual Founder session and navigate from its mobile drawer. | Local Chrome displayed Founder & Managing Director, overview, governance, planner and learning. Mobile drawer opened and closed at 390px. |
-| D10 | PARTIAL | Open the updated Deputy desk in the actual Co-Founder session. | Both role renderings passed. The connected Chrome account returned the Founder office. Capture the distinct Deputy office on the revised route. |
+| D10 | VERIFIED | Open the updated Deputy desk in the actual Co-Founder session. | The existing authenticated Chrome tab at localhost:5175/executive displayed Co-Founder & Deputy Managing Director, Management & intelligence, Operating overview, Daily planner, Learning journal, Entitlement approvals and Pending proposals. This was a read-only check of the already-open dashboard. |
 | D11 | PARTIAL | Read portfolio reports and authorized demand by country workflow and advertised profession. | Snapshot, empty-state and demand aggregation coverage. A populated independent executive report remains M26-04. |
 | D12 | VERIFIED | Use the daily planner and read the ten original personal academy lessons with separate local preferences per identity. | Executive learning Chrome test; local planner and learning controls were present in the authenticated Founder preview. |
 | D13 | PARTIAL | Reach entitled organization, staff, partner, representative and client actions through the shared workspace. | Existing authorized workspace and application tracking opened in Chrome. Separate scoped cases remain M04-05, M11-05, M17-04 and M21-08. |
@@ -263,7 +263,7 @@ The business inventory above keeps its original identifiers and evidence. The si
 | D15 | VERIFIED | Use light and dark presentation, a keyboard-accessible mobile drawer and public content across 320 to 1440px. | Responsive Chrome coverage at 320, 390, 768, 1024 and 1440px plus the live Founder mobile check. |
 | D16 | VERIFIED | Reach the working account, tracking, complaints, support and verification entry points from shared navigation. | Application, tracking, public navigation and access-control tests. |
 
-Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design integration: 11 verified, 5 partial, 0 blocked or pending out of 16. Combined: 131 verified, 10 partial, 24 blocked, 0 pending out of 165 (79.4% verified). Release approval remains separate.
+Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design integration: 12 verified, 4 partial, 0 blocked or pending out of 16. Combined: 132 verified, 9 partial, 24 blocked, 0 pending out of 165 (80.0% verified). Release approval remains separate.
 
 ## Consolidated approvals and acceptance inputs
 
@@ -281,5 +281,5 @@ Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design inte
 | M27-04, M27-05 | Device owner and AI budget owner | Verify microphone dictation on a supported device. Paid AI stays disabled while authorized spending is zero. |
 | M28-03 | Security and compliance owners | Review individual privileged-routine findings and record control evidence and disposition; metadata-only screening does not establish every execution branch. |
 | M28-04 | Backup owner and independent recovery operator | Provide an authorized backup manifest and isolated destination. Rehearse Auth and object restoration, compare digests and retest two-tenant access. |
-| D10, D14 | Co-Founder and product localization team | Present the already authenticated Deputy tab. Finish remaining operational translations and review language-specific content. |
+| D14 | Product localization team | Finish remaining operational translations and review language-specific content. |
 | Release | Project and production owners | Review the checks, residual risks and acceptance evidence before authorizing any push, merge or deployment. |
