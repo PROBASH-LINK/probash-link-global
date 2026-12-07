@@ -3486,3 +3486,22 @@ test("operating report stores UTC overlap, missing denominators and currency pro
  await db.query("reset role");await db.query("update global_private.campaign_spend set amount=90 where id=$1",[receipt]);
  await as(dmd,"aal2");assert.deepEqual((await db.query(read,[tenant,attempt])).rows[0].d[0].metrics.operating,snapshot);
 });
+
+test("field-only managers can change assigned unit names but cannot alter registered identity, authority or adjacent units",async()=>{
+ await rehearseStaffPlacement();
+ await db.query((await readFile("supabase/migrations/202612040085_restricted_organization_fields.sql","utf8")).trim().slice(6,-7));
+ await grant(tenant,reviewer,"M03","unit.rename");await grant(tenant,clientA,"M03","unit.rename");await grant(secondTenant,clientB,"M03","unit.rename");
+ const [branch,dept,other,otherDept]=Array.from({length:4},()=>randomUUID());
+ await db.query("insert into global_private.organization_units(id,org_id,kind,parent_id,name) values($1,$5,'branch',null,'QA East'),($2,$5,'department',$1,'QA East desk'),($3,$5,'branch',null,'QA West'),($4,$5,'department',$3,'QA West desk')",[branch,dept,other,otherDept,tenant]);
+ await db.query("update public.memberships set unit_id=case when person_id=$1 then $3::uuid else $4::uuid end where org_id=$5 and person_id in($1,$2)",[reviewer,clientA,branch,dept,tenant]);
+ const desk="select public.global_unit_name_desk($1) d",rename="select public.global_unit_name_change($1,$2,$3,$4)";
+ await as(clientA,"aal2");assert.deepEqual((await db.query(desk,[tenant])).rows[0].d.map(x=>x.id),[dept]);await denied(rename,[tenant,branch,1,"QA beyond department"]);
+ await as(reviewer);await denied(rename,[tenant,dept,1,"QA MFA"]);await as(reviewer,"aal2");await db.query(rename,[tenant,dept,1,"QA East counter"]);
+ await denied(rename,[tenant,dept,1,"QA stale"],"40001");await denied(rename,[tenant,otherDept,1,"QA wrong branch"]);
+ await denied("select public.global_structure_change($1,$2,'archive',null,null,1)",[tenant,branch]);
+ await denied("update public.organizations set code='testing',active=false,display_name='other' where id=$1",[tenant]);
+ await denied("update public.organization_registrations set legal_name='other',licence='wrong',country='US',status='declined' where org_id=$1",[tenant]);
+ await denied("update public.memberships set active=false where org_id=$1",[tenant]);await denied("update public.permission_grants set expires_at=null where org_id=$1",[tenant]);
+ await as(clientB,"aal2");await denied(desk,[tenant]);await db.query("reset role");await db.query("update public.memberships set unit_id=$1 where org_id=$2 and person_id=$3",[other,tenant,reviewer]);
+ await as(reviewer,"aal2");await denied(rename,[tenant,dept,2,"QA after transfer"]);assert.deepEqual(new Set((await db.query(desk,[tenant])).rows[0].d.map(x=>x.id)),new Set([other,otherDept]));
+});

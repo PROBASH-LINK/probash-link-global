@@ -38,6 +38,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let personnelChanges = false;
   let staffReviews = false;
   let offboarding = false;
+  let unitNames=false;
   let employerDemands=false;
   let brandDomains=false;
   let pilgrimRosters: {id:string;title:string}[] = [];
@@ -66,7 +67,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -88,6 +89,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_pilgrim_work_queue", { target: params.org }),
       client.rpc("global_brand_access", { target: params.org }),
       client.rpc("global_demand_access", { target: params.org }),
+      client.rpc("global_unit_name_access", { target: params.org }),
     ]);
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
@@ -102,6 +104,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     staffReviews = staffReviewAccess.data === true;
     offboarding = exitAccess.data === true;
     pilgrimageReviews = packageQueue.data ?? [];
+    unitNames = fieldQueue.data === true;
     employerDemands = demandQueue.data === true;
     brandDomains = brandQueue.data === true;
     pilgrimRosters = rosterQueue.data ?? [];
@@ -137,6 +140,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       staffReviews,
       offboarding,
       pilgrimageReviews,
+      unitNames,
       employerDemands,
       brandDomains,
       pilgrimRosters,
@@ -179,7 +183,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, flights, subscriptions, retained, signAgreements, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -211,7 +215,7 @@ export default function Workspace() {
         )}
         {canDelegate && <Link to={"/organization/" + org + "/delegation"}>Delegated permissions</Link>}
         {access.placement && <Link to={"/organization/" + org + "/employees"}>Staff assignments</Link>}
-        {access.structure && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
+        {(access.structure || unitNames) && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
         {signAgreements && <Link to={"/organization/"+org+"/agreements"}>Agreements and partner settlements</Link>}
         {retained && <Link to={"/organization/"+org+"/records"}>Retained records</Link>}
         {subscriptions && <Link to={"/work/subscriptions?org="+org}>Subscription management</Link>}

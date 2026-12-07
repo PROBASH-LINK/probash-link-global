@@ -22,7 +22,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   if (!z.uuid().safeParse(params.org).success)
     throw data("Organization unavailable", { status: 404, headers });
-  const r = await client.rpc("global_structure_desk", { target: params.org });
+  let r = await client.rpc("global_structure_desk", { target: params.org });
+  const limited=r.error?.code==="42501";
+  if(limited)r=await client.rpc("global_unit_name_desk",{target:params.org});
   if (r.error)
     throw data("Organization structure unavailable", {
       status: r.error.code === "42501" ? 403 : 503,
@@ -30,6 +32,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     });
   return data(
     {
+      limited,
       units: r.data as Unit[],
       org: params.org!,
       branchId: randomUUID(),
@@ -40,7 +43,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 }
 const command = z.object({
   unit: z.uuid(),
-  operation: z.enum(["branch", "department", "rename", "archive"]),
+  operation: z.enum(["branch", "department", "rename", "archive", "scoped_rename"]),
   name: z.string().trim().min(2).max(120).optional(),
   parent: z.uuid().optional(),
   revision: z
@@ -57,7 +60,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: 400, headers },
     );
   const x = parsed.data;
-  const r = await client.rpc("global_structure_change", {
+  const r = x.operation==="scoped_rename" ? await client.rpc("global_unit_name_change",{target:params.org,unit:x.unit,expected:x.revision,label:x.name}) : await client.rpc("global_structure_change", {
     target: params.org,
     unit: x.unit,
     operation: x.operation,
@@ -80,7 +83,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
   return data({ message: "Organization structure saved." }, { headers });
 }
-function Editing({ unit }: { unit: Unit }) {
+function Editing({ unit,limited=false }: { unit: Unit; limited?:boolean }) {
   return (
     <details>
       <summary>Manage {unit.name}</summary>
@@ -97,23 +100,26 @@ function Editing({ unit }: { unit: Unit }) {
             required
           />
         </label>
-        <button name="operation" value="rename">
+        <button name="operation" value={limited?"scoped_rename":"rename"}>
           Rename
         </button>
       </Form>
-      <Form method="post">
+      {!limited && <Form method="post">
         <input type="hidden" name="unit" value={unit.id} />
         <input type="hidden" name="revision" value={unit.revision} />
         <button name="operation" value="archive">
           Archive {unit.kind}
         </button>
-      </Form>
+      </Form>}
     </details>
   );
 }
 export default function Structure() {
-  const { units, org, branchId, departmentId } = useLoaderData<typeof loader>(),
+  const { units, org, branchId, departmentId, limited } = useLoaderData<typeof loader>(),
     res = useActionData<typeof action>();
+  if(limited)return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link>
+    <h1>Assigned branch and department names</h1>{res && <p role="status">{res.message}</p>}
+    {units.map(u=><article className="card" key={u.id}><h2>{u.name}</h2><Editing unit={u} limited/></article>)}</section>;
   const branches = units.filter((u) => u.kind === "branch" && u.active),
     archived = units.filter((u) => !u.active);
   return (
