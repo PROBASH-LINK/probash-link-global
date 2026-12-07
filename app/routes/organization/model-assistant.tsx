@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -55,25 +56,26 @@ export async function action({ request, params }: ActionFunctionArgs) {
   return recorded.error ? reply("Your suggestion could not be recorded.",409) : reply("Suggestion recorded.");
 }
 export default function ModelAssistant() {
+  const operationalLabel = useLabel();
   const q=useLoaderData<typeof loader>(), result=useActionData<typeof action>();
   return <section className="wrap page narrow">
-    <Link to={"/organization/"+q.target+"/crm"}>← Lead inbox</Link>
-    <h1>CRM availability assistant</h1>
-    {result && <p role="status">{result.message}</p>}
+    <Link to={"/organization/"+q.target+"/crm"}><LocalText value={"← Lead inbox"} /></Link>
+    <h1><LocalText value={"CRM availability assistant"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
     {q.ready ? <Form method="post">
       <input type="hidden" name="intent" value="propose"/><input type="hidden" name="id" value={q.requestId}/>
       <input type="hidden" name="displayedModel" value={q.model??""}/>
-      {q.cloud && <p>Your request and your current availability will be sent to OpenAI ({q.model?.slice(7)}).</p>}
-      <label>Your request in Bangla or English<textarea name="task" required maxLength={480} placeholder="Pause new lead assignments"/></label>
-      <button className="button">{q.cloud?"Send to OpenAI for a suggestion":"Preview suggestion"}</button>
-    </Form> : <p>The model assistant is awaiting approved provider and organization settings.</p>}
-    {q.jobs.length > 0 && <h2>My recent requests</h2>}
+      {q.cloud && <p><LocalText value={"Your request and your current availability will be sent to OpenAI ("} />{q.model?.slice(7)}).</p>}
+      <label><LocalText value={"Your request in Bangla or English"} /><textarea name="task" required maxLength={480} placeholder={operationalLabel("Pause new lead assignments")}/></label>
+      <button className="button">{q.cloud?operationalLabel("Send to OpenAI for a suggestion"):operationalLabel("Preview suggestion")}</button>
+    </Form> : <p><LocalText value={"The model assistant is awaiting approved provider and organization settings."} /></p>}
+    {q.jobs.length > 0 && <h2><LocalText value={"My recent requests"} /></h2>}
     {q.jobs.map(j=><article className="card" key={j.id}>
-      <h3>{j.suggestion ? labels[j.suggestion] : j.state === "failed" ? "Model request failed" : "Request reserved"}</h3>
+      <h3>{j.suggestion ? operationalLabel(labels[j.suggestion]) : j.state === "failed" ? operationalLabel("Model request failed") : operationalLabel("Request reserved")}</h3>
       <p>{j.state} · <time dateTime={j.created_at}>{new Date(j.created_at).toUTCString()}</time></p>
-      {j.suggestion === "status" && <p>{j.previous ? "Accepting new leads at the time of the request." : "Assignments were paused at the time of the request."}</p>}
+      {j.suggestion === "status" && <p>{j.previous ? operationalLabel("Accepting new leads at the time of the request.") : operationalLabel("Assignments were paused at the time of the request.")}</p>}
       {j.confirmable && <Form method="post"><input type="hidden" name="intent" value="confirm"/><input type="hidden" name="id" value={j.id}/>
-        <button className="button">Confirm · {j.suggestion && labels[j.suggestion]}</button></Form>}
+        <button className="button"><LocalText value={"Confirm ·"} /> {j.suggestion && operationalLabel(labels[j.suggestion])}</button></Form>}
     </article>)}
   </section>;
 }

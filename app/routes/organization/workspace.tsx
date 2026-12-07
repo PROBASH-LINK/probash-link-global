@@ -1,4 +1,4 @@
-import { useLabel } from "../../components/Language";
+import { LocalText, useLabel } from "../../components/Language";
 import {
   Form,
   Link,
@@ -199,9 +199,9 @@ export default function Workspace() {
         {scope.organizations.find((o) => o.id === org)?.name ?? ui("My workspaces")}
       </h1>
       </div>
-      {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||"No operational permissions assigned"}</p>)}
-      {access.unitName && <p>Assigned location · {access.unitName}</p>}
-      <nav className="workspaceLinks" aria-label="Assigned workspaces">
+      {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||ui("No operational permissions assigned")}</p>)}
+      {access.unitName && <p><LocalText value={"Assigned location ·"} /> {access.unitName}</p>}
+      <nav className="workspaceLinks" aria-label={ui("Assigned workspaces")}>
         <Link to="/employee/invitations">{ui("Staff invitations")}</Link>
         <Link to="/organizations/register">{ui("Organization registration")}</Link>
         <Link to="/account">{ui("Profile & security")}</Link>
@@ -228,8 +228,8 @@ export default function Workspace() {
         {flights && <Link to={"/organization/" + org + "/departures"}>{ui("Departures and airport receiving")}</Link>}
         {employerDemands && <Link to={"/organization/"+org+"/employer-demands"}>{ui("Overseas employer demand")}</Link>}
         {brandDomains && <Link to={"/organization/"+org+"/brand-domains"}>{ui("Verified brand domains")}</Link>}
-        {pilgrimRosters.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrims"}>Pilgrim roster · {p.title}</Link>)}
-        {pilgrimageReviews.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrimage"}>Review pilgrimage package · {p.title}</Link>)}
+        {pilgrimRosters.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrims"}><LocalText value={"Pilgrim roster ·"} /> {p.title}</Link>)}
+        {pilgrimageReviews.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrimage"}><LocalText value={"Review pilgrimage package ·"} /> {p.title}</Link>)}
         {offboarding && <Link to={"/organization/"+org+"/offboarding"}>{ui("Employee offboarding")}</Link>}
         {staffReviews && <Link to={"/organization/"+org+"/staff-reviews"}>{ui("Confidential staff reviews")}</Link>}
         {personnelChanges && <Link to={"/organization/"+org+"/personnel-changes"}>{ui("Promotions and transfers")}</Link>}
@@ -253,7 +253,7 @@ export default function Workspace() {
           </Link>
         ))}
       </nav>
-      {result && <p role="status">{result.message}</p>}
+      {result && <p role="status">{ui(result.message ?? "")}</p>}
       {org && (
         <>
           <h2>{ui("Application reviews")}</h2>
@@ -267,7 +267,7 @@ export default function Workspace() {
                 <small>{r.kind}</small>
                 <h3>{r.title}</h3>
                 <p>{r.statement}</p>
-                <p>Status · {r.status}</p>
+                <p><LocalText value={"Status ·"} /> {r.status}</p>
                 {["submitted", "under_review"].includes(r.status) && (
                   <Form method="post">
                     <input type="hidden" name="application" value={r.id} />

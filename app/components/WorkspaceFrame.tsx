@@ -1,8 +1,9 @@
+import { useLabel, useText } from "./Language";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
-import { useText } from "./Language";
 
 export function WorkspaceFrame({ children }: { children: ReactNode }) {
+  const operationalLabel = useLabel();
   const { pathname } = useLocation();
   const t = useText();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -89,7 +90,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
         <button
           type="button"
           aria-expanded={!compact}
-          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={compact ? operationalLabel("Expand sidebar") : operationalLabel("Collapse sidebar")}
           onClick={() => {
             setCompact(!compact);
             try {
@@ -116,7 +117,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
         </button>
         <dialog
           ref={dialog}
-          aria-label="Workspace navigation"
+          aria-label={operationalLabel("Workspace navigation")}
           className="deskDrawer"
         >
           <button type="button" onClick={() => dialog.current?.close()}>

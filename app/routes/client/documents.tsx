@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -176,6 +177,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   return data({ message: "File could not be stored.", url: null }, { status: 503, headers });
 }
 export default function Documents() {
+  const operationalLabel = useLabel();
   const { files, page, hasNext, versions = [], versioning, previous } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   const latest = new Map<string,Version>();
@@ -184,15 +186,14 @@ export default function Documents() {
   const suffix = previous ? "&previous=" + encodeURIComponent(previous) : "";
   return (
     <section className="wrap page narrow">
-      <Link to="/track">← Application tracking</Link>
-      <h1>Private documents</h1>
+      <Link to="/track"><LocalText value={"← Application tracking"} /></Link>
+      <h1><LocalText value={"Private documents"} /></h1>
       <p>
-        Upload synthetic documents for this application. Accepted formats
-        include PDF, JPEG and PNG up to 5 MB.
+        <LocalText value={"Upload synthetic documents for this application. Accepted formats include PDF, JPEG and PNG up to 5 MB."} />
       </p>
       <Form method="post" encType="multipart/form-data">
         <label>
-          Document
+          <LocalText value={"Document"} />
           <input
             type="file"
             name="file"
@@ -200,14 +201,14 @@ export default function Documents() {
             required
           />
         </label>
-        <button className="button">Upload document</button>
+        <button className="button"><LocalText value={"Upload document"} /></button>
       </Form>
       {r && (
         <p role="status">
-          {r.message}{" "}
+          {operationalLabel(r.message ?? "")}{" "}
           {r.url && (
             <a href={r.url} rel="noreferrer">
-              Download document
+              <LocalText value={"Download document"} />
             </a>
           )}
         </p>
@@ -215,40 +216,40 @@ export default function Documents() {
       {!files.length && (
         <p>
           {page === 1
-            ? "No private documents uploaded."
-            : "There are no documents on this page."}
+            ? operationalLabel("No private documents uploaded.")
+            : operationalLabel("There are no documents on this page.")}
         </p>
       )}
-      {versioning && previous && <p>Choose the saved replacement for {previousVersion?.title ?? previous}. <Link to={"?page="+page}>End selection</Link></p>}
+      {versioning && previous && <p><LocalText value={"Choose the saved replacement for"} /> {previousVersion?.title ?? previous}. <Link to={"?page="+page}><LocalText value={"End selection"} /></Link></p>}
       {files.map((f) => (
         <article key={f.name}><Form method="post">
           <p>
-            {f.name} · {Math.ceil(f.bytes / 1024)} KB
+            {f.name} · {Math.ceil(f.bytes / 1024)} <LocalText value={"KB"} />
           </p>
           <input type="hidden" name="name" value={f.name} />
-          <button>Prepare private download</button>
+          <button><LocalText value={"Prepare private download"} /></button>
         </Form>
-        {versioning && !previous && !versions.some(v=>v.name===f.name) && <Link to={"?page="+page+"&previous="+encodeURIComponent(f.name)}>Select as original document</Link>}
-        {versioning && previous && f.name!==previous && !versions.some(v=>v.name===f.name) && <details><summary>Use this file as the next version</summary><Form method="post">
+        {versioning && !previous && !versions.some(v=>v.name===f.name) && <Link to={"?page="+page+"&previous="+encodeURIComponent(f.name)}><LocalText value={"Select as original document"} /></Link>}
+        {versioning && previous && f.name!==previous && !versions.some(v=>v.name===f.name) && <details><summary><LocalText value={"Use this file as the next version"} /></summary><Form method="post">
           <input type="hidden" name="intent" value="revision" /><input type="hidden" name="previous" value={previous} />
-          <input type="hidden" name="replacement" value={f.name} /><label>Document title<input name="title" defaultValue={previousVersion?.title ?? ""} readOnly={!!previousVersion} minLength={2} maxLength={80} required /></label>
-          <label>Reason for revision<textarea name="note" required minLength={4} maxLength={180} /></label><button>Record revision</button></Form></details>}
+          <input type="hidden" name="replacement" value={f.name} /><label><LocalText value={"Document title"} /><input name="title" defaultValue={previousVersion?.title ?? ""} readOnly={!!previousVersion} minLength={2} maxLength={80} required /></label>
+          <label><LocalText value={"Reason for revision"} /><textarea name="note" required minLength={4} maxLength={180} /></label><button><LocalText value={"Record revision"} /></button></Form></details>}
         </article>
       ))}
-      {latest.size>0 && <section><h2>Document history</h2>{[...latest.values()].map(current=><article key={current.series}>
-        <h3>{current.title}</h3><Link to={"?page="+page+"&previous="+encodeURIComponent(current.name)}>Select replacement for version {current.revision}</Link>
+      {latest.size>0 && <section><h2><LocalText value={"Document history"} /></h2>{[...latest.values()].map(current=><article key={current.series}>
+        <h3>{current.title}</h3><Link to={"?page="+page+"&previous="+encodeURIComponent(current.name)}><LocalText value={"Select replacement for version"} /> {current.revision}</Link>
         <ol>{versions.filter(v=>v.series===current.series).map(v=><li key={v.revision}>
-          <strong>Version {v.revision} · {v.name===current.name?"Current":"Superseded"}</strong>
-          <p>{v.note} · Recorded <time dateTime={v.recorded}>{v.recorded}</time></p>
-          <Form method="post"><input name="name" value={v.name} type="hidden" /><button>Download version {v.revision}</button></Form>
+          <strong><LocalText value={"Version"} /> {v.revision} · {v.name===current.name?operationalLabel("Current"):operationalLabel("Superseded")}</strong>
+          <p>{v.note} <LocalText value={"· Recorded"} /> <time dateTime={v.recorded}>{v.recorded}</time></p>
+          <Form method="post"><input name="name" value={v.name} type="hidden" /><button><LocalText value={"Download version"} /> {v.revision}</button></Form>
         </li>)}</ol></article>)}</section>}
       {(page > 1 || hasNext) && (
-        <nav className="workspaceLinks" aria-label="Document pages">
+        <nav className="workspaceLinks" aria-label={operationalLabel("Document pages")}>
           {page > 1 && (
-            <Link to={"?page=" + (page - 1) + suffix}>Previous documents</Link>
+            <Link to={"?page=" + (page - 1) + suffix}><LocalText value={"Previous documents"} /></Link>
           )}
-          <span aria-current="page">Page {page}</span>
-          {hasNext && <Link to={"?page=" + (page + 1) + suffix}>Next documents</Link>}
+          <span aria-current="page"><LocalText value={"Page"} /> {page}</span>
+          {hasNext && <Link to={"?page=" + (page + 1) + suffix}><LocalText value={"Next documents"} /></Link>}
         </nav>
       )}
     </section>

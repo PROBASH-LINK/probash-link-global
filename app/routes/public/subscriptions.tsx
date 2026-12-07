@@ -17,7 +17,7 @@ export default function PublicSubscriptions(){
     <h1>{label(page.title)}</h1><p className="lead">{label(page.intro)}</p>
     {unavailable&&<p role="status">{label("Package details are temporarily unavailable.")}</p>}
     {!unavailable && offers.length === 0 && <p>{label("No packages have been published.")}</p>}
-    {offers.map(o=><article className="card" key={o.id}><h2>{o.label}</h2><p>{o.period==="trial"?o.days+" day free trial":o.period} · {o.currency} {o.amount}</p>
+    {offers.map(o=><article className="card" key={o.id}><h2>{o.label}</h2><p>{o.period==="trial"?o.days+label(" day free trial"):o.period} · {o.currency} {o.amount}</p>
       <p>{label("Version")} {o.version} · {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></article>)}
     <div className="linklist">{page.links.map(([name,to])=><Link to={to} key={to}>{label(name)} →</Link>)}</div></section>;
 }

@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -135,38 +136,39 @@ function utc(value: string) {
   return new Date(value).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 export default function Hiring() {
+  const operationalLabel = useLabel();
   const { rows, org, canInvite } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page">
       <p className="eyebrow">
-        {org ? "Organization workspace" : "Applicant workspace"}
+        {org ? operationalLabel("Organization workspace") : operationalLabel("Applicant workspace")}
       </p>
-      <h1>{org ? "Corporate hiring" : "My interviews and offers"}</h1>
+      <h1>{org ? operationalLabel("Corporate hiring") : operationalLabel("My interviews and offers")}</h1>
       <Link to={org ? "/organization/" + org : "/track"}>
-        Back to workspace
+        <LocalText value={"Back to workspace"} />
       </Link>
-      {result && <p role="status">{result.message}</p>}
-      {!rows.length && <p>No shortlisted career applications.</p>}
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+      {!rows.length && <p><LocalText value={"No shortlisted career applications."} /></p>}
       {rows.map((entry) => (
         <article className="card" key={entry.id}>
           <h2>{entry.title}</h2>
           <p>
             {entry.organization} · {entry.stage.replaceAll("_", " ")}
           </p>
-          <p>Application reference · {entry.id}</p>
+          <p><LocalText value={"Application reference ·"} /> {entry.id}</p>
           {entry.interviewAt && (
             <p>
-              Interview · {utc(entry.interviewAt)} · {entry.arrangements}
+              <LocalText value={"Interview ·"} /> {utc(entry.interviewAt)} · {entry.arrangements}
             </p>
           )}
-          {entry.assessment && <p>Internal assessment · {entry.assessment}</p>}
+          {entry.assessment && <p><LocalText value={"Internal assessment ·"} /> {entry.assessment}</p>}
           {entry.terms && (
             <>
-              <h3>Offer terms</h3>
+              <h3><LocalText value={"Offer terms"} /></h3>
               <p>{entry.terms}</p>
               {entry.offerUntil && (
-                <p>Decision deadline · {utc(entry.offerUntil)}</p>
+                <p><LocalText value={"Decision deadline ·"} /> {utc(entry.offerUntil)}</p>
               )}
             </>
           )}
@@ -175,11 +177,11 @@ export default function Hiring() {
               <Form method="post">
                 <RecordId entry={entry} />
                 <label>
-                  Interview time (UTC)
+                  <LocalText value={"Interview time (UTC)"} />
                   <input name="time" type="datetime-local" required />
                 </label>
                 <label>
-                  Interview arrangements
+                  <LocalText value={"Interview arrangements"} />
                   <textarea
                     name="note"
                     minLength={3}
@@ -189,8 +191,8 @@ export default function Hiring() {
                 </label>
                 <button name="operation" value="schedule">
                   {entry.stage === "scheduled"
-                    ? "Reschedule interview"
-                    : "Schedule interview"}
+                    ? operationalLabel("Reschedule interview")
+                    : operationalLabel("Schedule interview")}
                 </button>
               </Form>
             )}
@@ -198,7 +200,7 @@ export default function Hiring() {
             <Form method="post">
               <RecordId entry={entry} />
               <label>
-                Post-interview assessment
+                <LocalText value={"Post-interview assessment"} />
                 <textarea
                   name="note"
                   minLength={10}
@@ -207,14 +209,14 @@ export default function Hiring() {
                 />
               </label>
               <label>
-                Outcome
+                <LocalText value={"Outcome"} />
                 <select name="operation">
-                  <option value="recommend">Recommend for offer</option>
-                  <option value="waitlist">Place on waiting list</option>
-                  <option value="reject">Do not select</option>
+                  <option value="recommend"><LocalText value={"Recommend for offer"} /></option>
+                  <option value="waitlist"><LocalText value={"Place on waiting list"} /></option>
+                  <option value="reject"><LocalText value={"Do not select"} /></option>
                 </select>
               </label>
-              <button>Record assessment</button>
+              <button><LocalText value={"Record assessment"} /></button>
             </Form>
           )}
           {entry.approve &&
@@ -222,7 +224,7 @@ export default function Hiring() {
               <Form method="post">
                 <RecordId entry={entry} />
                 <label>
-                  Offer terms
+                  <LocalText value={"Offer terms"} />
                   <textarea
                     name="note"
                     minLength={10}
@@ -231,11 +233,11 @@ export default function Hiring() {
                   />
                 </label>
                 <label>
-                  Offer deadline (UTC)
+                  <LocalText value={"Offer deadline (UTC)"} />
                   <input name="time" type="datetime-local" required />
                 </label>
                 <button name="operation" value="offer">
-                  Approve and issue offer
+                  <LocalText value={"Approve and issue offer"} />
                 </button>
               </Form>
             )}
@@ -243,10 +245,10 @@ export default function Hiring() {
             <Form method="post">
               <RecordId entry={entry} />
               <button name="operation" value="accept">
-                Accept offer
+                <LocalText value={"Accept offer"} />
               </button>
               <button name="operation" value="decline">
-                Decline offer
+                <LocalText value={"Decline offer"} />
               </button>
             </Form>
           )}
@@ -261,26 +263,26 @@ export default function Hiring() {
               <Form method="post">
                 <RecordId entry={entry} />
                 <button name="operation" value="withdraw">
-                  Withdraw application
+                  <LocalText value={"Withdraw application"} />
                 </button>
               </Form>
             )}
           {canInvite && entry.stage === "onboarded" && (
             <Form method="post">
               <RecordId entry={entry} />
-              <button name="operation" value="invite">Invite to organization workspace</button>
+              <button name="operation" value="invite"><LocalText value={"Invite to organization workspace"} /></button>
             </Form>
           )}
-          {!org && entry.stage === "onboarded" && <Link to="/employee/invitations">View staff invitations</Link>}
+          {!org && entry.stage === "onboarded" && <Link to="/employee/invitations"><LocalText value={"View staff invitations"} /></Link>}
           {entry.onboard && entry.stage === "accepted" && (
             <Form method="post">
               <RecordId entry={entry} />
               <label>
-                Identity verification record reference
+                <LocalText value={"Identity verification record reference"} />
                 <input name="note" minLength={4} maxLength={180} required />
               </label>
               <button name="operation" value="onboard">
-                Complete employee onboarding
+                <LocalText value={"Complete employee onboarding"} />
               </button>
             </Form>
           )}

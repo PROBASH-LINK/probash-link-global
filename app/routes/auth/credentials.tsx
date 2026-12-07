@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { authCallback } from "../../.server/release-origin";
 import {
   Form,
@@ -107,43 +108,43 @@ export async function action({ request }: ActionFunctionArgs) {
   return msg("Unknown security action.", 400);
 }
 export default function Credentials() {
+  const operationalLabel = useLabel();
   const { ready, providers, google } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/account">← Profile &amp; security</Link>
-      <h1>Sign-in and recovery</h1>
-      {result && <p role="status">{result.message}</p>}
+      <Link to="/account"><LocalText value={"← Profile & security"} /></Link>
+      <h1><LocalText value={"Sign-in and recovery"} /></h1>
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
       {!ready ? (
         <>
           <p>
-            For a credential change, sign in again and verify your authenticator
-            within ten minutes.
+            <LocalText value={"For a credential change, sign in again and verify your authenticator within ten minutes."} />
           </p>
-          <Link to="/login">Sign in again</Link> ·{" "}
-          <Link to="/auth/mfa">Verify authenticator</Link>
+          <Link to="/login"><LocalText value={"Sign in again"} /></Link> ·{" "}
+          <Link to="/auth/mfa"><LocalText value={"Verify authenticator"} /></Link>
         </>
       ) : (
         <>
-          <h2>Change email</h2>
+          <h2><LocalText value={"Change email"} /></h2>
           <Form method="post">
             <label>
-              New email
+              <LocalText value={"New email"} />
               <input name="email" type="email" autoComplete="off" required />
             </label>
             <button name="intent" value="email">
-              Send verification
+              <LocalText value={"Send verification"} />
             </button>
           </Form>
-          <h2>Change password</h2>
+          <h2><LocalText value={"Change password"} /></h2>
           <Form method="post">
             <button name="intent" value="nonce">
-              Email a verification code
+              <LocalText value={"Email a verification code"} />
             </button>
           </Form>
           <Form method="post">
             <label>
-              Verification code
+              <LocalText value={"Verification code"} />
               <input
                 name="nonce"
                 autoComplete="one-time-code"
@@ -152,7 +153,7 @@ export default function Credentials() {
               />
             </label>
             <label>
-              New password
+              <LocalText value={"New password"} />
               <input
                 name="password"
                 type="password"
@@ -163,10 +164,10 @@ export default function Credentials() {
               />
             </label>
             <button name="intent" value="password">
-              Save password
+              <LocalText value={"Save password"} />
             </button>
           </Form>
-          <h2>Google account</h2>
+          <h2><LocalText value={"Google account"} /></h2>
           <Form method="post">
             {providers.includes("google") ? (
               <button
@@ -174,19 +175,18 @@ export default function Credentials() {
                 value="unlink_google"
                 disabled={!providers.includes("email")}
               >
-                Unlink Google
+                <LocalText value={"Unlink Google"} />
               </button>
             ) : (
               <button name="intent" value="link_google" disabled={!google}>
-                Link Google account
+                <LocalText value={"Link Google account"} />
               </button>
             )}
           </Form>
         </>
       )}
       <p>
-        To recover a password, use the email sign-in link on the login page,
-        then verify your authenticator.
+        <LocalText value={"To recover a password, use the email sign-in link on the login page, then verify your authenticator."} />
       </p>
     </section>
   );

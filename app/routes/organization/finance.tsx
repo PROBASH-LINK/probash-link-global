@@ -1,4 +1,4 @@
-import { LocalText } from "../../components/Language";
+import { useLabel, LocalText } from "../../components/Language";
 import { MarketplaceInvoice, type Invoice } from "../../components/MarketplaceInvoice";
 import FinanceJournals, { type JournalDesk } from "../../components/FinanceJournals";
 import { financeBookSummary } from "../../core/finance-summary";
@@ -159,6 +159,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Finance() {
+  const operationalLabel = useLabel();
   const { desk: q, org, receipts = [], payroll = [], cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
@@ -169,7 +170,7 @@ export default function Finance() {
       {q.reconcile && <Link to="../appeals" relative="path"><LocalText value={"Review appeal payments"} /></Link>}
       {receipts.length>0 && <section><h2><LocalText value={"Pilgrimage booking payments"} /></h2>{receipts.map(r=><article className="card" key={r.id}>
         <h3>{r.title}</h3><p><LocalText value={"Booking"} /> {r.id} · {r.currency} {r.amount}</p>
-        <p>{r.settled?"Payment reconciled":r.status==="completed"?"Closed booking · payment requires reconciliation":"Payment awaiting reconciliation"}</p>
+        <p>{r.settled?operationalLabel("Payment reconciled"):r.status==="completed"?operationalLabel("Closed booking · payment requires reconciliation"):operationalLabel("Payment awaiting reconciliation")}</p>
         {r.open && (r.policies.length ? <Form method="post"><input type="hidden" name="intent" value="pilgrim_receipt"/>
           <input type="hidden" name="booking" value={r.id}/><input type="hidden" name="attempt" value={key}/>
           <label><LocalText value={"Approved booking policy"} /><select name="policy" required>{r.policies.map(p=><option key={p.id} value={p.id}>{p.label} · {p.version}</option>)}</select></label>
@@ -183,22 +184,22 @@ export default function Finance() {
           <label><LocalText value={"Journal reference"} /><input name="reference" minLength={4} maxLength={140} required/></label><button><LocalText value={"Enter gross payroll liability"} /></button></Form> :
           <p><LocalText value={"A matching approved payroll policy and account mapping are required."} /></p>)}</article>)}</section>}
       {cancellations.length>0 && <section><h2><LocalText value={"Case cancellation reconciliation"} /></h2><ul>{cancellations.map(id=><li key={id}><Link to={"/employment/"+id+"/cancellation?org="+org}><LocalText value={"Review cancellation ·"} /> {id}</Link></li>)}</ul></section>}
-      {bills.length>0 && <section aria-label="Supplier settlements"><h2><LocalText value={"Supplier settlements"} /></h2>
+      {bills.length>0 && <section aria-label={operationalLabel("Supplier settlements")}><h2><LocalText value={"Supplier settlements"} /></h2>
         {bills.map(row=><article className="card" key={row.order}><h3>{row.title}</h3><MarketplaceInvoice row={row} attempt={key}/></article>)}</section>}
       {ticketOrders.length > 0 && <section><h2><LocalText value={"Ticket fees and refunds"} /></h2><ul>{ticketOrders.map(id => <li key={id}><Link relative="path" to={"../orders/" + id + "/tickets"}><LocalText value={"Review ticket settlement ·"} /> {id}</Link></li>)}</ul></section>}
       {settlements.length>0 && <section><h2><LocalText value={"Employment settlements"} /></h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}><LocalText value={"Review settlement ·"} /> {row.item}</Link></li>)}</ul></section>}
       <p>
         <LocalText value={"Each entry uses the approved policy amount and currency. Posting and reconciliation require separate reviewers."} />
       </p>
-      {result && <p role="status">{result.message}</p>}
-      {summary.length > 0 && <section aria-label="Book balances">
+      {result && <p role="status"><LocalText value={result.message} /></p>}
+      {summary.length > 0 && <section aria-label={operationalLabel("Book balances")}>
         <h2><LocalText value={"Book balances"} /></h2>
         {summary.map((book) => <article className="card" key={book.book + "/" + book.currency}>
           <h3>{book.book} · {book.currency}</h3>
           <dl>
-            <dt><LocalText value={"Awaiting posting"} /></dt><dd>{book.pending.amount} · {book.pending.count} {book.pending.count === 1 ? "entry" : "entries"}</dd>
-            <dt><LocalText value={"Posted, awaiting reconciliation"} /></dt><dd>{book.posted.amount} · {book.posted.count} {book.posted.count === 1 ? "entry" : "entries"}</dd>
-            <dt><LocalText value={"Reconciled"} /></dt><dd>{book.reconciled.amount} · {book.reconciled.count} {book.reconciled.count === 1 ? "entry" : "entries"}</dd>
+            <dt><LocalText value={"Awaiting posting"} /></dt><dd>{book.pending.amount} · {book.pending.count} {operationalLabel(book.pending.count === 1 ? "entry" : "entries")}</dd>
+            <dt><LocalText value={"Posted, awaiting reconciliation"} /></dt><dd>{book.posted.amount} · {book.posted.count} {operationalLabel(book.posted.count === 1 ? "entry" : "entries")}</dd>
+            <dt><LocalText value={"Reconciled"} /></dt><dd>{book.reconciled.amount} · {book.reconciled.count} {operationalLabel(book.reconciled.count === 1 ? "entry" : "entries")}</dd>
           </dl>
         </article>)}
       </section>}
@@ -254,10 +255,10 @@ export default function Finance() {
           </p>
           <p>
             {e.reconciled
-              ? "Reconciled"
+              ? operationalLabel("Reconciled")
               : e.posted
-                ? "Posted"
-                : "Awaiting approval"}
+                ? operationalLabel("Posted")
+                : operationalLabel("Awaiting approval")}
           </p>
           {((q.approve && e.canPost) || (q.reconcile && e.canReconcile)) && (
             <Form method="post">
@@ -267,7 +268,7 @@ export default function Finance() {
                 name="intent"
                 value={e.canPost ? "post" : "reconcile"}
               >
-                {e.canPost ? "Approve posting" : "Reconcile"}
+                {e.canPost ? operationalLabel("Approve posting") : operationalLabel("Reconcile")}
               </button>
             </Form>
           )}

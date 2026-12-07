@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { providerChannels, sendingEnabled, sendApprovedTemplate } from "../../.server/whatsapp";
@@ -42,35 +43,37 @@ export async function action({request,params}:ActionFunctionArgs){
   return data({message:result.error?"Follow-up update unavailable. Refresh consent and assignment.":"Follow-up record saved."},{headers,status:result.error?409:200});
 }
 export default function Conversations(){
+  const operationalLabel = useLabel();
   const {rows,org,attempt,followups,canSend}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org+"/crm"}>Lead inbox</Link>
-    <h1>WhatsApp conversations</h1>{result && <p role="status">{result.message}</p>}{!rows.length && <p>No conversations in scope.</p>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org+"/crm"}><LocalText value={"Lead inbox"} /></Link>
+    <h1><LocalText value={"WhatsApp conversations"} /></h1>{result && <p role="status">{operationalLabel(result.message ?? "")}</p>}{!rows.length && <p><LocalText value={"No conversations in scope."} /></p>}
     {rows.map(c=><article key={c.id} className="card"><h2>{c.contact} · {c.reference}</h2>
-      {c.mine && <p>Assigned to you</p>}<p>{c.optedIn?"Follow-up consent recorded":"No active follow-up consent"}</p>
+      {c.mine && <p><LocalText value={"Assigned to you"} /></p>}<p>{c.optedIn?operationalLabel("Follow-up consent recorded"):operationalLabel("No active follow-up consent")}</p>
       <ol>{c.messages.map(m=><li key={m.id}><time dateTime={m.sentAt}>{new Date(m.sentAt).toUTCString()}</time>
-        <p>{m.kind==="text"?m.body:"Received "+m.kind+" message"}</p></li>)}</ol>
+        <p>{m.kind==="text"?m.body:operationalLabel("Received ")+m.kind+operationalLabel(" message")}</p></li>)}</ol>
       {followups[c.id] && <FollowupControls conversation={c} info={followups[c.id]} attempt={attempt} canSend={canSend}/>}
     </article>)}</section>;
 }
 
 
 function FollowupControls({conversation:c,info,attempt,canSend}:{conversation:Conversation;info:Followups;attempt:string;canSend:boolean}){
-  return <section aria-label="Follow-up"><h3>Follow-up</h3><p>{c.staffControl?"Staff takeover active":"Staff takeover inactive"}</p>
+  const operationalLabel = useLabel();
+  return <section aria-label={operationalLabel("Follow-up")}><h3><LocalText value={"Follow-up"} /></h3><p>{c.staffControl?operationalLabel("Staff takeover active"):operationalLabel("Staff takeover inactive")}</p>
     {c.mine && <Form method="post"><input type="hidden" name="intent" value="control"/><input type="hidden" name="item" value={c.id}/>
       <input type="hidden" name="version" value={info.version}/>
-      <label>Customer consent or staff action evidence<input name="proof" minLength={4} maxLength={180} required/></label>
-      <button name="operation" value={c.optedIn?"opt_out":"opt_in"}>{c.optedIn?"Record opt-out":"Record verified customer opt-in"}</button>
-      <button name="operation" value={c.staffControl?"resume":"takeover"}>{c.staffControl?"Release staff takeover":"Take over conversation"}</button>
+      <label><LocalText value={"Customer consent or staff action evidence"} /><input name="proof" minLength={4} maxLength={180} required/></label>
+      <button name="operation" value={c.optedIn?"opt_out":"opt_in"}>{c.optedIn?operationalLabel("Record opt-out"):operationalLabel("Record verified customer opt-in")}</button>
+      <button name="operation" value={c.staffControl?"resume":"takeover"}>{c.staffControl?operationalLabel("Release staff takeover"):operationalLabel("Take over conversation")}</button>
     </Form>}
     {c.mine && c.optedIn && !c.staffControl && !!info.templates.length && <Form method="post"><input type="hidden" name="intent" value="schedule"/>
       <input type="hidden" name="item" value={c.id}/><input type="hidden" name="version" value={info.version}/>
-      <input type="hidden" name="attempt" value={attempt}/><label>Approved template<select name="template" required>
+      <input type="hidden" name="attempt" value={attempt}/><label><LocalText value={"Approved template"} /><select name="template" required>
         {info.templates.map(t=><option key={t.name+":"+t.language} value={t.name+":"+t.language}>{t.name} · {t.language}</option>)}</select></label>
-      <label>Follow-up time (UTC)<input type="datetime-local" name="due" required/></label><button>Schedule follow-up</button></Form>}
+      <label><LocalText value={"Follow-up time (UTC)"} /><input type="datetime-local" name="due" required/></label><button><LocalText value={"Schedule follow-up"} /></button></Form>}
     {info.jobs.map(j=><section key={j.id}><p>{j.name} · {j.language} · {new Date(j.due).toUTCString()} · {j.state}</p>
       {j.dueNow && (canSend?<Form method="post"><input type="hidden" name="intent" value="send"/><input type="hidden" name="item" value={j.id}/>
-        <input type="hidden" name="phone" value={info.phone}/><label><input type="checkbox" name="confirm" value="yes" required/>Send this approved template to this contact.</label>
-        <button>Send due follow-up</button></Form>:<p>Live sending is disabled.</p>)}
+        <input type="hidden" name="phone" value={info.phone}/><label><input type="checkbox" name="confirm" value="yes" required/><LocalText value={"Send this approved template to this contact."} /></label>
+        <button><LocalText value={"Send due follow-up"} /></button></Form>:<p><LocalText value={"Live sending is disabled."} /></p>)}
     </section>)}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -46,36 +47,37 @@ export async function action({ request, params }: ActionFunctionArgs) {
     { headers, status: r.error ? (r.error.code === "42501" ? 403 : 409) : 200 });
 }
 export default function Delegation() {
+  const operationalLabel = useLabel();
   const { desk, org, attempt, receipts } = useLoaderData<typeof loader>(), result = useActionData<typeof action>();
   return <section className="wrap page narrow">
-    <Link to={"/organization/" + org}>← Organization workspace</Link>
-    <h1>Delegated permissions</h1>
-    {result && <p role="status">{result.message}</p>}
+    <Link to={"/organization/" + org}><LocalText value={"← Organization workspace"} /></Link>
+    <h1><LocalText value={"Delegated permissions"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
     {desk.options.length > 0 && desk.employees.length > 0 ? <Form method="post">
       <input type="hidden" name="intent" value="issue" />
-      <label>Employee<select name="employee" required>{desk.employees.map(p => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}</select></label>
-      <label>Permission<select name="capability" required>{desk.options.map(p => <option key={p}>{p}</option>)}</select></label>
-      <label>Access ends at midnight UTC on<input type="date" name="expiry" required /></label>
-      <button>Grant temporary access</button>
-    </Form> : <p>No eligible employee or permission is available.</p>}
-    <h2>Organization roles</h2>
-    {desk.employees.length>0 && <details><summary>Assign a time-limited role</summary><Form method="post">
+      <label><LocalText value={"Employee"} /><select name="employee" required>{desk.employees.map(p => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}</select></label>
+      <label><LocalText value={"Permission"} /><select name="capability" required>{desk.options.map(p => <option key={p}>{p}</option>)}</select></label>
+      <label><LocalText value={"Access ends at midnight UTC on"} /><input type="date" name="expiry" required /></label>
+      <button><LocalText value={"Grant temporary access"} /></button>
+    </Form> : <p><LocalText value={"No eligible employee or permission is available."} /></p>}
+    <h2><LocalText value={"Organization roles"} /></h2>
+    {desk.employees.length>0 && <details><summary><LocalText value={"Assign a time-limited role"} /></summary><Form method="post">
       <input type="hidden" name="intent" value="role_issue"/><input type="hidden" name="attempt" value={attempt}/>
-      <label>Member<select name="employee">{desk.employees.map(p=><option key={p.id} value={p.id}>{p.name??p.id}</option>)}</select></label>
-      <label>Base role<select name="role">{roles.map(r=><option key={r}>{r}</option>)}</select></label>
-      <fieldset><legend>Permissions included with this assignment</legend>{desk.options.map(cap=><label key={cap}><input type="checkbox" name={"grant_"+cap} value="yes"/>{cap}</label>)}</fieldset>
-      <label>Authority reference<input name="proof" required minLength={4} maxLength={180}/></label><label>Expires at midnight UTC on<input type="date" name="expiry" required/></label>
-      <button>Issue role and selected permissions</button></Form></details>}
+      <label><LocalText value={"Member"} /><select name="employee">{desk.employees.map(p=><option key={p.id} value={p.id}>{p.name??p.id}</option>)}</select></label>
+      <label><LocalText value={"Base role"} /><select name="role">{roles.map(r=><option key={r}>{r}</option>)}</select></label>
+      <fieldset><legend><LocalText value={"Permissions included with this assignment"} /></legend>{desk.options.map(cap=><label key={cap}><input type="checkbox" name={"grant_"+cap} value="yes"/>{cap}</label>)}</fieldset>
+      <label><LocalText value={"Authority reference"} /><input name="proof" required minLength={4} maxLength={180}/></label><label><LocalText value={"Expires at midnight UTC on"} /><input type="date" name="expiry" required/></label>
+      <button><LocalText value={"Issue role and selected permissions"} /></button></Form></details>}
     {receipts.map(r=><article className="card" key={r.id}><h3>{r.base} · {r.state}</h3><p>{desk.employees.find(p=>p.id===r.employee)?.name??r.employee} · {r.expires}</p>
-      <p>Issued permissions · {r.permissions.join(", ")||"None"}</p><p>Current permissions from this role · {r.effective.join(", ")||"None"}</p>
+      <p><LocalText value={"Issued permissions ·"} /> {r.permissions.join(", ")||operationalLabel("None")}</p><p><LocalText value={"Current permissions from this role ·"} /> {r.effective.join(", ")||operationalLabel("None")}</p>
       {r.revoke && <Form method="post"><input type="hidden" name="intent" value="role_revoke"/><input type="hidden" name="id" value={r.id}/>
-        <label>Revocation reference<input name="proof" required minLength={4} maxLength={180}/></label><button>Revoke this role</button></Form>}</article>)}
-    <h2>Access you issued</h2>
-    {!desk.issued.length && <p>No delegated permissions.</p>}
+        <label><LocalText value={"Revocation reference"} /><input name="proof" required minLength={4} maxLength={180}/></label><button><LocalText value={"Revoke this role"} /></button></Form>}</article>)}
+    <h2><LocalText value={"Access you issued"} /></h2>
+    {!desk.issued.length && <p><LocalText value={"No delegated permissions."} /></p>}
     {desk.issued.map(g => <Form key={g.employee+g.permission} method="post">
-      <p>{desk.employees.find(p => p.id===g.employee)?.name || g.employee} · {g.permission} · Expires {g.expiry}</p>
+      <p>{desk.employees.find(p => p.id===g.employee)?.name || g.employee} · {g.permission} <LocalText value={"· Expires"} /> {g.expiry}</p>
       <input type="hidden" name="intent" value="revoke" /><input type="hidden" name="employee" value={g.employee} />
-      <input type="hidden" name="capability" value={g.permission} /><button>Revoke permission</button>
+      <input type="hidden" name="capability" value={g.permission} /><button><LocalText value={"Revoke permission"} /></button>
     </Form>)}
   </section>;
 }

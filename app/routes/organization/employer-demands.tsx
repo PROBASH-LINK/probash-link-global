@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -26,19 +27,20 @@ export async function action({request,params}:ActionFunctionArgs){
  return data({message:r.error?"Unable to save. Check MFA, independent approval, workflow and any required Saudi activation agreement.":"Demand decision or request saved."},{headers,status:r.error?(r.error.code==="42501"?403:409):200});
 }
 export default function EmployerDemands(){
+  const operationalLabel = useLabel();
  const {desk,org,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
- return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Overseas employer demand</h1>
- {result && <p role="status">{result.message}</p>}
+ return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Overseas employer demand"} /></h1>
+ {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
  {desk.manage && (desk.flows.length?<Form method="post"><input type="hidden" name="intent" value="request"/><input type="hidden" name="attempt" value={attempt}/>
- <label>Employer name<input name="employer" required minLength={2} maxLength={140}/></label><label>Private demand letter reference<input name="letter" required minLength={4} maxLength={180}/></label>
- <label>Approved country workflow<select name="flow" required>{desk.flows.map(w=><option key={w.id} value={w.id}>{w.country} · {w.version}</option>)}</select></label>
- <label>Approved positions<input name="seats" type="number" min={1} max={100000} required/></label><label>Public job title<input name="title" required minLength={3} maxLength={140}/></label>
- <label>Company location<input name="city" required minLength={2} maxLength={140}/></label><label>Public job description<textarea name="description" minLength={20} maxLength={3000} required/></label>
- <label>Applications close at midnight UTC on<input name="closes" type="date" required/></label><button>Submit demand for independent review</button></Form>:<p>No approved country workflow is available.</p>)}
- {desk.items.map(d=><article key={d.id} className="card"><h2>{d.title}</h2><p>{d.employer} · {d.city} · {d.seats} positions</p><p>{d.letter} · {d.flow} · {d.decision??"awaiting review"}</p>
- <details><summary>Applicable stages</summary><ol>{d.stages.map(s=><li key={s[0]}>{s[2]}</li>)}</ol></details>
- {d.decision==="publish" && <Link to={"/jobs/"+d.id}>View published job</Link>}
+ <label><LocalText value={"Employer name"} /><input name="employer" required minLength={2} maxLength={140}/></label><label><LocalText value={"Private demand letter reference"} /><input name="letter" required minLength={4} maxLength={180}/></label>
+ <label><LocalText value={"Approved country workflow"} /><select name="flow" required>{desk.flows.map(w=><option key={w.id} value={w.id}>{w.country} · {w.version}</option>)}</select></label>
+ <label><LocalText value={"Approved positions"} /><input name="seats" type="number" min={1} max={100000} required/></label><label><LocalText value={"Public job title"} /><input name="title" required minLength={3} maxLength={140}/></label>
+ <label><LocalText value={"Company location"} /><input name="city" required minLength={2} maxLength={140}/></label><label><LocalText value={"Public job description"} /><textarea name="description" minLength={20} maxLength={3000} required/></label>
+ <label><LocalText value={"Applications close at midnight UTC on"} /><input name="closes" type="date" required/></label><button><LocalText value={"Submit demand for independent review"} /></button></Form>:<p><LocalText value={"No approved country workflow is available."} /></p>)}
+ {desk.items.map(d=><article key={d.id} className="card"><h2>{d.title}</h2><p>{d.employer} · {d.city} · {d.seats} <LocalText value={"positions"} /></p><p>{d.letter} · {d.flow} · {d.decision??operationalLabel("awaiting review")}</p>
+ <details><summary><LocalText value={"Applicable stages"} /></summary><ol>{d.stages.map(s=><li key={s[0]}>{s[2]}</li>)}</ol></details>
+ {d.decision==="publish" && <Link to={"/jobs/"+d.id}><LocalText value={"View published job"} /></Link>}
  {d.review && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="id" value={d.id}/>
- <label>Employer verification reference<input name="proof" minLength={4} maxLength={180} required/></label><button name="choice" value="publish">Approve and publish demand</button>
- <button name="choice" value="decline">Decline demand</button></Form>}</article>)}</section>;
+ <label><LocalText value={"Employer verification reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button name="choice" value="publish"><LocalText value={"Approve and publish demand"} /></button>
+ <button name="choice" value="decline"><LocalText value={"Decline demand"} /></button></Form>}</article>)}</section>;
 }

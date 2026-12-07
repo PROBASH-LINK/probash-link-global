@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useLoaderData, useActionData, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -43,37 +44,38 @@ function Evidence({label,name="proof"}:{label:string;name?:string}){
 }
 function TravelerForm({id,attempt,visa,refId}:{id:string;attempt:string;visa:boolean;refId?:string}){
   return <Form method="post"><input type="hidden" name="intent" value="traveler"/><input type="hidden" name="person" value={id}/><input type="hidden" name="attempt" value={attempt}/>
-    {refId?<input type="hidden" name="ref" value={refId}/>:<label>Traveler reference within this booking<input name="ref" required minLength={3} maxLength={100}/></label>}
+    {refId?<input type="hidden" name="ref" value={refId}/>:<label><LocalText value={"Traveler reference within this booking"} /><input name="ref" required minLength={3} maxLength={100}/></label>}
     <Evidence name="documents" label="Private eligibility document set reference"/><Evidence name="visa" label={visa?"Visa evidence reference":"Applicable visa exemption reference"}/>
-    <label>Authorization valid through<input type="date" name="until" required/></label><button>Submit traveler evidence</button></Form>;
+    <label><LocalText value={"Authorization valid through"} /><input type="date" name="until" required/></label><button><LocalText value={"Submit traveler evidence"} /></button></Form>;
 }
 export default function Pilgrims(){
+  const operationalLabel = useLabel();
   const {desk,org,order,person,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
   const available=desk.groups.filter(g=>g.decision==="approved");
-  return <section className="wrap page narrow"><Link to={org?"/organization/"+org:"/track/orders/"+order+"/pilgrimage"}>{org?"Organization workspace":"My package"}</Link>
-    <h1>Pilgrims and group itinerary</h1>{result && <p role="status">{result.message}</p>}<p>{desk.departs} to {desk.returns}</p><p>{desk.conditions}</p>
-    {desk.open && desk.mine && <details><summary>Add traveler</summary><TravelerForm id={person} attempt={attempt} visa={desk.visa}/></details>}
-    {!desk.travelers.length && <p>No travelers submitted for this booking.</p>}
-    {desk.travelers.map(t=><article className="card" key={t.id}><h2>{t.ref}</h2>{t.withdrawn && <p>Withdrawn · {t.withdrawn}</p>}{t.group && <p>Assigned group · {t.group}</p>}
-      {t.checks.map(c=><section key={c.id}><h3>Document review {c.revision} · {c.decision??"pending"}</h3>{c.documents && <p>Eligibility documents · {c.documents}</p>}
-        {c.visa && <p>{desk.visa?"Visa":"Exemption"} · {c.visa} · valid through {c.until}</p>}{c.receipt && <p>Review · {c.receipt}</p>}
+  return <section className="wrap page narrow"><Link to={org?"/organization/"+org:"/track/orders/"+order+"/pilgrimage"}>{org?operationalLabel("Organization workspace"):operationalLabel("My package")}</Link>
+    <h1><LocalText value={"Pilgrims and group itinerary"} /></h1>{result && <p role="status">{operationalLabel(result.message ?? "")}</p>}<p>{desk.departs} <LocalText value={"to"} /> {desk.returns}</p><p>{desk.conditions}</p>
+    {desk.open && desk.mine && <details><summary><LocalText value={"Add traveler"} /></summary><TravelerForm id={person} attempt={attempt} visa={desk.visa}/></details>}
+    {!desk.travelers.length && <p><LocalText value={"No travelers submitted for this booking."} /></p>}
+    {desk.travelers.map(t=><article className="card" key={t.id}><h2>{t.ref}</h2>{t.withdrawn && <p><LocalText value={"Withdrawn ·"} /> {t.withdrawn}</p>}{t.group && <p><LocalText value={"Assigned group ·"} /> {t.group}</p>}
+      {t.checks.map(c=><section key={c.id}><h3><LocalText value={"Document review"} /> {c.revision} · {c.decision??operationalLabel("pending")}</h3>{c.documents && <p><LocalText value={"Eligibility documents ·"} /> {c.documents}</p>}
+        {c.visa && <p>{desk.visa?operationalLabel("Visa"):operationalLabel("Exemption")} · {c.visa} <LocalText value={"· valid through"} /> {c.until}</p>}{c.receipt && <p><LocalText value={"Review ·"} /> {c.receipt}</p>}
         {desk.open && !t.withdrawn && c.review && <Form method="post"><input type="hidden" name="intent" value="check"/><input type="hidden" name="id" value={c.id}/>
-          <Evidence label="Independent verification reference"/><button name="choice" value="cleared">Confirm eligibility and travel authorization</button>
-          <button name="choice" value="returned">Return evidence</button></Form>}</section>)}
-      {desk.open && !t.withdrawn && desk.mine && !t.group && <details><summary>Withdraw traveler</summary><Form method="post"><input type="hidden" name="intent" value="withdraw"/>
-        <input type="hidden" name="person" value={t.id}/><Evidence label="Withdrawal reference"/><button>Withdraw this traveler</button></Form></details>}
+          <Evidence label="Independent verification reference"/><button name="choice" value="cleared"><LocalText value={"Confirm eligibility and travel authorization"} /></button>
+          <button name="choice" value="returned"><LocalText value={"Return evidence"} /></button></Form>}</section>)}
+      {desk.open && !t.withdrawn && desk.mine && !t.group && <details><summary><LocalText value={"Withdraw traveler"} /></summary><Form method="post"><input type="hidden" name="intent" value="withdraw"/>
+        <input type="hidden" name="person" value={t.id}/><Evidence label="Withdrawal reference"/><button><LocalText value={"Withdraw this traveler"} /></button></Form></details>}
       {desk.open && !t.withdrawn && desk.mine && t.checks.every(c=>c.decision==="returned") && <TravelerForm id={t.id} refId={t.ref} attempt={attempt} visa={desk.visa}/>}
       {desk.open && !t.withdrawn && desk.grouping && t.cleared && !t.group && available.length>0 && <Form method="post"><input type="hidden" name="intent" value="assign"/>
-        <input type="hidden" name="person" value={t.id}/><label>Verified group<select name="group">{available.map(g=><option key={g.id} value={g.id}>{g.ref}</option>)}</select></label>
-        <Evidence label="Assignment reference"/><button>Assign traveler</button></Form>}</article>)}
-    {desk.open && desk.grouping && <details><summary>Prepare group itinerary</summary><Form method="post"><input type="hidden" name="intent" value="group"/><input type="hidden" name="attempt" value={attempt}/>
-      <label>Group reference<input name="ref" minLength={3} maxLength={100} required/></label>
+        <input type="hidden" name="person" value={t.id}/><label><LocalText value={"Verified group"} /><select name="group">{available.map(g=><option key={g.id} value={g.id}>{g.ref}</option>)}</select></label>
+        <Evidence label="Assignment reference"/><button><LocalText value={"Assign traveler"} /></button></Form>}</article>)}
+    {desk.open && desk.grouping && <details><summary><LocalText value={"Prepare group itinerary"} /></summary><Form method="post"><input type="hidden" name="intent" value="group"/><input type="hidden" name="attempt" value={attempt}/>
+      <label><LocalText value={"Group reference"} /><input name="ref" minLength={3} maxLength={100} required/></label>
       <Evidence name="flight" label="Confirmed flights and travel details"/><Evidence name="hotel" label="Hotel and reservation details"/><Evidence name="transport" label="Transport arrangements"/>
-      <Evidence name="support" label="Field support contact and coverage reference"/><label>Coverage starts<input type="date" name="from" required/></label><label>Coverage ends<input type="date" name="to" required/></label>
-      <button>Send itinerary for verification</button></Form></details>}
-    {desk.groups.map(g=><article className="card" key={g.id}><h2>Group {g.ref} · {g.decision??"awaiting verification"}</h2>
-      <p>Flights · {g.flight}</p><p>Hotel · {g.hotel}</p><p>Transport · {g.transport}</p><p>Field support · {g.support} · {g.starts} to {g.ends}</p>
+      <Evidence name="support" label="Field support contact and coverage reference"/><label><LocalText value={"Coverage starts"} /><input type="date" name="from" required/></label><label><LocalText value={"Coverage ends"} /><input type="date" name="to" required/></label>
+      <button><LocalText value={"Send itinerary for verification"} /></button></Form></details>}
+    {desk.groups.map(g=><article className="card" key={g.id}><h2><LocalText value={"Group"} /> {g.ref} · {g.decision??operationalLabel("awaiting verification")}</h2>
+      <p><LocalText value={"Flights ·"} /> {g.flight}</p><p><LocalText value={"Hotel ·"} /> {g.hotel}</p><p><LocalText value={"Transport ·"} /> {g.transport}</p><p><LocalText value={"Field support ·"} /> {g.support} · {g.starts} <LocalText value={"to"} /> {g.ends}</p>
       {desk.open && g.review && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="id" value={g.id}/>
-        <Evidence label="Independent supplier verification reference"/><button name="choice" value="approved">Verify itinerary and coverage</button>
-        <button name="choice" value="returned">Return itinerary</button></Form>}</article>)}</section>;
+        <Evidence label="Independent supplier verification reference"/><button name="choice" value="approved"><LocalText value={"Verify itinerary and coverage"} /></button>
+        <button name="choice" value="returned"><LocalText value={"Return itinerary"} /></button></Form>}</article>)}</section>;
 }

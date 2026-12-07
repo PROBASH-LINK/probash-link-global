@@ -1,3 +1,4 @@
+import { LocalText } from "../../components/Language";
 import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
@@ -26,11 +27,11 @@ export default function ClearanceEvidence() {
   const q=useLoaderData<typeof loader>();
   return <article className="wrap page narrow" id="clearance-evidence">
     <style>{`@media print { body * { visibility:hidden } #clearance-evidence, #clearance-evidence * { visibility:visible; color:black; background:white; } #clearance-evidence { position:absolute; inset:0 auto auto 0; width:100%; padding:1cm; } #clearance-evidence .screen-only { display:none } }`}</style>
-    <Link className="screen-only" to={"/organization/"+q.target+"/cases"}>← Employment cases</Link>
-    <p>PROBASH LINK GLOBAL</p><h1>Clearance verification record</h1>
-    <dl><dt>Case reference</dt><dd>{q.item}</dd><dt>Verified stage</dt><dd>{q.position} · {q.evidence.label}</dd>
-      <dt>Recorded official outcome</dt><dd>Cleared</dd><dt>Verified evidence reference</dt><dd>{q.evidence.reference}</dd></dl>
-    <p>This internal record refers to the official evidence reviewed for this case.</p>
-    <button type="button" className="button screen-only" onClick={()=>window.print()}>Print verification record</button>
+    <Link className="screen-only" to={"/organization/"+q.target+"/cases"}><LocalText value={"← Employment cases"} /></Link>
+    <p>PROBASH LINK GLOBAL</p><h1><LocalText value={"Clearance verification record"} /></h1>
+    <dl><dt><LocalText value={"Case reference"} /></dt><dd>{q.item}</dd><dt><LocalText value={"Verified stage"} /></dt><dd>{q.position} · {q.evidence.label}</dd>
+      <dt><LocalText value={"Recorded official outcome"} /></dt><dd><LocalText value={"Cleared"} /></dd><dt><LocalText value={"Verified evidence reference"} /></dt><dd>{q.evidence.reference}</dd></dl>
+    <p><LocalText value={"This internal record refers to the official evidence reviewed for this case."} /></p>
+    <button type="button" className="button screen-only" onClick={()=>window.print()}><LocalText value={"Print verification record"} /></button>
   </article>;
 }

@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -35,28 +36,29 @@ function Evidence({label}:{label:string}) {
   return <label>{label}<input name="proof" minLength={4} maxLength={180} required/></label>;
 }
 export default function EmploymentTerms(){
+  const operationalLabel = useLabel();
   const {desk,attempt,org}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Employment terms and probation</h1>
-    {response && <p role="status">{response.message}</p>}
-    {desk.candidates.length>0 && <details><summary>Record initial contract terms</summary><Form method="post">
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Employment terms and probation"} /></h1>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}
+    {desk.candidates.length>0 && <details><summary><LocalText value={"Record initial contract terms"} /></summary><Form method="post">
       <input type="hidden" name="intent" value="prepare"/><input type="hidden" name="attempt" value={attempt}/>
-      <label>Onboarded employee<select name="employment" required>{desk.candidates.map(c=><option key={c.id} value={c.id}>{c.title} · {c.employee}</option>)}</select></label>
-      <label>Contract start<input type="date" name="starts" required/></label><label>Probation review date<input type="date" name="due" required/></label>
-      <label>Base pay period<select name="cycle"><option value="month">Month</option><option value="week">Week</option><option value="hour">Hour</option></select></label>
-      <label>Contractual base rate<input type="number" name="base" min="0.01" step="0.01" required/></label>
-      <label>Contractual overtime rate per hour<input type="number" name="overtime" min="0" step="0.01" required/></label>
-      <label>Currency<input name="currency" minLength={3} maxLength={3} pattern="[A-Z]{3}" required/></label>
-      <Evidence label="Signed contract reference"/><button>Send terms for employee review</button></Form></details>}
-    {!desk.records.length && <p>No employment terms available.</p>}
-    {desk.records.map(t=><article className="card" key={t.id}><h2>Employee · {t.employee}</h2><p>Contract {t.reference} · {t.response ?? "awaiting employee review"}</p>
-      <p>Effective {t.starts} · Probation review {t.due}</p><p>{t.currency} {t.rate} per {t.cycle} · Overtime {t.currency} {t.overtime} per hour</p>
-      {t.offer && <details><summary>Accepted offer</summary><p>{t.offer}</p></details>}{t.receipt && <p>Employee response · {t.receipt}</p>}
+      <label><LocalText value={"Onboarded employee"} /><select name="employment" required>{desk.candidates.map(c=><option key={c.id} value={c.id}>{c.title} · {c.employee}</option>)}</select></label>
+      <label><LocalText value={"Contract start"} /><input type="date" name="starts" required/></label><label><LocalText value={"Probation review date"} /><input type="date" name="due" required/></label>
+      <label><LocalText value={"Base pay period"} /><select name="cycle"><option value="month"><LocalText value={"Month"} /></option><option value="week"><LocalText value={"Week"} /></option><option value="hour"><LocalText value={"Hour"} /></option></select></label>
+      <label><LocalText value={"Contractual base rate"} /><input type="number" name="base" min="0.01" step="0.01" required/></label>
+      <label><LocalText value={"Contractual overtime rate per hour"} /><input type="number" name="overtime" min="0" step="0.01" required/></label>
+      <label><LocalText value={"Currency"} /><input name="currency" minLength={3} maxLength={3} pattern="[A-Z]{3}" required/></label>
+      <Evidence label="Signed contract reference"/><button><LocalText value={"Send terms for employee review"} /></button></Form></details>}
+    {!desk.records.length && <p><LocalText value={"No employment terms available."} /></p>}
+    {desk.records.map(t=><article className="card" key={t.id}><h2><LocalText value={"Employee ·"} /> {t.employee}</h2><p><LocalText value={"Contract"} /> {t.reference} · {t.response ?? operationalLabel("awaiting employee review")}</p>
+      <p><LocalText value={"Effective"} /> {t.starts} <LocalText value={"· Probation review"} /> {t.due}</p><p>{t.currency} {t.rate} <LocalText value={"per"} /> {t.cycle} <LocalText value={"· Overtime"} /> {t.currency} {t.overtime} <LocalText value={"per hour"} /></p>
+      {t.offer && <details><summary><LocalText value={"Accepted offer"} /></summary><p>{t.offer}</p></details>}{t.receipt && <p><LocalText value={"Employee response ·"} /> {t.receipt}</p>}
       {t.respond && <Form method="post"><input type="hidden" name="intent" value="respond"/><input type="hidden" name="item" value={t.id}/>
-        <Evidence label="Confirmation or correction reference"/><button name="choice" value="accepted">Confirm contract values</button><button name="choice" value="returned">Return for correction</button></Form>}
-      {t.decisions.map((d,i)=><p key={i}>Probation · {d.decision.replace("_"," ")} · {d.proof}{d.next && " · Next review "+d.next}</p>)}
+        <Evidence label="Confirmation or correction reference"/><button name="choice" value="accepted"><LocalText value={"Confirm contract values"} /></button><button name="choice" value="returned"><LocalText value={"Return for correction"} /></button></Form>}
+      {t.decisions.map((d,i)=><p key={i}><LocalText value={"Probation ·"} /> {d.decision.replace("_"," ")} · {d.proof}{d.next && operationalLabel(" · Next review ")+d.next}</p>)}
       {t.review && <Form method="post"><input type="hidden" name="intent" value="probation"/><input type="hidden" name="item" value={t.id}/>
         <input type="hidden" name="attempt" value={attempt}/><input type="hidden" name="version" value={t.version}/>
-        <label>Decision<select name="choice"><option value="confirmed">Confirm appointment</option><option value="extended">Extend review period</option><option value="not_confirmed">Do not confirm</option></select></label>
-        <label>Next review date for an extension<input type="date" name="next"/></label><Evidence label="Probation review evidence"/><button>Record decision</button></Form>}
+        <label><LocalText value={"Decision"} /><select name="choice"><option value="confirmed"><LocalText value={"Confirm appointment"} /></option><option value="extended"><LocalText value={"Extend review period"} /></option><option value="not_confirmed"><LocalText value={"Do not confirm"} /></option></select></label>
+        <label><LocalText value={"Next review date for an extension"} /><input type="date" name="next"/></label><Evidence label="Probation review evidence"/><button><LocalText value={"Record decision"} /></button></Form>}
     </article>)}</section>;
 }

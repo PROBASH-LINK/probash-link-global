@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -104,6 +105,7 @@ export async function action({ request }: ActionFunctionArgs) {
   return message("Unknown account action.", 400);
 }
 export default function AccountSettings() {
+  const operationalLabel = useLabel();
   const { account, email, providers, mfa, photoVersion, invited } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -114,16 +116,16 @@ export default function AccountSettings() {
   const photo = useFetcher<{ message: string }>();
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← Workspace</Link>
-      <h1>Profile &amp; security</h1>
-      {invited && !account.office && <aside className="notice"><h2>Invited account setup</h2><p>Your email is verified. {mfa ? "If you were invited to an executive office, the platform operator can now check your identity and activate your assignment." : "Verify your own authenticator before an executive assignment can be activated."}</p><Link to="/auth/mfa">Authenticator settings</Link> · <Link to="/workspace">My assigned workspaces</Link> · <Link to="/track">My applications</Link></aside>}
-      {officeTitle && <p>{officeTitle} · <Link to="/executive">Executive workspace</Link></p>}
-      {result && <p role="status">{result.message}</p>}
-      <h2>Personal information</h2>
+      <Link to="/workspace"><LocalText value={"← Workspace"} /></Link>
+      <h1><LocalText value={"Profile & security"} /></h1>
+      {invited && !account.office && <aside className="notice"><h2><LocalText value={"Invited account setup"} /></h2><p><LocalText value={"Your email is verified."} /> {mfa ? operationalLabel("If you were invited to an executive office, the platform operator can now check your identity and activate your assignment.") : operationalLabel("Verify your own authenticator before an executive assignment can be activated.")}</p><Link to="/auth/mfa"><LocalText value={"Authenticator settings"} /></Link> · <Link to="/workspace"><LocalText value={"My assigned workspaces"} /></Link> · <Link to="/track"><LocalText value={"My applications"} /></Link></aside>}
+      {officeTitle && <p>{officeTitle} · <Link to="/executive"><LocalText value={"Executive workspace"} /></Link></p>}
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+      <h2><LocalText value={"Personal information"} /></h2>
       <Form method="post" key={account.revision}>
         <input type="hidden" name="revision" value={account.revision} />
         <label>
-          Display name
+          <LocalText value={"Display name"} />
           <input
             name="name"
             autoComplete="name"
@@ -133,7 +135,7 @@ export default function AccountSettings() {
           />
         </label>
         <label>
-          Contact mobile with country code
+          <LocalText value={"Contact mobile with country code"} />
           <input
             name="mobile"
             type="tel"
@@ -143,14 +145,14 @@ export default function AccountSettings() {
           />
         </label>
         <button name="intent" value="profile">
-          Save profile
+          <LocalText value={"Save profile"} />
         </button>
       </Form>
-      <h2>Profile photo</h2>
+      <h2><LocalText value={"Profile photo"} /></h2>
       {photoVersion && (
         <img
           src={"/account/photo?v=" + encodeURIComponent(photoVersion)}
-          alt="Your profile"
+          alt={operationalLabel("Your profile")}
           width="100"
           height="100"
         />
@@ -161,7 +163,7 @@ export default function AccountSettings() {
         encType="multipart/form-data"
       >
         <label>
-          Private photo (JPEG or PNG, up to 2 MiB)
+          <LocalText value={"Private photo (JPEG or PNG, up to 2 MiB)"} />
           <input
             type="file"
             name="photo"
@@ -169,24 +171,24 @@ export default function AccountSettings() {
             required
           />
         </label>
-        <button>Save photo</button>
+        <button><LocalText value={"Save photo"} /></button>
       </photo.Form>
       {photo.data && <p role="status">{photo.data.message}</p>}
-      <h2>Sign-in methods</h2>
-      <Link to="/account/security">Manage sign-in and recovery</Link>
-      <p>Verified email · {email}</p>
-      {providers.length > 0 && <p>Linked providers · {providers.join(", ")}</p>}
+      <h2><LocalText value={"Sign-in methods"} /></h2>
+      <Link to="/account/security"><LocalText value={"Manage sign-in and recovery"} /></Link>
+      <p><LocalText value={"Verified email ·"} /> {email}</p>
+      {providers.length > 0 && <p><LocalText value={"Linked providers ·"} /> {providers.join(", ")}</p>}
       <Link to="/auth/mfa">
-        {mfa ? "Manage authenticator" : "Verify or set up authenticator"}
+        {mfa ? operationalLabel("Manage authenticator") : operationalLabel("Verify or set up authenticator")}
       </Link>
-      <h2>Sessions</h2>
+      <h2><LocalText value={"Sessions"} /></h2>
       {account.sessions.length === 0 ? (
-        <p>No session details available.</p>
+        <p><LocalText value={"No session details available."} /></p>
       ) : (
         <ul>
           {account.sessions.map((s, i) => (
             <li key={s.started + i}>
-              {s.current_session ? "This session" : "Other session"} ·{" "}
+              {s.current_session ? operationalLabel("This session") : operationalLabel("Other session")} ·{" "}
               {new Date(s.started).toISOString().slice(0, 16).replace("T", " ")}{" "}
               UTC
             </li>
@@ -195,23 +197,23 @@ export default function AccountSettings() {
       )}
       <Form method="post">
         <button name="intent" value="signout">
-          Sign out here
+          <LocalText value={"Sign out here"} />
         </button>
         {mfa && (
           <button name="intent" value="signout_others">
-            Sign out other sessions
+            <LocalText value={"Sign out other sessions"} />
           </button>
         )}
       </Form>
-      <h2>Account activity</h2>
+      <h2><LocalText value={"Account activity"} /></h2>
       {events.length === 0 ? (
-        <p>No recorded account activity.</p>
+        <p><LocalText value={"No recorded account activity."} /></p>
       ) : (
         <ul>
           {events.map((e, i) => (
             <li key={e.at + i}>
               {e.event === "account.profile_saved"
-                ? "Profile updated"
+                ? operationalLabel("Profile updated")
                 : e.event}{" "}
               · {new Date(e.at).toISOString().slice(0, 16).replace("T", " ")}{" "}
               UTC

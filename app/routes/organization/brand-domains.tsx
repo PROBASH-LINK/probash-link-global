@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -33,17 +34,18 @@ export async function action({request,params}:ActionFunctionArgs) {
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function BrandDomains() {
+  const operationalLabel = useLabel();
   const {desk,org,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Verified brand domains</h1>
-    {result && <p role="status">{result.message}</p>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Verified brand domains"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
     {desk.manage && <Form method="post"><input type="hidden" name="intent" value="request"/><input type="hidden" name="attempt" value={attempt}/>
-      <label>Full custom hostname<input name="host" required maxLength={253}/></label>
-      <label>Public brand name<input name="label" required minLength={3} maxLength={80}/></label><button>Request domain verification</button></Form>}
+      <label><LocalText value={"Full custom hostname"} /><input name="host" required maxLength={253}/></label>
+      <label><LocalText value={"Public brand name"} /><input name="label" required minLength={3} maxLength={80}/></label><button><LocalText value={"Request domain verification"} /></button></Form>}
     {desk.requests.map(r=><article className="card" key={r.id}><h2>{r.label}</h2><p>{r.host} · {r.state}</p>
-      {r.state==="pending" && <p>Add a DNS TXT record at <code>{"_probash-link."+r.host}</code> with value <code>{"probash-link="+r.token}</code>.</p>}
-      {r.until && <p>Approval valid through {r.until}</p>}
+      {r.state==="pending" && <p><LocalText value={"Add a DNS TXT record at"} /> <code>{"_probash-link."+r.host}</code> <LocalText value={"with value"} /> <code>{"probash-link="+r.token}</code>.</p>}
+      {r.until && <p><LocalText value={"Approval valid through"} /> {r.until}</p>}
       {r.review && ["pending","published"].includes(r.state) && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="id" value={r.id}/>
-        <label>Review evidence reference<input name="proof" required minLength={4} maxLength={180}/></label>
-        {r.state==="pending"?<><button name="choice" value="published">Verify ownership and approve brand</button><button name="choice" value="declined">Decline</button></>:
-        <button name="choice" value="withdraw">Withdraw brand approval</button>}</Form>}</article>)}</section>;
+        <label><LocalText value={"Review evidence reference"} /><input name="proof" required minLength={4} maxLength={180}/></label>
+        {r.state==="pending"?<><button name="choice" value="published"><LocalText value={"Verify ownership and approve brand"} /></button><button name="choice" value="declined"><LocalText value={"Decline"} /></button></>:
+        <button name="choice" value="withdraw"><LocalText value={"Withdraw brand approval"} /></button>}</Form>}</article>)}</section>;
 }

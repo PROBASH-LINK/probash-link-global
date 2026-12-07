@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -34,25 +35,26 @@ export async function action({request}:ActionFunctionArgs) {
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function CustodyRecovery() {
+  const operationalLabel = useLabel();
   const {org,desk,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={org?"/organization/"+org+"/processing":"/executive"}>Workspace</Link><h1>Custody recovery</h1>
-    {result && <p role="status">{result.message}</p>}
+  return <section className="wrap page narrow"><Link to={org?"/organization/"+org+"/processing":"/executive"}><LocalText value={"Workspace"} /></Link><h1><LocalText value={"Custody recovery"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
     {desk.cases.filter(c=>c.people.length).map(c=><article className="card" key={c.id}><h2>{c.office} · {c.stage}</h2>
-      <p>Case · {c.id}</p><p>Assigned officer · {c.officer}</p>
+      <p><LocalText value={"Case ·"} /> {c.id}</p><p><LocalText value={"Assigned officer ·"} /> {c.officer}</p>
       <Form method="post"><input type="hidden" name="intent" value="propose"/><input type="hidden" name="item" value={c.id}/>
-        <input type="hidden" name="attempt" value={attempt}/><label>Replacement in the same office<select name="person" required defaultValue="">
-          <option value="">Select officer</option>{c.people.map(p=><option key={p.id} value={p.id}>{p.title} · {p.id}</option>)}</select></label>
-        <label>Reason and independent evidence of unavailability<textarea name="proof" minLength={10} maxLength={180} required/></label>
-        <button>Request independent approval</button></Form></article>)}
-    {!desk.records.length && <p>No recovery requests in scope.</p>}
-    {desk.records.map(r=><article className="card" key={r.id}><h2>{r.office} · {r.stage}</h2><p>Case · {r.caseId}</p>
-      <dl><dt>Former officer</dt><dd>{r.former}</dd><dt>Proposed replacement</dt><dd>{r.replacement}</dd>
-        <dt>Reason and evidence</dt><dd>{r.evidence}</dd><dt>Independent approval</dt><dd>{r.approval ?? "Awaiting approval"}</dd>
-        <dt>Receipt</dt><dd>{r.receipt ?? (r.current?"Awaiting acknowledgment":"Expired or superseded")}</dd></dl>
+        <input type="hidden" name="attempt" value={attempt}/><label><LocalText value={"Replacement in the same office"} /><select name="person" required defaultValue="">
+          <option value=""><LocalText value={"Select officer"} /></option>{c.people.map(p=><option key={p.id} value={p.id}>{p.title} · {p.id}</option>)}</select></label>
+        <label><LocalText value={"Reason and independent evidence of unavailability"} /><textarea name="proof" minLength={10} maxLength={180} required/></label>
+        <button><LocalText value={"Request independent approval"} /></button></Form></article>)}
+    {!desk.records.length && <p><LocalText value={"No recovery requests in scope."} /></p>}
+    {desk.records.map(r=><article className="card" key={r.id}><h2>{r.office} · {r.stage}</h2><p><LocalText value={"Case ·"} /> {r.caseId}</p>
+      <dl><dt><LocalText value={"Former officer"} /></dt><dd>{r.former}</dd><dt><LocalText value={"Proposed replacement"} /></dt><dd>{r.replacement}</dd>
+        <dt><LocalText value={"Reason and evidence"} /></dt><dd>{r.evidence}</dd><dt><LocalText value={"Independent approval"} /></dt><dd>{r.approval ?? operationalLabel("Awaiting approval")}</dd>
+        <dt><LocalText value={"Receipt"} /></dt><dd>{r.receipt ?? (r.current?operationalLabel("Awaiting acknowledgment"):operationalLabel("Expired or superseded"))}</dd></dl>
       {r.current && (r.mayApprove || r.mayReceive) && <Form method="post"><input type="hidden" name="intent" value={r.mayApprove?"approve":"receive"}/>
-        <input type="hidden" name="item" value={r.id}/><p>Expires {new Date(r.expires).toUTCString()}</p>
-        <label>{r.mayApprove?"Independent verification reference":r.replacingHolder?"Receipt for originals now in your physical custody":"Appointment acknowledgment reference"}
+        <input type="hidden" name="item" value={r.id}/><p><LocalText value={"Expires"} /> {new Date(r.expires).toUTCString()}</p>
+        <label>{r.mayApprove?operationalLabel("Independent verification reference"):r.replacingHolder?operationalLabel("Receipt for originals now in your physical custody"):operationalLabel("Appointment acknowledgment reference")}
           <input name="proof" required minLength={4} maxLength={140}/></label>
-        <button>{r.mayApprove?"Approve replacement":r.replacingHolder?"Confirm physical receipt":"Accept assignment"}</button></Form>}
+        <button>{r.mayApprove?operationalLabel("Approve replacement"):r.replacingHolder?operationalLabel("Confirm physical receipt"):operationalLabel("Accept assignment")}</button></Form>}
     </article>)}</section>;
 }

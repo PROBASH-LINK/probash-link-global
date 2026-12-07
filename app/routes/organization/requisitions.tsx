@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -33,28 +34,29 @@ export async function action({ request, params }: ActionFunctionArgs) {
     { headers, status: r.error ? (r.error.code === "42501" ? 403 : 409) : 200 });
 }
 export default function Requisitions() {
+  const operationalLabel = useLabel();
   const { desk, org, attempt } = useLoaderData<typeof loader>(), result = useActionData<typeof action>();
   return <section className="wrap page narrow">
-    <Link to={"/organization/" + org}>← Organization workspace</Link>
-    <h1>Corporate vacancy requests</h1>
-    {result && <p role="status">{result.message}</p>}
+    <Link to={"/organization/" + org}><LocalText value={"← Organization workspace"} /></Link>
+    <h1><LocalText value={"Corporate vacancy requests"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
     {desk.create && <Form method="post">
       <input type="hidden" name="intent" value="request" /><input type="hidden" name="attempt" value={attempt} />
-      <label>Position title<input name="title" minLength={3} maxLength={140} required /></label>
-      <label>Location<input name="location" minLength={2} maxLength={140} required /></label>
-      <label>Vacancy description<textarea name="summary" minLength={20} maxLength={3000} required /></label>
-      <label>Applications close at midnight UTC on<input type="date" name="deadline" required /></label>
-      <button>Submit for approval</button>
+      <label><LocalText value={"Position title"} /><input name="title" minLength={3} maxLength={140} required /></label>
+      <label><LocalText value={"Location"} /><input name="location" minLength={2} maxLength={140} required /></label>
+      <label><LocalText value={"Vacancy description"} /><textarea name="summary" minLength={20} maxLength={3000} required /></label>
+      <label><LocalText value={"Applications close at midnight UTC on"} /><input type="date" name="deadline" required /></label>
+      <button><LocalText value={"Submit for approval"} /></button>
     </Form>}
-    <h2>Requests</h2>{!desk.requests.length && <p>No vacancy requests in your scope.</p>}
+    <h2><LocalText value={"Requests"} /></h2>{!desk.requests.length && <p><LocalText value={"No vacancy requests in your scope."} /></p>}
     {desk.requests.map(r => <article className="card" key={r.id}>
-      <h3>{r.title}</h3><p>{r.location} · Closes {r.closes}</p><p>{r.summary}</p>
-      {r.opportunity ? <Link to={"/careers/" + r.opportunity}>View corporate vacancy</Link> : <p>{r.decision === "decline" ? "Declined" : "Awaiting independent approval"}</p>}
+      <h3>{r.title}</h3><p>{r.location} <LocalText value={"· Closes"} /> {r.closes}</p><p>{r.summary}</p>
+      {r.opportunity ? <Link to={"/careers/" + r.opportunity}><LocalText value={"View corporate vacancy"} /></Link> : <p>{r.decision === "decline" ? operationalLabel("Declined") : operationalLabel("Awaiting independent approval")}</p>}
       {r.review && <Form method="post">
         <input type="hidden" name="intent" value="review" /><input type="hidden" name="item" value={r.id} />
-        <label>Decision reference<input name="reference" required minLength={4} maxLength={180} /></label>
-        <button name="outcome" value="publish">Approve and publish vacancy</button>
-        <button name="outcome" value="decline">Decline request</button>
+        <label><LocalText value={"Decision reference"} /><input name="reference" required minLength={4} maxLength={180} /></label>
+        <button name="outcome" value="publish"><LocalText value={"Approve and publish vacancy"} /></button>
+        <button name="outcome" value="decline"><LocalText value={"Decline request"} /></button>
       </Form>}
     </article>)}
   </section>;

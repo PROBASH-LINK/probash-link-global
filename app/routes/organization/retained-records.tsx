@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Form, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
@@ -21,22 +22,23 @@ export async function loader({request,params}:LoaderFunctionArgs) {
   return data({access,org:params.org,category:kind.data,page,hasNext:records.length>25,records:records.slice(0,25)},{headers});
 }
 export default function RetainedRecords(){
+  const operationalLabel = useLabel();
   const {access,org,category,page,hasNext,records}=useLoaderData<typeof loader>();
-  return <section className="wrap page narrow"><Link to="/workspace">My workspaces</Link><h1>Retained records</h1>
-    <nav className="workspaceLinks" aria-label="Record categories">{access.contracts && <Link to="?category=contracts">Subscription agreements</Link>}
-      {access.journals && <Link to="?category=journals">Posted accounting journals</Link>}</nav>
-    <h2>{category==="contracts"?"Subscription agreements":"Posted accounting journals"}</h2>
-    {!records.length && <p>No records on this page.</p>}
+  return <section className="wrap page narrow"><Link to="/workspace"><LocalText value={"My workspaces"} /></Link><h1><LocalText value={"Retained records"} /></h1>
+    <nav className="workspaceLinks" aria-label={operationalLabel("Record categories")}>{access.contracts && <Link to="?category=contracts"><LocalText value={"Subscription agreements"} /></Link>}
+      {access.journals && <Link to="?category=journals"><LocalText value={"Posted accounting journals"} /></Link>}</nav>
+    <h2>{category==="contracts"?operationalLabel("Subscription agreements"):operationalLabel("Posted accounting journals")}</h2>
+    {!records.length && <p><LocalText value={"No records on this page."} /></p>}
     {records.map(r=><article className="card" key={r.id}><h3>{r.label ?? r.reference}</h3>
-      {category==="contracts"? <><p>{r.version} · {r.state} · {r.start_at} to {r.end_at}</p>
-        <p>Agreement · {r.agreement_ref}</p><p>Decision · {r.decision_ref}</p></>:<>
-        <p>{r.book} · {r.posted_at}{r.reversal && " · Reversal"}</p><p>Debit · {r.debit} · Credit · {r.credit}</p>
-        <p>{r.reconciled_at ? "Reconciled · " + r.reconciled_at : "Awaiting reconciliation"}</p></>}
+      {category==="contracts"? <><p>{r.version} · {r.state} · {r.start_at} <LocalText value={"to"} /> {r.end_at}</p>
+        <p><LocalText value={"Agreement ·"} /> {r.agreement_ref}</p><p><LocalText value={"Decision ·"} /> {r.decision_ref}</p></>:<>
+        <p>{r.book} · {r.posted_at}{r.reversal && operationalLabel(" · Reversal")}</p><p><LocalText value={"Debit ·"} /> {r.debit} <LocalText value={"· Credit ·"} /> {r.credit}</p>
+        <p>{r.reconciled_at ? operationalLabel("Reconciled · ") + r.reconciled_at : operationalLabel("Awaiting reconciliation")}</p></>}
       <p>{r.currency} {r.amount}</p>
       {access.export && <Form method="post" reloadDocument action={"/organization/"+org+"/records/export"}>
-        <input type="hidden" name="category" value={category}/><input type="hidden" name="id" value={r.id}/><button>Download record (JSON)</button>
+        <input type="hidden" name="category" value={category}/><input type="hidden" name="id" value={r.id}/><button><LocalText value={"Download record (JSON)"} /></button>
       </Form>}</article>)}
-    <nav aria-label="Record pages">{page>1 && <Link to={"?category="+category+"&page="+(page-1)}>Previous page</Link>}
-      {hasNext && <Link to={"?category="+category+"&page="+(page+1)}>Next page</Link>}</nav>
+    <nav aria-label={operationalLabel("Record pages")}>{page>1 && <Link to={"?category="+category+"&page="+(page-1)}><LocalText value={"Previous page"} /></Link>}
+      {hasNext && <Link to={"?category="+category+"&page="+(page+1)}><LocalText value={"Next page"} /></Link>}</nav>
   </section>;
 }

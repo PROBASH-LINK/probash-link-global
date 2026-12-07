@@ -1,4 +1,4 @@
-import { useLabel } from "../../components/Language";
+import { LocalText, useLabel } from "../../components/Language";
 import {
   Form,
   Link,
@@ -206,7 +206,7 @@ export default function Approvals() {
       selectedOrg={q.selectedOrg}
       snapshot={q.snapshot}
       reportUnavailable={q.reportUnavailable}
-      title={q.officeTitle ?? "Executive workspace"}
+      title={q.officeTitle ?? ui("Executive workspace")}
       name={q.name}
       person={q.person}
       photo={q.photo}
@@ -251,7 +251,7 @@ export default function Approvals() {
       )}
       <Link to="/account">{ui("Profile & security")}</Link>
       <p>{ui("Both executive identities must verify MFA. An independent executive approves the exact organization, module and expiry.")}</p>
-      {result && <p role="status">{result.message}</p>}
+      {result && <p role="status">{ui(result.message ?? "")}</p>}
       <Form method="post">
         <input type="hidden" name="intent" value="propose" />
         <label>{ui("Organization")}<select name="target">
@@ -285,7 +285,7 @@ export default function Approvals() {
               {c.org} · {c.module}
             </h3>
             <p>
-              Access until {c.until}. Proposal expires {c.expires}.
+              <LocalText value={"Access until"} /> {c.until}<LocalText value={". Proposal expires"} /> {c.expires}.
             </p>
             {c.canApprove ? (
               <Form method="post">

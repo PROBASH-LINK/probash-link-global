@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -106,20 +107,21 @@ const officeSteps: Record<string, string> = {
   received: "return_offered",
 };
 export default function Processing() {
+  const operationalLabel = useLabel();
   const q = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← My workspaces</Link>
-      <h1>Processing & custody</h1>
-      {q.recoveryOrg && <Link to={"/work/custody-recovery?org="+q.recoveryOrg}>Custody recovery requests</Link>}
-      {result && <p role="status">{result.message}</p>}
+      <Link to="/workspace"><LocalText value={"← My workspaces"} /></Link>
+      <h1><LocalText value={"Processing & custody"} /></h1>
+      {q.recoveryOrg && <Link to={"/work/custody-recovery?org="+q.recoveryOrg}><LocalText value={"Custody recovery requests"} /></Link>}
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
       {q.sender && q.candidates.length > 0 && q.agreements.length > 0 && (
         <Form method="post">
-          <h2>Request processing</h2>
+          <h2><LocalText value={"Request processing"} /></h2>
           <input type="hidden" name="intent" value="create" />
           <label>
-            Shortlisted application
+            <LocalText value={"Shortlisted application"} />
             <select name="application">
               {q.candidates.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -129,7 +131,7 @@ export default function Processing() {
             </select>
           </label>
           <label>
-            Processing agreement
+            <LocalText value={"Processing agreement"} />
             <select name="agreement">
               {q.agreements.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -139,17 +141,17 @@ export default function Processing() {
             </select>
           </label>
           <label>
-            Deadline (UTC)
+            <LocalText value={"Deadline (UTC)"} />
             <input type="date" name="date" required />
           </label>
           <label>
-            Request reference
+            <LocalText value={"Request reference"} />
             <input name="receipt" required minLength={4} maxLength={140} />
           </label>
-          <button className="button">Request processing</button>
+          <button className="button"><LocalText value={"Request processing"} /></button>
         </Form>
       )}
-      {q.cases.length === 0 && <p>No processing cases assigned.</p>}
+      {q.cases.length === 0 && <p><LocalText value={"No processing cases assigned."} /></p>}
       {q.cases.map((c) => {
         const transition = (c.source ? sourceSteps : officeSteps)[c.status];
         const returning = transition === "return_offered" || transition === "returned";
@@ -157,14 +159,14 @@ export default function Processing() {
         return (
           <article key={c.id} className="card">
             <h2>{c.office}</h2>
-            <p>Licensed agency · {c.licensedAgency}</p>
-            <p>Assigned officer · {c.officer}</p>
-            <p>Application · {c.application}</p>
+            <p><LocalText value={"Licensed agency ·"} /> {c.licensedAgency}</p>
+            <p><LocalText value={"Assigned officer ·"} /> {c.officer}</p>
+            <p><LocalText value={"Application ·"} /> {c.application}</p>
             <p>
-              Deadline · {c.due} · {c.status}
+              <LocalText value={"Deadline ·"} /> {c.due} · {c.status}
             </p>
-            {c.returnOnly && <p>Standard processing has ended.{c.canReturn ? " The assigned parties can complete the return handover." : ""}</p>}
-            {c.mine && <p>You currently hold custody.</p>}
+            {c.returnOnly && <p><LocalText value={"Standard processing has ended."} />{c.canReturn ? operationalLabel(" The assigned parties can complete the return handover.") : ""}</p>}
+            {c.mine && <p><LocalText value={"You currently hold custody."} /></p>}
             <ol>
               {c.history.map((h, i) => (
                 <li key={i}>
@@ -178,7 +180,7 @@ export default function Processing() {
                 <input type="hidden" name="id" value={c.id} />
                 <input type="hidden" name="next" value={transition} />
                 <label>
-                  Receipt reference
+                  <LocalText value={"Receipt reference"} />
                   <input
                     name="receipt"
                     minLength={4}
@@ -187,7 +189,7 @@ export default function Processing() {
                   />
                 </label>
                 <button className="button">
-                  Record {transition.replaceAll("_", " ")}
+                  <LocalText value={"Record"} /> {transition.replaceAll("_", " ")}
                 </button>
               </Form>
             )}

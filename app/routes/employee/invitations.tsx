@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -75,18 +76,19 @@ export async function action({ request }: ActionFunctionArgs) {
   );
 }
 export default function Invites() {
+  const operationalLabel = useLabel();
   const q = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← My workspaces</Link>
-      <h1>Staff invitations</h1>
-      {r && <p role="status">{r.message}</p>}
+      <Link to="/workspace"><LocalText value={"← My workspaces"} /></Link>
+      <h1><LocalText value={"Staff invitations"} /></h1>
+      {r && <p role="status">{operationalLabel(r.message ?? "")}</p>}
       {q.organizations.length > 0 && (
         <Form method="post">
           <input type="hidden" name="intent" value="invite" />
           <label>
-            Organization
+            <LocalText value={"Organization"} />
             <select name="target">
               {q.organizations.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -96,45 +98,44 @@ export default function Invites() {
             </select>
           </label>
           <label>
-            Verified account email
+            <LocalText value={"Verified account email"} />
             <input name="address" type="email" required />
           </label>
           <label>
-            Job designation
+            <LocalText value={"Job designation"} />
             <input name="job_title" minLength={2} maxLength={100} required />
           </label>
           <label>
-            Access
+            <LocalText value={"Access"} />
             <select name="cap">
-              <option value="membership.only">Organization membership</option>
-              <option value="crm.assigned">Assigned CRM enquiries</option>
+              <option value="membership.only"><LocalText value={"Organization membership"} /></option>
+              <option value="crm.assigned"><LocalText value={"Assigned CRM enquiries"} /></option>
             </select>
           </label>
           <p>
-            The invitation appears in the recipient's verified account and
-            expires after seven days.
+            <LocalText value={"The invitation appears in the recipient's verified account and expires after seven days."} />
           </p>
-          <button className="button">Issue invitation</button>
+          <button className="button"><LocalText value={"Issue invitation"} /></button>
         </Form>
       )}
-      {!q.invites.length && <p>No pending invitations.</p>}
+      {!q.invites.length && <p><LocalText value={"No pending invitations."} /></p>}
       {q.invites.map((i) => (
         <article className="card" key={i.id}>
           <h2>{i.org}</h2>
           <p>
-            {i.designation} · {i.capability} · Expires {i.expires}
+            {i.designation} · {i.capability} <LocalText value={"· Expires"} /> {i.expires}
           </p>
           <Form method="post">
             <input type="hidden" name="id" value={i.id} />
             <input type="hidden" name="target" value={i.orgId} />
             {i.recipient && (
               <button name="intent" value="accept">
-                Accept invitation
+                <LocalText value={"Accept invitation"} />
               </button>
             )}
             {i.revoke && (
               <button name="intent" value="revoke">
-                Revoke invitation
+                <LocalText value={"Revoke invitation"} />
               </button>
             )}
           </Form>

@@ -1,3 +1,4 @@
+import { LocalText } from "./Language";
 import { useEffect, useRef, useState } from "react";
 
 type Recognition = {
@@ -32,7 +33,7 @@ export function LocalVoiceInput({onText}:{onText:(text:string)=>void}) {
   }
   function stop(){operation.current++;active.current?.abort();active.current=null;setStage("idle");}
   return <div><label>ভয়েস ইনপুটের ভাষা<select value={lang} disabled={stage!=="idle"} onChange={e=>setLang(e.target.value)}>
-    <option value="bn-BD">বাংলা</option><option value="en-US">English</option></select></label>
+    <option value="bn-BD">বাংলা</option><option value="en-US"><LocalText value={"English"} /></option></select></label>
     {stage==="idle"?<button type="button" onClick={start}>এই ডিভাইসে ভয়েস ইনপুট নিন</button>:<button type="button" onClick={stop}>ভয়েস ইনপুট থামান</button>}
     <span role="status">{message || (stage==="listening"?"শুনছি…":stage==="checking"?"ভাষার সুবিধা যাচাই করছি…":"")}</span></div>;
 }

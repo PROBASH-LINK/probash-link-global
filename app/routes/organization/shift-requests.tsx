@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { Form, Link, data, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -44,26 +45,27 @@ function Evidence({label}: {label: string}) {
   return <label>{label}<input name="proof" minLength={4} maxLength={180} required /></label>;
 }
 export default function ShiftRequests() {
+  const operationalLabel = useLabel();
   const {shifts, start, org, attempt} = useLoaderData<typeof loader>();
   const response = useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Leave and overtime</h1>
-    {response && <p role="status">{response.message}</p>}
-    <Form method="get"><label>Seven days starting (UTC)<input type="date" name="from" defaultValue={start} required /></label><button>Show week</button></Form>
-    {!shifts.length && <p>No shifts or requests in this week.</p>}
-    {shifts.map(s => <article className="card" key={s.id}><h2>{s.duty}</h2><p>{utc(s.starts)} to {utc(s.ends)}</p><p>Employee · {s.employee}</p>
-      {s.requests.some(r => r.kind === "leave" && r.decision === "approved") && <strong>Approved leave for this shift</strong>}
-      {s.canLeave && <details><summary>Request leave</summary><Form method="post"><input type="hidden" name="intent" value="leave" />
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Leave and overtime"} /></h1>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}
+    <Form method="get"><label><LocalText value={"Seven days starting (UTC)"} /><input type="date" name="from" defaultValue={start} required /></label><button><LocalText value={"Show week"} /></button></Form>
+    {!shifts.length && <p><LocalText value={"No shifts or requests in this week."} /></p>}
+    {shifts.map(s => <article className="card" key={s.id}><h2>{s.duty}</h2><p>{utc(s.starts)} <LocalText value={"to"} /> {utc(s.ends)}</p><p><LocalText value={"Employee ·"} /> {s.employee}</p>
+      {s.requests.some(r => r.kind === "leave" && r.decision === "approved") && <strong><LocalText value={"Approved leave for this shift"} /></strong>}
+      {s.canLeave && <details><summary><LocalText value={"Request leave"} /></summary><Form method="post"><input type="hidden" name="intent" value="leave" />
         <input type="hidden" name="shift" value={s.id} /><input type="hidden" name="attempt" value={attempt} />
-        <Evidence label="Leave request reference" /><button>Submit leave request</button></Form></details>}
-      {s.intervals.length > 0 && <details><summary>Claim overtime</summary><Form method="post"><input type="hidden" name="intent" value="overtime" />
+        <Evidence label="Leave request reference" /><button><LocalText value={"Submit leave request"} /></button></Form></details>}
+      {s.intervals.length > 0 && <details><summary><LocalText value={"Claim overtime"} /></summary><Form method="post"><input type="hidden" name="intent" value="overtime" />
         <input type="hidden" name="shift" value={s.id} /><input type="hidden" name="attempt" value={attempt} />
-        <label>Attendance interval<select name="interval" required>{s.intervals.map(h => <option key={h.id} value={h.id}>{utc(h.starts)} to {utc(h.ends)}</option>)}</select></label>
-        <Evidence label="Overtime evidence reference" /><button>Submit overtime claim</button></Form></details>}
-      {s.requests.map(r => <section key={r.id}><h3>{r.kind === "leave" ? "Leave" : "Overtime"} · {r.decision ?? "pending"}</h3><p>{r.reason}</p>
-        {r.note && <p>Review · {r.note}</p>}
-        {r.claimedSeconds !== null && <p>Claimed · {r.claimedSeconds / 60} minutes</p>}
-        {r.kind === "overtime" && r.decision === "approved" && <p>{r.approvedSeconds === null ? "Attendance changed. A new overtime review is required for payroll." : "Authorized for payroll · " + r.approvedSeconds / 60 + " minutes"}</p>}
+        <label><LocalText value={"Attendance interval"} /><select name="interval" required>{s.intervals.map(h => <option key={h.id} value={h.id}>{utc(h.starts)} <LocalText value={"to"} /> {utc(h.ends)}</option>)}</select></label>
+        <Evidence label="Overtime evidence reference" /><button><LocalText value={"Submit overtime claim"} /></button></Form></details>}
+      {s.requests.map(r => <section key={r.id}><h3>{r.kind === "leave" ? operationalLabel("Leave") : operationalLabel("Overtime")} · {r.decision ?? operationalLabel("pending")}</h3><p>{r.reason}</p>
+        {r.note && <p><LocalText value={"Review ·"} /> {r.note}</p>}
+        {r.claimedSeconds !== null && <p><LocalText value={"Claimed ·"} /> {r.claimedSeconds / 60} <LocalText value={"minutes"} /></p>}
+        {r.kind === "overtime" && r.decision === "approved" && <p>{r.approvedSeconds === null ? operationalLabel("Attendance changed. A new overtime review is required for payroll.") : operationalLabel("Authorized for payroll · ") + r.approvedSeconds / 60 + operationalLabel(" minutes")}</p>}
         {r.canReview && <Form method="post"><input type="hidden" name="intent" value="review" /><input type="hidden" name="item" value={r.id} />
-          <Evidence label="Review decision reference" /><button name="choice" value="approved">Approve</button><button name="choice" value="declined">Decline</button></Form>}</section>)}
+          <Evidence label="Review decision reference" /><button name="choice" value="approved"><LocalText value={"Approve"} /></button><button name="choice" value="declined"><LocalText value={"Decline"} /></button></Form>}</section>)}
     </article>)}</section>;
 }

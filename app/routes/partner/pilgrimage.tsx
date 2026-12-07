@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -31,27 +32,28 @@ export async function action({request,params}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function Pilgrimage(){
+  const operationalLabel = useLabel();
   const {desk,org,order,attempt}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={org?"/organization/"+org:"/track/orders"}>{org?"Organization workspace":"My orders"}</Link><h1>Pilgrimage booking</h1>
-    {response && <p role="status">{response.message}</p>}{desk.price && <p>Quotation · {desk.currency} {desk.price} · {desk.status}</p>}
-    {desk.provide && <details><summary>Submit package and operator licence</summary><Form method="post"><input type="hidden" name="intent" value="propose"/>
+  return <section className="wrap page narrow"><Link to={org?"/organization/"+org:"/track/orders"}>{org?operationalLabel("Organization workspace"):operationalLabel("My orders")}</Link><h1><LocalText value={"Pilgrimage booking"} /></h1>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}{desk.price && <p><LocalText value={"Quotation ·"} /> {desk.currency} {desk.price} · {desk.status}</p>}
+    {desk.provide && <details><summary><LocalText value={"Submit package and operator licence"} /></summary><Form method="post"><input type="hidden" name="intent" value="propose"/>
       <input type="hidden" name="attempt" value={attempt}/><input type="hidden" name="offer" value={desk.offer}/>
-      <label>Package name<input name="title" required minLength={3} maxLength={140}/></label><label>Package version<input name="version" required maxLength={60}/></label>
-      <label>Departure date<input type="date" name="starts" required/></label><label>Return date<input type="date" name="ends" required/></label>
-      <label>Operator licence reference<input name="licence" required minLength={4} maxLength={140}/></label><label>Licence valid through<input type="date" name="expires" required/></label>
-      <label>Issuing authority evidence<input name="source" required minLength={4} maxLength={180}/></label><label>Eligibility and required documents<textarea name="conditions" required minLength={10} maxLength={1200}/></label>
-      <label>Visa required for this package<select name="visa" required><option value="yes">Yes</option><option value="no">No, as stated in the verified conditions</option></select></label>
-      <button>Submit package for independent verification</button></Form></details>}
-    {desk.consent && (!org || desk.provide) && <Link to={(org?"/organization/"+org:"/track")+"/orders/"+order+"/pilgrims"}>Pilgrims and group itinerary</Link>}
-    {!desk.packages.length && <p>No package available for this booking.</p>}{desk.packages.map(p=><article className="card" key={p.id}><h2>{p.title} · {p.revision}</h2>
-      <p>{p.departs} to {p.returns} · {p.status}</p><p>Operator licence · {p.licence} · valid through {p.until}</p>
-      <p>{p.eligibility}</p><p>{p.visa?"Visa verification required":"Visa exemption to be documented"}</p>
-      {p.evidence && <p>Issuing authority evidence · {p.evidence}</p>}{p.receipt && <p>Verification · {p.receipt}</p>}
+      <label><LocalText value={"Package name"} /><input name="title" required minLength={3} maxLength={140}/></label><label><LocalText value={"Package version"} /><input name="version" required maxLength={60}/></label>
+      <label><LocalText value={"Departure date"} /><input type="date" name="starts" required/></label><label><LocalText value={"Return date"} /><input type="date" name="ends" required/></label>
+      <label><LocalText value={"Operator licence reference"} /><input name="licence" required minLength={4} maxLength={140}/></label><label><LocalText value={"Licence valid through"} /><input type="date" name="expires" required/></label>
+      <label><LocalText value={"Issuing authority evidence"} /><input name="source" required minLength={4} maxLength={180}/></label><label><LocalText value={"Eligibility and required documents"} /><textarea name="conditions" required minLength={10} maxLength={1200}/></label>
+      <label><LocalText value={"Visa required for this package"} /><select name="visa" required><option value="yes"><LocalText value={"Yes"} /></option><option value="no"><LocalText value={"No, as stated in the verified conditions"} /></option></select></label>
+      <button><LocalText value={"Submit package for independent verification"} /></button></Form></details>}
+    {desk.consent && (!org || desk.provide) && <Link to={(org?"/organization/"+org:"/track")+"/orders/"+order+"/pilgrims"}><LocalText value={"Pilgrims and group itinerary"} /></Link>}
+    {!desk.packages.length && <p><LocalText value={"No package available for this booking."} /></p>}{desk.packages.map(p=><article className="card" key={p.id}><h2>{p.title} · {p.revision}</h2>
+      <p>{p.departs} <LocalText value={"to"} /> {p.returns} · {p.status}</p><p><LocalText value={"Operator licence ·"} /> {p.licence} <LocalText value={"· valid through"} /> {p.until}</p>
+      <p>{p.eligibility}</p><p>{p.visa?operationalLabel("Visa verification required"):operationalLabel("Visa exemption to be documented")}</p>
+      {p.evidence && <p><LocalText value={"Issuing authority evidence ·"} /> {p.evidence}</p>}{p.receipt && <p><LocalText value={"Verification ·"} /> {p.receipt}</p>}
       {(p.review||p.revoke) && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="id" value={p.id}/>
-        <label>Independent verification reference<input name="proof" minLength={4} maxLength={180} required/></label>{p.review && <><button name="choice" value="approved">Approve verified operator and package</button>
-        <button name="choice" value="returned">Return package</button></>}{p.revoke && <button name="choice" value="revoke">Revoke operator clearance</button>}</Form>}
-      {p.selected && <p>Accepted for this booking · {desk.consent}</p>}{p.accept && desk.price && desk.currency && <Form method="post">
+        <label><LocalText value={"Independent verification reference"} /><input name="proof" minLength={4} maxLength={180} required/></label>{p.review && <><button name="choice" value="approved"><LocalText value={"Approve verified operator and package"} /></button>
+        <button name="choice" value="returned"><LocalText value={"Return package"} /></button></>}{p.revoke && <button name="choice" value="revoke"><LocalText value={"Revoke operator clearance"} /></button>}</Form>}
+      {p.selected && <p><LocalText value={"Accepted for this booking ·"} /> {desk.consent}</p>}{p.accept && desk.price && desk.currency && <Form method="post">
         <input type="hidden" name="intent" value="accept"/><input type="hidden" name="id" value={p.id}/><input type="hidden" name="price" value={desk.price}/><input type="hidden" name="currency" value={desk.currency}/>
-        <label>My consent reference<input name="proof" minLength={4} maxLength={180} required/></label><button>Accept this package for {desk.currency} {desk.price}</button></Form>}
+        <label><LocalText value={"My consent reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button><LocalText value={"Accept this package for"} /> {desk.currency} {desk.price}</button></Form>}
     </article>)}</section>;
 }

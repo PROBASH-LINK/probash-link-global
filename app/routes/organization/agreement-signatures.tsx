@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Form, Link, isRouteErrorResponse, useRouteError, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -40,42 +41,43 @@ export async function action({request,params}:ActionFunctionArgs) {
 export function ErrorBoundary() {
   const error=useRouteError();
   if (!isRouteErrorResponse(error) || error.status!==403) throw error;
-  return <section className="wrap page narrow"><h1>Agreement signing access required</h1>
-    <p>This workspace is available to signing representatives of the selected organization.</p>
-    <Link to="/workspace">My workspaces</Link></section>;
+  return <section className="wrap page narrow"><h1><LocalText value={"Agreement signing access required"} /></h1>
+    <p><LocalText value={"This workspace is available to signing representatives of the selected organization."} /></p>
+    <Link to="/workspace"><LocalText value={"My workspaces"} /></Link></section>;
 }
 
 export default function AgreementSignatures() {
+  const operationalLabel = useLabel();
   const {rows,org,settlement}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link>
-    <h1>Agreement signatures</h1>{result && <p role="status">{result.message}</p>}
-    {rows.length===0 && <p>No agreement revisions in scope.</p>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link>
+    <h1><LocalText value={"Agreement signatures"} /></h1>{result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {rows.length===0 && <p><LocalText value={"No agreement revisions in scope."} /></p>}
     {rows.map(r=><article className="card" key={r.id}><ContractRevision revision={r}/>
       {r.maySign && <Form method="post"><input type="hidden" name="intent" value="sign"/><input type="hidden" name="item" value={r.id}/>
         <input type="hidden" name="revision" value={r.fingerprint}/>
-        <label><input type="checkbox" name="consent" value="yes" required/>I have read this revision and sign it on behalf of my organization.</label>
-        <button>Sign this revision</button> <Link to="/auth/mfa">Verify MFA</Link></Form>}
+        <label><input type="checkbox" name="consent" value="yes" required/><LocalText value={"I have read this revision and sign it on behalf of my organization."} /></label>
+        <button><LocalText value={"Sign this revision"} /></button> <Link to="/auth/mfa"><LocalText value={"Verify MFA"} /></Link></Form>}
     </article>)}
-    <Link to={"/organization/"+org+"/commissions"}>Partner commissions</Link>
+    <Link to={"/organization/"+org+"/commissions"}><LocalText value={"Partner commissions"} /></Link>
     <PartnerSettlements desk={settlement}/></section>;
 }
 
 
 function PartnerSettlements({desk}:{desk:SettlementDesk}) {
-  return <section aria-labelledby="partner-settlements"><h2 id="partner-settlements">Partner settlements</h2>
-    {!desk.options.length && !desk.records.length && <p>No matching services or partner settlements.</p>}
+  return <section aria-labelledby="partner-settlements"><h2 id="partner-settlements"><LocalText value={"Partner settlements"} /></h2>
+    {!desk.options.length && !desk.records.length && <p><LocalText value={"No matching services or partner settlements."} /></p>}
     {desk.options.map(o=><article key={o.order+o.caseId} className="card"><h3>{o.partner} · {o.invoice}</h3>
-      <p>Agreement · {o.mandate}</p><p>Returned service receipt · {o.receipt}</p><p>Supplier bill · {o.bill} · {o.currency} {o.due}</p>
+      <p><LocalText value={"Agreement ·"} /> {o.mandate}</p><p><LocalText value={"Returned service receipt ·"} /> {o.receipt}</p><p><LocalText value={"Supplier bill ·"} /> {o.bill} · {o.currency} {o.due}</p>
       <Form method="post"><input type="hidden" name="intent" value="match"/><input type="hidden" name="item" value={o.order}/>
-        <input type="hidden" name="caseId" value={o.caseId}/><button>Match this service to the supplier bill</button></Form>
+        <input type="hidden" name="caseId" value={o.caseId}/><button><LocalText value={"Match this service to the supplier bill"} /></button></Form>
     </article>)}
     {desk.records.map(r=><article key={r.order} className="card"><h3>{r.partner} · {r.invoice}</h3>
-      <p>Agreement · {r.mandate}</p><p>Service receipt · {r.receipt}</p><p>Supplier bill · {r.bill} · {r.currency} {r.due}</p>
-      {!r.payments.length && <p>Awaiting financial remittance.</p>}
-      {r.payments.map(p=><section key={p.id}><p>{p.reference} · {p.state}</p>{p.proof && <p>Partner receipt · {p.proof}</p>}
+      <p><LocalText value={"Agreement ·"} /> {r.mandate}</p><p><LocalText value={"Service receipt ·"} /> {r.receipt}</p><p><LocalText value={"Supplier bill ·"} /> {r.bill} · {r.currency} {r.due}</p>
+      {!r.payments.length && <p><LocalText value={"Awaiting financial remittance."} /></p>}
+      {r.payments.map(p=><section key={p.id}><p>{p.reference} · {p.state}</p>{p.proof && <p><LocalText value={"Partner receipt ·"} /> {p.proof}</p>}
         {p.accept && <Form method="post"><input type="hidden" name="intent" value="receive"/><input type="hidden" name="item" value={r.order}/>
-          <input type="hidden" name="entry" value={p.id}/><label>Our receipt reference<input name="proof" required minLength={4} maxLength={140}/></label>
-          <button>Confirm payment received</button></Form>}
+          <input type="hidden" name="entry" value={p.id}/><label><LocalText value={"Our receipt reference"} /><input name="proof" required minLength={4} maxLength={140}/></label>
+          <button><LocalText value={"Confirm payment received"} /></button></Form>}
       </section>)}
     </article>)}
   </section>;

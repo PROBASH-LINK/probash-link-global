@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { Form, Link, data, useActionData, useLoaderData, useNavigation, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -25,28 +26,29 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function Attendance() {
+  const operationalLabel = useLabel();
   const { rows, attempt, org } = useLoaderData<typeof loader>();
   const response = useActionData<typeof action>();
   const navigation = useNavigation();
   const open = rows.find(row => row.ended_at === null);
   return <section className="wrap page narrow">
-    <Link to={"/organization/" + org}>← Organization workspace</Link>
-    <h1>My attendance</h1>
-    <Link to={"/organization/"+org+"/timesheets"}>My shifts and timesheet corrections</Link>
-    {response && <p role="status">{response.message}</p>}
+    <Link to={"/organization/" + org}><LocalText value={"← Organization workspace"} /></Link>
+    <h1><LocalText value={"My attendance"} /></h1>
+    <Link to={"/organization/"+org+"/timesheets"}><LocalText value={"My shifts and timesheet corrections"} /></Link>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}
     <Form method="post">
       <input type="hidden" name="item" value={open?.id ?? attempt} />
       <button className="button" name="operation" value={open ? "out" : "in"} disabled={navigation.state !== "idle"}>
-        {open ? "Clock out" : "Clock in"}
+        {open ? operationalLabel("Clock out") : operationalLabel("Clock in")}
       </button>
     </Form>
-    <h2>Recent attendance</h2>
-    {!rows.length && <p>No attendance has been recorded for this organization.</p>}
+    <h2><LocalText value={"Recent attendance"} /></h2>
+    {!rows.length && <p><LocalText value={"No attendance has been recorded for this organization."} /></p>}
     <ol>{rows.map(row => <li key={row.id}>
       <time dateTime={row.started_at}>{new Date(row.started_at).toUTCString()}</time>
       {" — "}{row.ended_at
         ? <time dateTime={row.ended_at}>{new Date(row.ended_at).toUTCString()}</time>
-        : "Clocked in"}
+        : operationalLabel("Clocked in")}
     </li>)}</ol>
   </section>;
 }

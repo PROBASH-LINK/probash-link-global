@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -88,26 +89,26 @@ export async function action({ request }: ActionFunctionArgs) {
   );
 }
 export default function Register() {
+  const operationalLabel = useLabel();
   const { key, registry, activations, activationUnavailable } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/directory">← Agency directory</Link>
-      <h1>Organization registration</h1>
+      <Link to="/directory"><LocalText value={"← Agency directory"} /></Link>
+      <h1><LocalText value={"Organization registration"} /></h1>
       <p>
-        Submit the legal identity for independent review. Account assignment and
-        operational activation require separate authorization.
+        <LocalText value={"Submit the legal identity for independent review. Account assignment and operational activation require separate authorization."} />
       </p>
-      {r && <p role="status">{r.message}</p>}
+      {r && <p role="status">{operationalLabel(r.message ?? "")}</p>}
       <Form method="post">
         <input type="hidden" name="intent" value="submit" />
         <input type="hidden" name="attempt" value={key} />
         <label>
-          Legal name
+          <LocalText value={"Legal name"} />
           <input name="legal" required minLength={3} maxLength={160} />
         </label>
         <label>
-          Country code
+          <LocalText value={"Country code"} />
           <input
             name="nation"
             minLength={2}
@@ -117,13 +118,13 @@ export default function Register() {
           />
         </label>
         <label>
-          Licence reference
+          <LocalText value={"Licence reference"} />
           <input name="licence_ref" minLength={3} maxLength={80} required />
         </label>
-        <button className="button">Submit for review</button>
+        <button className="button"><LocalText value={"Submit for review"} /></button>
       </Form>
-      <h2>Registrations</h2>
-      {!registry.rows.length && <p>No registrations available.</p>}
+      <h2><LocalText value={"Registrations"} /></h2>
+      {!registry.rows.length && <p><LocalText value={"No registrations available."} /></p>}
       {registry.rows.map((row) => (
         <article className="card" key={row.id}>
           <h3>{row.legal}</h3>
@@ -135,7 +136,7 @@ export default function Register() {
               <input type="hidden" name="intent" value="decide" />
               <input type="hidden" name="application" value={row.id} />
               <label>
-                Verification reference
+                <LocalText value={"Verification reference"} />
                 <input
                   name="evidence_ref"
                   minLength={4}
@@ -144,32 +145,32 @@ export default function Register() {
                 />
               </label>
               <label>
-                Decision
+                <LocalText value={"Decision"} />
                 <select name="decision">
-                  <option value="verified">Verify legal identity</option>
-                  <option value="declined">Decline registration</option>
+                  <option value="verified"><LocalText value={"Verify legal identity"} /></option>
+                  <option value="declined"><LocalText value={"Decline registration"} /></option>
                 </select>
               </label>
-              <button>Record decision</button>
+              <button><LocalText value={"Record decision"} /></button>
             </Form>
           )}
         </article>
       ))}
       {(registry.reviewer || activations.length > 0 || activationUnavailable) && <section aria-labelledby="activation-heading">
-        <h2 id="activation-heading">Operational activation</h2>
-        {activationUnavailable ? <p role="status">Activation records are temporarily unavailable.</p>
-          : !activations.length && <p>No verified organizations awaiting activation.</p>}
+        <h2 id="activation-heading"><LocalText value={"Operational activation"} /></h2>
+        {activationUnavailable ? <p role="status"><LocalText value={"Activation records are temporarily unavailable."} /></p>
+          : !activations.length && <p><LocalText value={"No verified organizations awaiting activation."} /></p>}
         {activations.map(row=><article key={row.id} className="card">
-          <h3>{row.legal}</h3><p>Operational status · {row.state}</p>
-          {row.agreement && <p>Agreement reference · {row.agreement}</p>}
-          {row.state==="pending" && row.expires && <p>Review by {new Date(row.expires).toUTCString()}</p>}
+          <h3>{row.legal}</h3><p><LocalText value={"Operational status ·"} /> {row.state}</p>
+          {row.agreement && <p><LocalText value={"Agreement reference ·"} /> {row.agreement}</p>}
+          {row.state==="pending" && row.expires && <p><LocalText value={"Review by"} /> {new Date(row.expires).toUTCString()}</p>}
           {(row.propose || row.decide) && <Form method="post">
             <input type="hidden" name="intent" value="activation"/><input type="hidden" name="registration" value={row.id}/>
             <input type="hidden" name="proposal" value={row.propose ? key : row.proposal ?? ""}/>
-            <label>{row.propose ? "Signed operational agreement reference" : "Independent decision reference"}
+            <label>{row.propose ? operationalLabel("Signed operational agreement reference") : operationalLabel("Independent decision reference")}
               <input name="evidence" minLength={4} maxLength={180} required/></label>
-            {row.propose ? <button name="operation" value="propose">Propose activation</button>
-              : <><button name="operation" value="approved">Approve activation</button> <button name="operation" value="declined">Decline activation</button></>}
+            {row.propose ? <button name="operation" value="propose"><LocalText value={"Propose activation"} /></button>
+              : <><button name="operation" value="approved"><LocalText value={"Approve activation"} /></button> <button name="operation" value="declined"><LocalText value={"Decline activation"} /></button></>}
           </Form>}
         </article>)}
       </section>}

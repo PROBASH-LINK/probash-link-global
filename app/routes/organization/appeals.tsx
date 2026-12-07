@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import {
   data,
   Form,
@@ -96,28 +97,29 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Appeals() {
+  const operationalLabel = useLabel();
   const { rows, org } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to={org ? "/workspace" : "/track/cases"}>
-        ← {org ? "My workspace" : "My employment cases"}
+        ← {org ? operationalLabel("My workspace") : operationalLabel("My employment cases")}
       </Link>
-      <h1>Complaint appeals</h1>
-      {result && <p role="status">{result.message}</p>}
+      <h1><LocalText value={"Complaint appeals"} /></h1>
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
       {!rows.length && (
-        <p>No complaint decisions or appeals are available to this account.</p>
+        <p><LocalText value={"No complaint decisions or appeals are available to this account."} /></p>
       )}
       {rows.map((row) => (
         <article className="card" key={row.id}>
-          <h2>Complaint {row.id.slice(0, 8)}</h2>
+          <h2><LocalText value={"Complaint"} /> {row.id.slice(0, 8)}</h2>
           {row.original && (
             <p>
-              Original decision · {row.original.replaceAll("_", " ")} ·{" "}
+              <LocalText value={"Original decision ·"} /> {row.original.replaceAll("_", " ")} ·{" "}
               {row.originalRef}
             </p>
           )}
-          <p>Appeal status · {row.state}</p>
+          <p><LocalText value={"Appeal status ·"} /> {row.state}</p>
           {row.reason && (
             <p>
               {row.reason} · {row.submissionRef}
@@ -125,19 +127,19 @@ export default function Appeals() {
           )}
           {row.due && (
             <p>
-              Review deadline ·{" "}
+              <LocalText value={"Review deadline ·"} />{" "}
               {new Date(row.due).toISOString().slice(0, 16).replace("T", " ")}{" "}
-              UTC {row.overdue && "(overdue)"}
+              UTC {row.overdue && operationalLabel("(overdue)")}
             </p>
           )}
           {row.decision && (
             <p>
-              Appeal decision · {row.decision} · {row.decisionRef}
+              <LocalText value={"Appeal decision ·"} /> {row.decision} · {row.decisionRef}
             </p>
           )}
           {!!row.history?.length && (
             <details>
-              <summary>Decision and evidence history</summary>
+              <summary><LocalText value={"Decision and evidence history"} /></summary>
               <ol>
                 {row.history.map((e, i) => (
                   <li key={i}>
@@ -154,7 +156,7 @@ export default function Appeals() {
               <input type="hidden" name="operation" value={op} />
               {op === "submit" && (
                 <label>
-                  Reason for appeal
+                  <LocalText value={"Reason for appeal"} />
                   <textarea
                     name="detail"
                     minLength={10}
@@ -165,31 +167,31 @@ export default function Appeals() {
               )}
               {op === "claim" && (
                 <label>
-                  Review deadline (UTC)
+                  <LocalText value={"Review deadline (UTC)"} />
                   <input name="deadline" type="datetime-local" required />
                 </label>
               )}
               {op === "decide" && (
                 <label>
-                  Decision
+                  <LocalText value={"Decision"} />
                   <select name="detail" required defaultValue="">
                     <option disabled value="">
-                      Select a decision
+                      <LocalText value={"Select a decision"} />
                     </option>
-                    <option value="uphold">Uphold original decision</option>
-                    <option value="correct">Correct original decision</option>
-                    <option value="compensation">Review compensation</option>
-                    <option value="refund">Review refund</option>
+                    <option value="uphold"><LocalText value={"Uphold original decision"} /></option>
+                    <option value="correct"><LocalText value={"Correct original decision"} /></option>
+                    <option value="compensation"><LocalText value={"Review compensation"} /></option>
+                    <option value="refund"><LocalText value={"Review refund"} /></option>
                   </select>
                 </label>
               )}
               <label>
                 {op === "finance"
-                  ? "Reconciled payment or refund reference"
-                  : "Evidence reference"}
+                  ? operationalLabel("Reconciled payment or refund reference")
+                  : operationalLabel("Evidence reference")}
                 <input name="proof" minLength={4} maxLength={180} required />
               </label>
-              <button>{labels[op]}</button>
+              <button>{operationalLabel(labels[op])}</button>
             </Form>
           ))}
         </article>

@@ -1,4 +1,4 @@
-import { useLabel } from "../../components/Language";
+import { LocalText, useLabel } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -86,7 +86,7 @@ export default function TicketServicing() {
       {desk.requests.filter(s => s.segment === leg.id).map(s => <article key={s.id}><h3>{s.kind === "change" ? text("Change") : text("Cancellation")} · {text(s.state)}</h3>
         <p>{s.reason}</p>
         {s.terms && <><p>{text("Quoted terms")} · {s.terms}</p><p>{text("Decision deadline")} · {s.expires}</p>
-          {s.flight && <p>{text("Replacement")} · {s.flight} · {s.origin} → {s.destination} · {s.departs} to {s.arrives}</p>}
+          {s.flight && <p>{text("Replacement")} · {s.flight} · {s.origin} → {s.destination} · {s.departs} <LocalText value={"to"} /> {s.arrives}</p>}
           {(["fee", "refund"] as const).map(kind => {
             const cost = s.costs.find(c => c.kind === kind);
             return <p key={kind}>{kind === "fee" ? text("Customer fee") : text("Refund to customer")} · {desk.currency} {cost?.amount ?? "0.00"}{cost && " · " + cost.version + " · " + text(cost.state.replaceAll("_", " "))}</p>;

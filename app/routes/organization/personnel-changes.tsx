@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -30,28 +31,30 @@ export async function action({request,params}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 function Propose({kind,desk,attempt}:{kind:"promotion"|"transfer";desk:Desk;attempt:string}){
+  const operationalLabel = useLabel();
   const label=kind==="promotion"?"Propose promotion":"Propose transfer";
   return <details><summary>{label}</summary><Form method="post"><input type="hidden" name="intent" value={kind}/><input type="hidden" name="attempt" value={attempt}/>
-    <label>Employee<select name="employee" required>{desk.people.map(p=><option key={p.id} value={p.id}>{p.name||"Employee"} · {p.id}</option>)}</select></label>
-    {kind==="promotion"?<label>New designation<input name="title" minLength={2} maxLength={100} required/></label>:
-      <label>New placement<select name="unit"><option value="">Organization only</option>{desk.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
-    <label>Effective date<input type="date" name="effective" required/></label><label>Change reference<input name="proof" minLength={4} maxLength={180} required/></label>
+    <label><LocalText value={"Employee"} /><select name="employee" required>{desk.people.map(p=><option key={p.id} value={p.id}>{p.name||operationalLabel("Employee")} · {p.id}</option>)}</select></label>
+    {kind==="promotion"?<label><LocalText value={"New designation"} /><input name="title" minLength={2} maxLength={100} required/></label>:
+      <label><LocalText value={"New placement"} /><select name="unit"><option value=""><LocalText value={"Organization only"} /></option>{desk.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+    <label><LocalText value={"Effective date"} /><input type="date" name="effective" required/></label><label><LocalText value={"Change reference"} /><input name="proof" minLength={4} maxLength={180} required/></label>
     <button>{label}</button></Form></details>;
 }
 export default function PersonnelChanges(){
+  const operationalLabel = useLabel();
   const {desk,org,attempt}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Promotions and transfers</h1>
-    {response && <p role="status">{response.message}</p>}{desk.promote && desk.people.length>0 && <Propose kind="promotion" desk={desk} attempt={attempt}/>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Promotions and transfers"} /></h1>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}{desk.promote && desk.people.length>0 && <Propose kind="promotion" desk={desk} attempt={attempt}/>}
     {desk.transfer && desk.people.length>0 && <Propose kind="transfer" desk={desk} attempt={attempt}/>}
-    {!desk.changes.length && <p>No personnel changes in scope.</p>}
-    {desk.changes.map(c=><article className="card" key={c.id}><h2>{c.kind==="promotion"?"Promotion":"Transfer"} · {c.employee}</h2>
-      <p>{c.old??(c.kind==="promotion"?"No designation":"Organization only")} → {c.new??"Organization only"}</p>
-      <p>Effective {c.effective} · {c.evidence}</p><p>{c.applied?"Applied "+new Date(c.applied).toUTCString():c.cancelled?"Cancelled":c.decision??"Awaiting review"}</p>
-      {c.note && <p>Review · {c.note}</p>}{c.cancelled && <p>Cancellation · {c.cancelled}</p>}
+    {!desk.changes.length && <p><LocalText value={"No personnel changes in scope."} /></p>}
+    {desk.changes.map(c=><article className="card" key={c.id}><h2>{c.kind==="promotion"?operationalLabel("Promotion"):operationalLabel("Transfer")} · {c.employee}</h2>
+      <p>{c.old??(c.kind==="promotion"?operationalLabel("No designation"):operationalLabel("Organization only"))} → {c.new??operationalLabel("Organization only")}</p>
+      <p><LocalText value={"Effective"} /> {c.effective} · {c.evidence}</p><p>{c.applied?operationalLabel("Applied ")+new Date(c.applied).toUTCString():c.cancelled?operationalLabel("Cancelled"):c.decision??operationalLabel("Awaiting review")}</p>
+      {c.note && <p><LocalText value={"Review ·"} /> {c.note}</p>}{c.cancelled && <p><LocalText value={"Cancellation ·"} /> {c.cancelled}</p>}
       {(c.review||c.cancel) && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="item" value={c.id}/>
-        <label>Decision reference<input name="proof" minLength={4} maxLength={180} required/></label>
-        {c.review && <><button name="choice" value="approved">Approve change</button><button name="choice" value="returned">Return proposal</button></>}
-        {c.cancel && <button name="choice" value="cancel">Cancel unapplied approval</button>}</Form>}
+        <label><LocalText value={"Decision reference"} /><input name="proof" minLength={4} maxLength={180} required/></label>
+        {c.review && <><button name="choice" value="approved"><LocalText value={"Approve change"} /></button><button name="choice" value="returned"><LocalText value={"Return proposal"} /></button></>}
+        {c.cancel && <button name="choice" value="cancel"><LocalText value={"Cancel unapplied approval"} /></button>}</Form>}
       {c.apply && <Form method="post"><input type="hidden" name="intent" value="apply"/><input type="hidden" name="item" value={c.id}/>
-        <button>Apply approved change</button></Form>}</article>)}</section>;
+        <button><LocalText value={"Apply approved change"} /></button></Form>}</article>)}</section>;
 }

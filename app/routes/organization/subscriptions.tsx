@@ -1,4 +1,4 @@
-import { LocalText } from "../../components/Language";
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useLoaderData, useActionData, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -66,20 +66,22 @@ export async function action({request}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 function Terms({offer:o}:{offer:Offer}){
-  return <><h3>{o.label}</h3><p>{o.plan} · {o.version} · {o.period==="trial"?o.days+" day trial":o.period} · {o.currency} {o.amount}</p><p><LocalText value={"Modules ·"} /> {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></>;
+  const operationalLabel = useLabel();
+  return <><h3>{o.label}</h3><p>{o.plan} · {o.version} · {o.period==="trial"?o.days+operationalLabel(" day trial"):o.period} · {o.currency} {o.amount}</p><p><LocalText value={"Modules ·"} /> {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></>;
 }
 export default function Subscriptions(){
+  const operationalLabel = useLabel();
   const {desk:d,target,attempt,usage,usageUnavailable}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
   return <section className="wrap page narrow"><Link to={target && !d.executive ? "/organization/" + target : "/executive"}><LocalText value={"← Workspace"} /></Link>
-    <h1><LocalText value={"Subscription management"} /></h1>{result&&<p role="status">{result.message}</p>}
+    <h1><LocalText value={"Subscription management"} /></h1>{result&&<p role="status"><LocalText value={result.message} /></p>}
     {usageUnavailable && <p role="status"><LocalText value={"Organization usage is temporarily unavailable."} /></p>}
     {usage && <section aria-labelledby="organization-usage">
       <h2 id="organization-usage"><LocalText value={"Organization usage"} /></h2>
       <dl>
         <dt><LocalText value={"Active memberships"} /></dt><dd>{usage.seats}</dd>
         <dt><LocalText value={"Active branches"} /></dt><dd>{usage.branches}</dd>
-        <dt><LocalText value={"Application files"} /></dt><dd>{usage.files ?? "Unavailable"}</dd>
-        <dt><LocalText value={"Application storage"} /></dt><dd>{usage.bytes === null ? "Unavailable" : BigInt(usage.bytes).toLocaleString("en-US") + " bytes"}</dd>
+        <dt><LocalText value={"Application files"} /></dt><dd>{usage.files ?? <LocalText value="Unavailable" />}</dd>
+        <dt><LocalText value={"Application storage"} /></dt><dd>{usage.bytes === null ? operationalLabel("Unavailable") : BigInt(usage.bytes).toLocaleString("en-US") + operationalLabel(" bytes")}</dd>
       </dl>
     </section>}
     {d.executive&&<details className="card"><summary><LocalText value={"Create plan version"} /></summary><Form method="post"><input type="hidden" name="intent" value="draft"/>
@@ -125,7 +127,7 @@ export default function Subscriptions(){
     )}
     <h2><LocalText value={"Requests and renewals"} /></h2>{!d.requests.length&&<p><LocalText value={"No subscription requests in scope."} /></p>}
     {d.requests.map(r=><article className="card" key={r.id}><h3>{r.organization} · {r.offer}</h3>
-      <p>{r.state} · {r.period} · {r.version} · {r.currency} {r.amount}</p><p><LocalText value={"Modules ·"} /> {r.modules.join(", ")}</p>
+      <p><LocalText value={r.state} /> · <LocalText value={r.period} /> · {r.version} · {r.currency} {r.amount}</p><p><LocalText value={"Modules ·"} /> {r.modules.join(", ")}</p>
       {r.canDiscount && <details><summary><LocalText value={"Propose contract discount"} /></summary><Form method="post">
         <input type="hidden" name="intent" value="discount"/><input type="hidden" name="id" value={r.id}/>
         <label><LocalText value={"Deduction from the published price ("} />{r.currency})<input name="deduction" inputMode="decimal" required/></label>
@@ -136,7 +138,7 @@ export default function Subscriptions(){
       {r.discount && <section><h4><LocalText value={"Contract discount"} /></h4><p><LocalText value={"Published price ·"} /> {r.currency} {r.discount.gross}</p>
         <p><LocalText value={"Deduction ·"} /> {r.currency} {r.discount.deduction}</p><p><LocalText value={"Discounted price ·"} /> {r.currency} {r.discount.net}</p>
         <p><LocalText value={"Covered period ·"} /> {r.discount.from} <LocalText value={"to"} /> {r.discount.until}</p><p><LocalText value={"Authority ·"} /> {r.discount.authority}</p>
-        <p><LocalText value={"Executive decision ·"} /> {r.discount.decision ?? "pending"} <LocalText value={"· Customer decision ·"} /> {r.discount.customer ?? "pending"}</p>
+        <p><LocalText value={"Executive decision ·"} /> <LocalText value={r.discount.decision ?? "pending"} /> <LocalText value={"· Customer decision ·"} /> <LocalText value={r.discount.customer ?? "pending"} /></p>
         {(r.discount.review || r.discount.consent) && <Form method="post"><input type="hidden" name="intent" value="discount_decide"/><input type="hidden" name="id" value={r.id}/>
           <label><LocalText value={"Decision reference"} /><input name="proof" required minLength={4} maxLength={160}/></label>
           {r.discount.review ? <><button name="choice" value="approve"><LocalText value={"Approve discount"} /></button><button name="choice" value="reject"><LocalText value={"Reject discount"} /></button></> :
@@ -146,6 +148,6 @@ export default function Subscriptions(){
       {r.decisionRef&&<p><LocalText value={"Decision ·"} /> {r.decisionRef}</p>}{r.start&&r.end&&<p>{new Date(r.start).toUTCString()} <LocalText value={"to"} /> {new Date(r.end).toUTCString()}</p>}
       {operations.some(op=>r[op])&&<Form method="post"><input type="hidden" name="intent" value="decision"/><input type="hidden" name="id" value={r.id}/>
         <label><LocalText value={"Decision or reconciled payment reference"} /><input required name="proof" minLength={4} maxLength={160}/></label>
-        {operations.filter(op=>r[op]).map(op=><button key={op} name="operation" value={op}>{verbs[op]}</button>)}</Form>}
+        {operations.filter(op=>r[op]).map(op=><button key={op} name="operation" value={op}><LocalText value={verbs[op]} /></button>)}</Form>}
     </article>)}</section>;
 }

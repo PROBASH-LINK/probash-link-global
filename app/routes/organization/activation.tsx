@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -37,29 +38,30 @@ export async function action({ request }: ActionFunctionArgs) {
     x.step === "activate" ? "Recruitment file activated." : "Step recorded." }, { headers, status:r.error ? (r.error.code === "42501" ? 403 : 409) : 200 });
 }
 export default function Activation() {
+  const operationalLabel = useLabel();
   const {files,org} = useLoaderData<typeof loader>(), result=useActionData<typeof action>();
   return <section className="wrap page narrow">
-    <Link to={org ? "/organization/"+org : "/workspace"}>← Workspace</Link>
-    <h1>Saudi recruitment activation</h1>
-    {result && <p role="status">{result.message}</p>}
-    {!files.length && <p>No managed recruitment files are available to you.</p>}
+    <Link to={org ? "/organization/"+org : "/workspace"}><LocalText value={"← Workspace"} /></Link>
+    <h1><LocalText value={"Saudi recruitment activation"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {!files.length && <p><LocalText value={"No managed recruitment files are available to you."} /></p>}
     {files.map(f=><article key={f.id} className="card">
-      <h2>{f.title}</h2><p>{statusLabels[f.status]}</p>
-      <p>Application {f.id}</p><p>Recruiting agency · {f.agency}</p>
-      <p>Medical fee · {f.currency} {f.amount} · Policy {f.version}</p>
-      {f.reference && <p>Submitted receipt reference · {f.reference}</p>}
+      <h2>{f.title}</h2><p>{operationalLabel(statusLabels[f.status])}</p>
+      <p><LocalText value={"Application"} /> {f.id}</p><p><LocalText value={"Recruiting agency ·"} /> {f.agency}</p>
+      <p><LocalText value={"Medical fee ·"} /> {f.currency} {f.amount} <LocalText value={"· Policy"} /> {f.version}</p>
+      {f.reference && <p><LocalText value={"Submitted receipt reference ·"} /> {f.reference}</p>}
       {f.action && <Form method="post">
         <input type="hidden" name="item" value={f.id}/><input type="hidden" name="step" value={f.action}/>
         {["interview","preliminary","submit"].includes(f.action) && <label>
-          {f.action==="interview" ? "Interview record reference" : f.action==="preliminary" ? "Verified client information reference" : "Medical fee submission reference"}
+          {f.action==="interview" ? operationalLabel("Interview record reference") : f.action==="preliminary" ? operationalLabel("Verified client information reference") : operationalLabel("Medical fee submission reference")}
           <input name="evidence" minLength={4} maxLength={140} required/></label>}
-        {f.action==="preliminary" && <label>Applicable document verification reference<input name="documents" minLength={4} maxLength={140} required/></label>}
+        {f.action==="preliminary" && <label><LocalText value={"Applicable document verification reference"} /><input name="documents" minLength={4} maxLength={140} required/></label>}
         {f.action==="activate" && <>
-          <label>Responsible officer<select name="officer" required defaultValue=""><option value="" disabled>Select an officer</option>
+          <label><LocalText value={"Responsible officer"} /><select name="officer" required defaultValue=""><option value="" disabled><LocalText value={"Select an officer"} /></option>
             {f.officers?.map(o=><option key={o.id} value={o.id}>{o.name} · {o.id}</option>)}</select></label>
-          <label>Initial deadline (UTC)<input type="date" name="deadline" required/></label>
+          <label><LocalText value={"Initial deadline (UTC)"} /><input type="date" name="deadline" required/></label>
         </>}
-        <button className="button">{buttons[f.action]}</button>
+        <button className="button">{operationalLabel(buttons[f.action])}</button>
       </Form>}
     </article>)}
   </section>;

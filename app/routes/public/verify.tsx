@@ -151,7 +151,7 @@ export default function Verify() {
         </label>
         <button className="button">{label("Compare checksum")}</button>
       </Form>
-      {result && <p role="status">{result.message}</p>}
+      {result && <p role="status">{label(result.message ?? "")}</p>}
       <div className="actions">
         <Link to="/track">{label("My application documents")}</Link>
         <Link to="/track/orders">

@@ -1,3 +1,4 @@
+import { LocalText, useLabel } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import {
   Form,
@@ -10,7 +11,6 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { z } from "zod";
-import { useLabel } from "../../components/Language";
 import { member, posted } from "../../.server/platform";
 
 import { counts, operatingMetrics, type Report } from "../../core/executive-report";
@@ -85,11 +85,11 @@ export default function Reports() {
       <Link to="/executive">← {text("Executive workspace")}</Link>
       <h1>{text("Organization report")}</h1>
       <p>{text("Organization reference")} · {org}</p>
-      {result && <p role="alert">{result.message}</p>}
+      {result && <p role="alert">{text(result.message ?? "")}</p>}
       {current?.metrics ? (
         <article className="card">
           <h2>
-            {current.first_day} to {current.last_day} UTC
+            {current.first_day} <LocalText value={"to"} /> {current.last_day} UTC
           </h2>
           <p>{text("Snapshot taken")} {current.generated_at}</p>
           <dl>
@@ -110,8 +110,7 @@ export default function Reports() {
           {current.metrics.ledger.length ? (
             current.metrics.ledger.map((row) => (
               <p key={row.currency + row.book}>
-                {row.book} · {row.net} {row.currency} · {row.entries} reconciled
-                entries
+                {row.book} · {row.net} {row.currency} · {row.entries} <LocalText value={"reconciled entries"} />
               </p>
             ))
           ) : (
@@ -148,7 +147,7 @@ export default function Reports() {
               {rows.map((row) => (
                 <li key={row.id}>
                   <Link to={"?report=" + row.id}>
-                    {row.first_day} to {row.last_day} · {row.generated_at}
+                    {row.first_day} <LocalText value={"to"} /> {row.last_day} · {row.generated_at}
                   </Link>
                 </li>
               ))}

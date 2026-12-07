@@ -1,4 +1,4 @@
-import { LocalText } from "../../components/Language";
+import { useLabel, LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -196,7 +196,7 @@ export default function Orders() {
     <section className="wrap page narrow">
       <Link to={org ? "/workspace" : "/track"}><LocalText value={"← Workspace"} /></Link>
       <h1><LocalText value={org ? "Provider orders" : "My service orders"} /></h1>
-      {result && <p role="status">{result.message}</p>}
+      {result && <p role="status"><LocalText value={result.message} /></p>}
       {itineraryError && <p role="status"><LocalText value={"Ticket itineraries are temporarily unavailable."} /></p>}
       {options.requests.map((r) => {
         const offers = options.offers.filter((f) => f.category === r.category);
@@ -326,10 +326,11 @@ export default function Orders() {
   );
 }
 function DeliveryMilestones({order, provider, customer, draftId}: {order: Order; provider: boolean; customer: boolean; draftId: string}) {
+  const operationalLabel = useLabel();
   const planning = provider && order.status === "requested";
   const milestones = order.milestones ?? [];
   if (!planning && !milestones.length) return null;
-  return <section aria-label="Delivery milestones">
+  return <section aria-label={operationalLabel("Delivery milestones")}>
     <h4><LocalText value={"Delivery milestones"} /></h4>
     {milestones.map((m) => <section key={m.id} aria-label={m.label}>
       <p><strong>{m.label}</strong> <LocalText value={"· Due"} /> {m.due} · {m.state.replaceAll("_", " ")}</p>
@@ -340,7 +341,7 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
           <input type="hidden" name="id" value={order.id} />
           <input type="hidden" name="milestone" value={m.id} />
           <input type="hidden" name="revision" value={m.revision} />
-          <label>{provider ? "Deliverable reference" : "Review note or receipt"}<input name="detail" minLength={4} maxLength={180} required /></label>
+          <label>{provider ? operationalLabel("Deliverable reference") : operationalLabel("Review note or receipt")}<input name="detail" minLength={4} maxLength={180} required /></label>
           {provider ? <button name="decision" value="submitted"><LocalText value={"Submit for review"} /></button> :
             <><button name="decision" value="accepted"><LocalText value={"Accept milestone"} /></button><button name="decision" value="changes_requested"><LocalText value={"Request correction"} /></button></>}
         </Form>}
@@ -357,10 +358,11 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
   </section>;
 }
 function OrderChanges({order, provider, customer, draftId}: {order: Order; provider: boolean; customer: boolean; draftId: string}) {
+  const operationalLabel = useLabel();
   const changes = order.changes ?? [];
   const canPropose = provider && order.status === "accepted" && !changes.some((c) => c.state === "pending");
   if (!canPropose && !changes.length) return null;
-  return <section aria-label="Order changes">
+  return <section aria-label={operationalLabel("Order changes")}>
     <h4><LocalText value={"Order changes"} /></h4>
     {changes.map((change) => <article key={change.id}>
       <h5>{change.reason} · {change.state}</h5>

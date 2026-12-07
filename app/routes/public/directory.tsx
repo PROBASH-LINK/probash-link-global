@@ -33,7 +33,7 @@ export default function Directory() {
       </ul>
       {!rows.length && (
         <p>
-          {term ? "No matching published profiles." : "No published profiles."}
+          {term ? label("No matching published profiles.") : label("No published profiles.")}
         </p>
       )}
     </section>

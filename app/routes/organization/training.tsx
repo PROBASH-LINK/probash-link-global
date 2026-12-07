@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -27,30 +28,31 @@ export async function action({request,params}:ActionFunctionArgs) {
     {headers,status:result.error ? (result.error.code==="42501" ? 403 : 409) : 200});
 }
 export default function StaffTraining() {
+  const operationalLabel = useLabel();
   const {desk,org}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>← Organization workspace</Link>
-    <h1>Staff training and readiness</h1>
-    {result && <p role="status">{result.message}</p>}
-    {desk.learners.length>0 && <Form method="post"><h2>Assign training</h2>
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"← Organization workspace"} /></Link>
+    <h1><LocalText value={"Staff training and readiness"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {desk.learners.length>0 && <Form method="post"><h2><LocalText value={"Assign training"} /></h2>
       <input type="hidden" name="intent" value="assign"/>
-      <label>Employee<select name="employee" required defaultValue=""><option value="" disabled>Select employee</option>
+      <label><LocalText value={"Employee"} /><select name="employee" required defaultValue=""><option value="" disabled><LocalText value={"Select employee"} /></option>
         {desk.learners.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></label>
-      <label>Course or training plan reference<input required name="course" minLength={4} maxLength={100}/></label>
-      <label>Due date<input required type="date" name="due"/></label><button className="button">Assign training</button>
+      <label><LocalText value={"Course or training plan reference"} /><input required name="course" minLength={4} maxLength={100}/></label>
+      <label><LocalText value={"Due date"} /><input required type="date" name="due"/></label><button className="button"><LocalText value={"Assign training"} /></button>
     </Form>}
-    {!desk.tasks.length && <p>No training assignments available.</p>}
-    {desk.tasks.map(t=><article className="card" key={t.id}><h2>{t.course}</h2><p>{t.name || "Employee"} · Due {t.due} · {t.state}</p>
-      {t.proof && <p>Completion evidence · {t.proof}</p>}{t.decision && <p>Review reference · {t.decision}</p>}
-      {t.certificate && <Link to={"/organization/"+org+"/training/certificates/"+t.certificate}>Verify training certificate</Link>}
+    {!desk.tasks.length && <p><LocalText value={"No training assignments available."} /></p>}
+    {desk.tasks.map(t=><article className="card" key={t.id}><h2>{t.course}</h2><p>{t.name || operationalLabel("Employee")} <LocalText value={"· Due"} /> {t.due} · {t.state}</p>
+      {t.proof && <p><LocalText value={"Completion evidence ·"} /> {t.proof}</p>}{t.decision && <p><LocalText value={"Review reference ·"} /> {t.decision}</p>}
+      {t.certificate && <Link to={"/organization/"+org+"/training/certificates/"+t.certificate}><LocalText value={"Verify training certificate"} /></Link>}
       {t.canIssue && <Form method="post"><input type="hidden" name="intent" value="certificate"/>
         <input type="hidden" name="item" value={t.id}/><input type="hidden" name="revision" value={t.revision}/>
-        <button>Issue certificate for passed assessment</button></Form>}
+        <button><LocalText value={"Issue certificate for passed assessment"} /></button></Form>}
       {(t.submit || t.review) && <Form method="post"><input type="hidden" name="intent" value="step"/>
         <input type="hidden" name="item" value={t.id}/><input type="hidden" name="revision" value={t.revision}/>
-        <label>{t.submit ? "Completion evidence reference" : "Assessment reference"}<input required name="proof" minLength={4} maxLength={160}/></label>
-        {t.submit && <button className="button" name="operation" value="submit">Submit completion</button>}
-        {t.review && <><button className="button" name="operation" value="ready">Confirm readiness</button>
-          <button name="operation" value="return">Return for correction</button></>}
+        <label>{t.submit ? operationalLabel("Completion evidence reference") : operationalLabel("Assessment reference")}<input required name="proof" minLength={4} maxLength={160}/></label>
+        {t.submit && <button className="button" name="operation" value="submit"><LocalText value={"Submit completion"} /></button>}
+        {t.review && <><button className="button" name="operation" value="ready"><LocalText value={"Confirm readiness"} /></button>
+          <button name="operation" value="return"><LocalText value={"Return for correction"} /></button></>}
       </Form>}</article>)}
   </section>;
 }

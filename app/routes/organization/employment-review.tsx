@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Form, Link, useActionData, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -54,47 +55,49 @@ export async function action({request,params}:ActionFunctionArgs){
   return data({message:"Employment review saved."},{headers});
 }
 function TermEntry({field,actual}:{field:Field;actual:boolean}){
-  if(field==="iqama" || field==="work_authorization")return <label>{field==="iqama"?"Iqama":"Work authorization"} applicability<select name={field} required defaultValue=""><option disabled value="">Select applicable term</option><option value="required">Required</option><option value="not_applicable">Not applicable under the contract</option></select></label>;
-  if(field==="pay_period")return <label>Pay period<select name={field} required defaultValue=""><option value="" disabled>Select period</option>
-    {["hour","day","week","month","year"].map(v=><option key={v}>{v}</option>)}</select></label>;
+  const operationalLabel = useLabel();
+  if(field==="iqama" || field==="work_authorization")return <label>{field==="iqama"?operationalLabel("Iqama"):operationalLabel("Work authorization")} <LocalText value={"applicability"} /><select name={field} required defaultValue=""><option disabled value=""><LocalText value={"Select applicable term"} /></option><option value="required"><LocalText value={"Required"} /></option><option value="not_applicable"><LocalText value={"Not applicable under the contract"} /></option></select></label>;
+  if(field==="pay_period")return <label><LocalText value={"Pay period"} /><select name={field} required defaultValue=""><option value="" disabled><LocalText value={"Select period"} /></option>
+    {["hour","day","week","month","year"].map(v=><option key={v} value={v}>{operationalLabel(v)}</option>)}</select></label>;
   const number=field==="salary"||field==="weekly_hours";
-  return <label>{labels[field]}{field==="joining_date"&&actual&&" (YYYY-MM-DD or pending)"}<input name={field} required
+  return <label>{operationalLabel(labels[field])}{field==="joining_date"&&actual&&operationalLabel(" (YYYY-MM-DD or pending)")}<input name={field} required
     type={number?"number":field==="joining_date"&&!actual?"date":"text"} min={number?0:undefined} max={field==="weekly_hours"?168:undefined}
     step={number?"0.01":undefined} maxLength={field==="currency"?3:240} pattern={field==="currency"?"[A-Z]{3}":undefined}
-    placeholder={field==="currency"?"Three-letter code":undefined}/></label>;
+    placeholder={field==="currency"?operationalLabel("Three-letter code"):undefined}/></label>;
 }
 export default function EmploymentReview(){
+  const operationalLabel = useLabel();
   const {review:r}=useLoaderData<typeof loader>(),result=useActionData<typeof action>(),nav=useNavigation();
-  return <section className="wrap page narrow"><Link to="/workspace">← Workspace</Link>
-    <h1>Employment verification</h1><p>{stateLabels[r.state]} · Case {r.caseStatus.replaceAll("_"," ")}</p>
-    <p>Employment outcome · {r.employment}</p>{r.remedy&&<p>Case resolution · {r.remedy}</p>}
-    {result&&<p role="status">{result.message}</p>}
-    {r.terms&&<section><h2>Contract and actual employment</h2>
-      {r.joined!=null&&<p>{r.joined?"Joining reported":"Employment pending"}</p>}
-      <dl>{fields.map(k=><div key={k}><dt><strong>{labels[k]}</strong>{r.differences?.includes(k)?" · Discrepancy":""}</dt>
-        <dd>Contract · {r.terms?.[k]}</dd>{r.actual&&<dd>Actual · {r.actual[k]}</dd>}</div>)}</dl></section>}
-    {r.permits&&<section><h2>Permit evidence</h2>{Object.entries(r.permits).map(([k,v])=><p key={k}>{k==="iqama"?"Iqama":"Work authorization"} · {v.status.replaceAll("_"," ")} · {v.reference}{v.expires&&" · Expires "+v.expires}</p>)}</section>}
+  return <section className="wrap page narrow"><Link to="/workspace"><LocalText value={"← Workspace"} /></Link>
+    <h1><LocalText value={"Employment verification"} /></h1><p>{operationalLabel(stateLabels[r.state])} <LocalText value={"· Case"} /> {operationalLabel(r.caseStatus.replaceAll("_"," "))}</p>
+    <p><LocalText value={"Employment outcome ·"} /> {operationalLabel(r.employment)}</p>{r.remedy&&<p><LocalText value={"Case resolution ·"} /> {operationalLabel(r.remedy)}</p>}
+    {result&&<p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {r.terms&&<section><h2><LocalText value={"Contract and actual employment"} /></h2>
+      {r.joined!=null&&<p>{r.joined?operationalLabel("Joining reported"):operationalLabel("Employment pending")}</p>}
+      <dl>{fields.map(k=><div key={k}><dt><strong>{operationalLabel(labels[k])}</strong>{r.differences?.includes(k)?operationalLabel(" · Discrepancy"):""}</dt>
+        <dd><LocalText value={"Contract ·"} /> {r.terms?.[k]}</dd>{r.actual&&<dd><LocalText value={"Actual ·"} /> {r.actual[k]}</dd>}</div>)}</dl></section>}
+    {r.permits&&<section><h2><LocalText value={"Permit evidence"} /></h2>{Object.entries(r.permits).map(([k,v])=><p key={k}>{k==="iqama"?operationalLabel("Iqama"):operationalLabel("Work authorization")} · {operationalLabel(v.status.replaceAll("_"," "))} · {v.reference}{v.expires&&operationalLabel(" · Expires ")+v.expires}</p>)}</section>}
     {([[r.contractRef,"Contract"],[r.employerRef,"Employer evidence"],[r.representativeRef,"Representative evidence"],[r.clientRef,"Client response"],
       [r.reviewRef,"Review / correction"],[r.remedyRef,"Proposed remedy"],[r.acceptanceRef,"Client resolution response"],[r.financeRef,"Settlement evidence"],
-      [r.resolutionRef,"Resolution approval"]] as const).map(([v,label])=>v&&<p key={label}>{label} · {v}</p>)}
-    {!!r.history?.length&&<details><summary>Review history</summary><ol>{r.history.map(h=><li key={h.revision}>
-      <time dateTime={h.created_at}>{new Date(h.created_at).toUTCString()}</time> · {buttons[h.operation]}
-      {h.note&&<p>{h.note}</p>}{!!h.differences?.length&&<p>Discrepancies · {h.differences.map(k=>labels[k]).join(", ")}</p>}</li>)}</ol></details>}
-    {r.actions.map(op=><details key={r.revision+"-"+op} className="card"><summary>{buttons[op]}</summary>
+      [r.resolutionRef,"Resolution approval"]] as const).map(([v,label])=>v&&<p key={label}>{operationalLabel(label)} · {v}</p>)}
+    {!!r.history?.length&&<details><summary><LocalText value={"Review history"} /></summary><ol>{r.history.map(h=><li key={h.revision}>
+      <time dateTime={h.created_at}>{new Date(h.created_at).toUTCString()}</time> · {operationalLabel(buttons[h.operation])}
+      {h.note&&<p>{h.note}</p>}{!!h.differences?.length&&<p><LocalText value={"Discrepancies ·"} /> {h.differences.map(k=>operationalLabel(labels[k])).join(", ")}</p>}</li>)}</ol></details>}
+    {r.actions.map(op=><details key={r.revision+"-"+op} className="card"><summary>{operationalLabel(buttons[op])}</summary>
       <Form method="post"><input type="hidden" name="operation" value={op}/><input type="hidden" name="revision" value={r.revision}/>
-        {(op==="contract"||op==="report")&&<fieldset><legend>{op==="report"?"Actual employment terms":"Contractual terms"}</legend>
-          <p>Use the applicable contract wording. For identity documents, enter verification status and keep document numbers in private evidence.</p>
+        {(op==="contract"||op==="report")&&<fieldset><legend>{op==="report"?operationalLabel("Actual employment terms"):operationalLabel("Contractual terms")}</legend>
+          <p><LocalText value={"Use the applicable contract wording. For identity documents, enter verification status and keep document numbers in private evidence."} /></p>
           {fields.map(k=><TermEntry key={k} field={k} actual={op==="report"}/>)}</fieldset>}
-        {op==="report"&&<><label>Actual joining<select name="joined" required defaultValue=""><option value="" disabled>Select status</option>
-          <option value="yes">Joined</option><option value="no">Employment pending</option></select></label>
-          {["iqama","work_authorization"].map(k=><fieldset key={k}><legend>{k==="iqama"?"Iqama evidence":"Work authorization evidence"}</legend>
-            <label>Verification status<select name={k+"_status"} required defaultValue=""><option value="" disabled>Select status</option><option value="verified">Verified</option><option value="pending">Pending</option><option value="not_applicable">Not applicable</option></select></label>
-            <label>Evidence or applicability reference<input name={k+"_ref"} required minLength={4} maxLength={180}/></label>
-            <label>Expiry date, if applicable<input type="date" name={k+"_expires"}/></label></fieldset>)}
-          <label>Representative evidence reference<input name="representative" required minLength={4} maxLength={180}/></label></>}
-        {op==="propose"&&<label>Resolution type<select name="remedy" required defaultValue=""><option value="" disabled>Select resolution</option>
-          {["replacement","compensation","refund","alternative"].map(v=><option key={v}>{v}</option>)}</select></label>}
-        <label>{proofLabels[op]}<input name="evidence" required minLength={4} maxLength={180}/></label>
-        <button className="button" disabled={nav.state!=="idle"}>{buttons[op]}</button></Form></details>)}
+        {op==="report"&&<><label><LocalText value={"Actual joining"} /><select name="joined" required defaultValue=""><option value="" disabled><LocalText value={"Select status"} /></option>
+          <option value="yes"><LocalText value={"Joined"} /></option><option value="no"><LocalText value={"Employment pending"} /></option></select></label>
+          {["iqama","work_authorization"].map(k=><fieldset key={k}><legend>{k==="iqama"?operationalLabel("Iqama evidence"):operationalLabel("Work authorization evidence")}</legend>
+            <label><LocalText value={"Verification status"} /><select name={k+"_status"} required defaultValue=""><option value="" disabled><LocalText value={"Select status"} /></option><option value="verified"><LocalText value={"Verified"} /></option><option value="pending"><LocalText value={"Pending"} /></option><option value="not_applicable"><LocalText value={"Not applicable"} /></option></select></label>
+            <label><LocalText value={"Evidence or applicability reference"} /><input name={k+"_ref"} required minLength={4} maxLength={180}/></label>
+            <label><LocalText value={"Expiry date, if applicable"} /><input type="date" name={k+"_expires"}/></label></fieldset>)}
+          <label><LocalText value={"Representative evidence reference"} /><input name="representative" required minLength={4} maxLength={180}/></label></>}
+        {op==="propose"&&<label><LocalText value={"Resolution type"} /><select name="remedy" required defaultValue=""><option value="" disabled><LocalText value={"Select resolution"} /></option>
+          {["replacement","compensation","refund","alternative"].map(v=><option key={v} value={v}>{operationalLabel(v)}</option>)}</select></label>}
+        <label>{operationalLabel(proofLabels[op])}<input name="evidence" required minLength={4} maxLength={180}/></label>
+        <button className="button" disabled={nav.state!=="idle"}>{operationalLabel(buttons[op])}</button></Form></details>)}
   </section>;
 }

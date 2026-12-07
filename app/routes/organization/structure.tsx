@@ -1,3 +1,4 @@
+import { LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import {
   Form,
@@ -86,12 +87,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
 function Editing({ unit,limited=false }: { unit: Unit; limited?:boolean }) {
   return (
     <details>
-      <summary>Manage {unit.name}</summary>
+      <summary><LocalText value={"Manage"} /> {unit.name}</summary>
       <Form method="post">
         <input type="hidden" name="unit" value={unit.id} />
         <input type="hidden" name="revision" value={unit.revision} />
         <label>
-          New name
+          <LocalText value={"New name"} />
           <input
             name="name"
             defaultValue={unit.name}
@@ -101,14 +102,14 @@ function Editing({ unit,limited=false }: { unit: Unit; limited?:boolean }) {
           />
         </label>
         <button name="operation" value={limited?"scoped_rename":"rename"}>
-          Rename
+          <LocalText value={"Rename"} />
         </button>
       </Form>
       {!limited && <Form method="post">
         <input type="hidden" name="unit" value={unit.id} />
         <input type="hidden" name="revision" value={unit.revision} />
         <button name="operation" value="archive">
-          Archive {unit.kind}
+          <LocalText value={"Archive"} /> {unit.kind}
         </button>
       </Form>}
     </details>
@@ -117,25 +118,25 @@ function Editing({ unit,limited=false }: { unit: Unit; limited?:boolean }) {
 export default function Structure() {
   const { units, org, branchId, departmentId, limited } = useLoaderData<typeof loader>(),
     res = useActionData<typeof action>();
-  if(limited)return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link>
-    <h1>Assigned branch and department names</h1>{res && <p role="status">{res.message}</p>}
+  if(limited)return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link>
+    <h1><LocalText value={"Assigned branch and department names"} /></h1>{res && <p role="status">{res.message}</p>}
     {units.map(u=><article className="card" key={u.id}><h2>{u.name}</h2><Editing unit={u} limited/></article>)}</section>;
   const branches = units.filter((u) => u.kind === "branch" && u.active),
     archived = units.filter((u) => !u.active);
   return (
     <section className="wrap page narrow">
-      <Link to={"/organization/" + org}>← Organization workspace</Link>
-      <h1>Branches and departments</h1>
+      <Link to={"/organization/" + org}><LocalText value={"← Organization workspace"} /></Link>
+      <h1><LocalText value={"Branches and departments"} /></h1>
       {res && <p role="status">{res.message}</p>}
       <Form method="post">
         <input type="hidden" name="unit" value={branchId} />
         <input type="hidden" name="revision" value="0" />
         <label>
-          Branch name
+          <LocalText value={"Branch name"} />
           <input name="name" required minLength={2} maxLength={120} />
         </label>
         <button name="operation" value="branch">
-          Add branch
+          <LocalText value={"Add branch"} />
         </button>
       </Form>
       {branches.length > 0 && (
@@ -143,7 +144,7 @@ export default function Structure() {
           <input type="hidden" name="unit" value={departmentId} />
           <input type="hidden" name="revision" value="0" />
           <label>
-            Branch
+            <LocalText value={"Branch"} />
             <select name="parent">
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -153,15 +154,15 @@ export default function Structure() {
             </select>
           </label>
           <label>
-            Department name
+            <LocalText value={"Department name"} />
             <input name="name" required minLength={2} maxLength={120} />
           </label>
           <button name="operation" value="department">
-            Add department
+            <LocalText value={"Add department"} />
           </button>
         </Form>
       )}
-      {!branches.length && <p>No active branches.</p>}
+      {!branches.length && <p><LocalText value={"No active branches."} /></p>}
       {branches.map((b) => (
         <article className="card" key={b.id}>
           <h2>{b.name}</h2>
@@ -178,7 +179,7 @@ export default function Structure() {
       ))}
       {archived.length > 0 && (
         <details>
-          <summary>Archived units</summary>
+          <summary><LocalText value={"Archived units"} /></summary>
           <ul>
             {archived.map((u) => (
               <li key={u.id}>

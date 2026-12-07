@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { Form, Link, data, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -43,33 +44,35 @@ function Evidence({label,name="proof"}:{label:string;name?:string}) {
   return <label>{label}<input name={name} minLength={4} maxLength={180} required/></label>;
 }
 function Assign({kind,people,attempt}:{kind:"task"|"measure";people:Desk["people"];attempt:string}) {
+  const operationalLabel = useLabel();
   const label=kind==="task"?"Assign task":"Set performance measure";
   return <details><summary>{label}</summary><Form method="post"><input type="hidden" name="intent" value={kind}/>
-    <input type="hidden" name="attempt" value={attempt}/><label>Employee<select name="employee" required>{people.map(p=>
-      <option key={p.id} value={p.id}>{p.label || "Employee"} · {p.id}</option>)}</select></label>
-    <label>Title<input name="title" minLength={3} maxLength={140} required/></label>
-    <label>Start date<input type="date" name="starts" required/></label><label>Due date<input type="date" name="due" required/></label>
+    <input type="hidden" name="attempt" value={attempt}/><label><LocalText value={"Employee"} /><select name="employee" required>{people.map(p=>
+      <option key={p.id} value={p.id}>{p.label || operationalLabel("Employee")} · {p.id}</option>)}</select></label>
+    <label><LocalText value={"Title"} /><input name="title" minLength={3} maxLength={140} required/></label>
+    <label><LocalText value={"Start date"} /><input type="date" name="starts" required/></label><label><LocalText value={"Due date"} /><input type="date" name="due" required/></label>
     <Evidence name="source" label="Assignment or measurement source"/>
-    {kind==="measure" && <><label>Unit<input name="unit" maxLength={48} required/></label><label>Target<input name="target" type="number" step="any" required/></label>
-      <label>Target direction<select name="direction"><option value="minimum">At least</option><option value="maximum">At most</option></select></label></>}
+    {kind==="measure" && <><label><LocalText value={"Unit"} /><input name="unit" maxLength={48} required/></label><label><LocalText value={"Target"} /><input name="target" type="number" step="any" required/></label>
+      <label><LocalText value={"Target direction"} /><select name="direction"><option value="minimum"><LocalText value={"At least"} /></option><option value="maximum"><LocalText value={"At most"} /></option></select></label></>}
     <button>{label}</button></Form></details>;
 }
 export default function EmployeeWork() {
+  const operationalLabel = useLabel();
   const {desk,attempt,org}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Employee tasks and performance</h1>
-    {response && <p role="status">{response.message}</p>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Employee tasks and performance"} /></h1>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}
     {desk.tasks && desk.people.length>0 && <Assign kind="task" people={desk.people} attempt={attempt}/>}
     {desk.measures && desk.people.length>0 && <Assign kind="measure" people={desk.people} attempt={attempt}/>}
-    {!desk.items.length && <p>No assigned tasks or performance measures.</p>}
-    {desk.items.map(w=><article className="card" key={w.id}><h2>{w.title}</h2><p>{w.starts} to {w.due} · Employee {w.employee}</p>
-      <p>Source · {w.source}</p>{w.kind==="measure" && <p>Target · {w.direction==="minimum"?"At least":"At most"} {w.target} {w.unit}</p>}
-      {w.results.map(r=><section key={r.id}><h3>Submission {r.revision} · {r.decision ?? "awaiting review"}</h3><p>{r.proof}</p>
-        {r.actual!==null && <p>Observed · {r.actual} {w.unit}</p>}{r.note && <p>Review · {r.note}</p>}
-        {r.met!==null && <strong>{r.met?"Target met":"Target missed"}</strong>}
+    {!desk.items.length && <p><LocalText value={"No assigned tasks or performance measures."} /></p>}
+    {desk.items.map(w=><article className="card" key={w.id}><h2>{w.title}</h2><p>{w.starts} <LocalText value={"to"} /> {w.due} <LocalText value={"· Employee"} /> {w.employee}</p>
+      <p><LocalText value={"Source ·"} /> {w.source}</p>{w.kind==="measure" && <p><LocalText value={"Target ·"} /> {w.direction==="minimum"?operationalLabel("At least"):operationalLabel("At most")} {w.target} {w.unit}</p>}
+      {w.results.map(r=><section key={r.id}><h3><LocalText value={"Submission"} /> {r.revision} · {r.decision ?? operationalLabel("awaiting review")}</h3><p>{r.proof}</p>
+        {r.actual!==null && <p><LocalText value={"Observed ·"} /> {r.actual} {w.unit}</p>}{r.note && <p><LocalText value={"Review ·"} /> {r.note}</p>}
+        {r.met!==null && <strong>{r.met?operationalLabel("Target met"):operationalLabel("Target missed")}</strong>}
         {r.review && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="item" value={r.id}/>
-          <Evidence label="Review evidence"/><button name="choice" value="accepted">Accept evidence</button><button name="choice" value="returned">Return for revision</button></Form>}</section>)}
+          <Evidence label="Review evidence"/><button name="choice" value="accepted"><LocalText value={"Accept evidence"} /></button><button name="choice" value="returned"><LocalText value={"Return for revision"} /></button></Form>}</section>)}
       {w.submit && <Form method="post"><input type="hidden" name="intent" value="submit"/><input type="hidden" name="attempt" value={attempt}/><input type="hidden" name="item" value={w.id}/>
-        {w.kind==="measure" && <label>Observed value ({w.unit})<input type="number" step="any" name="actual" required/></label>}
-        <Evidence label="Completion evidence"/><button>Submit for review</button></Form>}
+        {w.kind==="measure" && <label><LocalText value={"Observed value ("} />{w.unit})<input type="number" step="any" name="actual" required/></label>}
+        <Evidence label="Completion evidence"/><button><LocalText value={"Submit for review"} /></button></Form>}
     </article>)}</section>;
 }

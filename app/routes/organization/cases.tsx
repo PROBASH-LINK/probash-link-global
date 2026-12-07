@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { employmentLinks } from "../../.server/employment-links";
 import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
 import { randomUUID } from "node:crypto";
@@ -158,22 +159,23 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Cases() {
+  const operationalLabel = useLabel();
   const q = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   const clearances = new Map(q.clearances.map(row => [row.item + ":" + row.step, row]));
   const assignments = new Map(q.assignments.map(a => [a.item + ":" + a.step, a]));
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← My workspaces</Link>
-      <h1>Employment cases</h1>
-      <Link to="../appeals" relative="path">Complaint appeal reviews</Link>
-      {q.hasAssessments && <Link to="../assessments" relative="path">Medical and skills appointments</Link>}
-      {r && <p role="status">{r.message}</p>}
+      <Link to="/workspace"><LocalText value={"← My workspaces"} /></Link>
+      <h1><LocalText value={"Employment cases"} /></h1>
+      <Link to="../appeals" relative="path"><LocalText value={"Complaint appeal reviews"} /></Link>
+      {q.hasAssessments && <Link to="../assessments" relative="path"><LocalText value={"Medical and skills appointments"} /></Link>}
+      {r && <p role="status">{operationalLabel(r.message ?? "")}</p>}
       {q.manage && q.applications.length > 0 && q.workflows.length > 0 && (
         <Form method="post">
           <input type="hidden" name="intent" value="open" />
           <label>
-            Shortlisted application
+            <LocalText value={"Shortlisted application"} />
             <select name="application">
               {q.applications.map((a) => (
                 <option key={a}>{a}</option>
@@ -181,7 +183,7 @@ export default function Cases() {
             </select>
           </label>
           <label>
-            Approved workflow
+            <LocalText value={"Approved workflow"} />
             <select name="workflow">
               {q.workflows.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -191,7 +193,7 @@ export default function Cases() {
             </select>
           </label>
           <label>
-            Responsible officer
+            <LocalText value={"Responsible officer"} />
             <select name="officer">
               {q.officers.map((a) => (
                 <option key={a}>{a}</option>
@@ -199,20 +201,20 @@ export default function Cases() {
             </select>
           </label>
           <label>
-            Initial deadline (UTC)
+            <LocalText value={"Initial deadline (UTC)"} />
             <input name="date" type="date" required />
           </label>
-          <button className="button">Open case</button>
+          <button className="button"><LocalText value={"Open case"} /></button>
         </Form>
       )}
-      {!q.cases.length && <p>No accessible cases.</p>}
+      {!q.cases.length && <p><LocalText value={"No accessible cases."} /></p>}
       {q.cases.map((c) => (
         <article className="card" key={c.id}>
-          <h2>Case {c.id.slice(0, 8)}</h2>
-          {(q.manage || c.close) && <Link to={"/employment/"+c.id+"/cancellation?org="+q.org}>Cancellation and follow-up</Link>}
-          {q.reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
+          <h2><LocalText value={"Case"} /> {c.id.slice(0, 8)}</h2>
+          {(q.manage || c.close) && <Link to={"/employment/"+c.id+"/cancellation?org="+q.org}><LocalText value={"Cancellation and follow-up"} /></Link>}
+          {q.reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}><LocalText value={"Contract and employment review"} /></Link>}
           <p>
-            {c.status} · Application {c.application}
+            {c.status} <LocalText value={"· Application"} /> {c.application}
           </p>
           {c.stages.map((s) => (
             <section key={s.position}>
@@ -221,17 +223,17 @@ export default function Cases() {
               </h3>
               <p>
                 {s.verified
-                  ? "Verified"
+                  ? operationalLabel("Verified")
                   : s.evidence
-                    ? "Awaiting verification"
-                    : "Pending evidence"}{" "}
-                · Due {s.due}
+                    ? operationalLabel("Awaiting verification")
+                    : operationalLabel("Pending evidence")}{" "}
+                <LocalText value={"· Due"} /> {s.due}
               </p>
               <AssignmentForm assignment={assignments.get(c.id + ":" + s.position)} />
-              {s.evidence && <p>Evidence · {s.evidence}</p>}
+              {s.evidence && <p><LocalText value={"Evidence ·"} /> {s.evidence}</p>}
               <ClearanceForm clearance={clearances.get(c.id + ":" + s.position)} />
               {s.verified && s.evidence && clearances.get(c.id + ":" + s.position)?.result === "cleared" && (
-                <Link to={c.id + "/clearance/" + s.position}>Print verified clearance evidence</Link>
+                <Link to={c.id + "/clearance/" + s.position}><LocalText value={"Print verified clearance evidence"} /></Link>
               )}
               {((s.canRecord && !clearances.has(c.id + ":" + s.position)) || s.canVerify) && (
                 <Form method="post">
@@ -244,7 +246,7 @@ export default function Cases() {
                   <input type="hidden" name="step" value={s.position} />
                   {s.canRecord && <Reference />}
                   <button>
-                    {s.canRecord ? "Record evidence" : "Verify evidence"}
+                    {s.canRecord ? operationalLabel("Record evidence") : operationalLabel("Verify evidence")}
                   </button>
                 </Form>
               )}
@@ -255,26 +257,26 @@ export default function Cases() {
             const assignment = q.triage.find(row => row.id === d.id);
             return (
             <section key={d.id}>
-              <h3>Dispute</h3>
+              <h3><LocalText value={"Dispute"} /></h3>
               <p>{d.detail}</p>
-              {assignment?.choices.length ? <Form method="post"><input type="hidden" name="intent" value="triage"/><input type="hidden" name="dispute" value={d.id}/><input type="hidden" name="previous" value={assignment?.reviewer??""}/><label>Independent reviewer<select name="person" required defaultValue=""><option disabled value="">Select reviewer</option>{assignment?.choices.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label>Conflict check and assignment reference<input name="reference" minLength={4} maxLength={180} required/></label><button>Assign complaint reviewer</button></Form> : null}
+              {assignment?.choices.length ? <Form method="post"><input type="hidden" name="intent" value="triage"/><input type="hidden" name="dispute" value={d.id}/><input type="hidden" name="previous" value={assignment?.reviewer??""}/><label><LocalText value={"Independent reviewer"} /><select name="person" required defaultValue=""><option disabled value=""><LocalText value={"Select reviewer"} /></option>{assignment?.choices.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label><LocalText value={"Conflict check and assignment reference"} /><input name="reference" minLength={4} maxLength={180} required/></label><button><LocalText value={"Assign complaint reviewer"} /></button></Form> : null}
               {(d.canResolve || assignment?.mine) && (
                 <Form method="post">
                   <input type="hidden" name="intent" value={d.canResolve ? "resolve" : "resolve_assigned"} />
                   <input type="hidden" name="dispute" value={d.id} />
                   <label>
-                    Outcome
+                    <LocalText value={"Outcome"} />
                     <select name="outcome">
                       <option value="resolved_without_compensation">
-                        Resolved without compensation
+                        <LocalText value={"Resolved without compensation"} />
                       </option>
                       <option value="resolved_with_compensation">
-                        Resolved with compensation
+                        <LocalText value={"Resolved with compensation"} />
                       </option>
                     </select>
                   </label>
                   <Reference />
-                  <button>Record resolution</button>
+                  <button><LocalText value={"Record resolution"} /></button>
                 </Form>
               )}
             </section>
@@ -283,7 +285,7 @@ export default function Cases() {
             <Form method="post">
               <input type="hidden" name="intent" value="close" />
               <input type="hidden" name="item" value={c.id} />
-              <button>Close after verification</button>
+              <button><LocalText value={"Close after verification"} /></button>
             </Form>
           )}
         </article>
@@ -294,48 +296,48 @@ export default function Cases() {
 function Reference() {
   return (
     <label>
-      Evidence reference
+      <LocalText value={"Evidence reference"} />
       <input name="reference" required minLength={4} maxLength={180} />
     </label>
   );
 }
 function AssignmentForm({ assignment }: { assignment?: Assignment }) {
   if (!assignment?.choices.length) return null;
-  return <details><summary>Assign officer and deadline</summary>
+  return <details><summary><LocalText value={"Assign officer and deadline"} /></summary>
     <Form method="post">
       <input type="hidden" name="intent" value="assign" />
       <input type="hidden" name="item" value={assignment.item} />
       <input type="hidden" name="step" value={assignment.step} />
       <input type="hidden" name="previous" value={assignment.officer} />
       <input type="hidden" name="priorDue" value={assignment.due} />
-      <label>Responsible officer
+      <label><LocalText value={"Responsible officer"} />
         <select name="officer" required defaultValue={assignment.officer}>
           {assignment.choices.map(p => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
         </select>
       </label>
-      <label>Deadline (UTC)
+      <label><LocalText value={"Deadline (UTC)"} />
         <input name="deadline" type="datetime-local" required defaultValue={new Date(assignment.due).toISOString().slice(0,16)} />
       </label>
-      <button>Save stage assignment</button>
+      <button><LocalText value={"Save stage assignment"} /></button>
     </Form>
   </details>;
 }
 function ClearanceForm({ clearance }: { clearance?: Clearance & { attempt: string } }) {
   if (!clearance) return null;
   return <>
-    {clearance.result && <p>Last official outcome · {clearance.result.replaceAll("_", " ")}</p>}
+    {clearance.result && <p><LocalText value={"Last official outcome ·"} /> {clearance.result.replaceAll("_", " ")}</p>}
     {clearance.canRecord && <Form method="post">
       <input type="hidden" name="intent" value="clearance" />
       <input type="hidden" name="item" value={clearance.item} />
       <input type="hidden" name="step" value={clearance.step} />
       <input type="hidden" name="attempt" value={clearance.attempt} />
-      <label>Official clearance outcome<select name="outcome" required defaultValue="">
-        <option value="" disabled>Select an outcome</option>
-        <option value="cleared">Cleared</option><option value="further_information">Further information requested</option>
-        <option value="refused">Refused</option>
+      <label><LocalText value={"Official clearance outcome"} /><select name="outcome" required defaultValue="">
+        <option value="" disabled><LocalText value={"Select an outcome"} /></option>
+        <option value="cleared"><LocalText value={"Cleared"} /></option><option value="further_information"><LocalText value={"Further information requested"} /></option>
+        <option value="refused"><LocalText value={"Refused"} /></option>
       </select></label>
       <Reference />
-      <button>Record clearance outcome</button>
+      <button><LocalText value={"Record clearance outcome"} /></button>
     </Form>}
   </>;
 }

@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Link, useActionData, useLoaderData, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -20,9 +21,10 @@ export async function action({request}:ActionFunctionArgs) {
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function OrderDisputes() {
+  const operationalLabel = useLabel();
   const {rows}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to="/executive">Executive workspace</Link><h1>Order dispute review</h1>
-    {result && <p role="status">{result.message}</p>}{!rows.length && <p>No order disputes submitted for review.</p>}
+  return <section className="wrap page narrow"><Link to="/executive"><LocalText value={"Executive workspace"} /></Link><h1><LocalText value={"Order dispute review"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}{!rows.length && <p><LocalText value={"No order disputes submitted for review."} /></p>}
     {rows.map(d=><article className="card" key={d.id}><h3>{d.subject}</h3><OrderDispute record={d}/></article>)}
   </section>;
 }

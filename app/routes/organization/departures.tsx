@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -40,48 +41,49 @@ export async function action({request,params}:ActionFunctionArgs) {
     {headers,status:result.error ? (result.error.code==="42501" ? 403 : 409) : 200});
 }
 export default function Departures() {
+  const operationalLabel = useLabel();
   const {org,legs}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>← Organization workspace</Link>
-    <h1>Departures and airport receiving</h1>{result && <p role="status">{result.message}</p>}
-    {!legs.length && <p>No flight assignments available.</p>}
-    {legs.map(l=><article className="card" key={l.item+":"+l.step}><h2>{l.label}</h2><p>Traveler case · {l.item}</p>
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"← Organization workspace"} /></Link>
+    <h1><LocalText value={"Departures and airport receiving"} /></h1>{result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {!legs.length && <p><LocalText value={"No flight assignments available."} /></p>}
+    {legs.map(l=><article className="card" key={l.item+":"+l.step}><h2>{l.label}</h2><p><LocalText value={"Traveler case ·"} /> {l.item}</p>
       {l.plan && <Form method="post"><input type="hidden" name="intent" value="plan"/><input type="hidden" name="attempt" value={l.attempt}/>
         <input type="hidden" name="item" value={l.item}/><input type="hidden" name="step" value={l.step}/>
-        <label>Flight number<input name="number" required minLength={2} maxLength={16}/></label>
-        <label>Origin airport code<input name="from" required minLength={3} maxLength={3}/></label>
-        <label>Destination airport code<input name="to" required minLength={3} maxLength={3}/></label>
-        <label>Scheduled departure (UTC)<input type="datetime-local" name="departs" required/></label>
-        <label>Scheduled arrival (UTC)<input type="datetime-local" name="arrives" required/></label>
-        <label>Issued ticket reference<input name="ticket" required minLength={4} maxLength={140}/></label>
-        <label>BMET clearance reference<input name="bmet" required={l.bmetRequired} minLength={4} maxLength={140}/></label>
-        <label>Airport representative<select name="receiver" required={l.receiverRequired} defaultValue=""><option value="">Select if applicable</option>
-          {l.receivers?.map(p=><option key={p.id} value={p.id}>{p.label} · {p.id}</option>)}</select></label><button className="button">Record issued itinerary</button>
+        <label><LocalText value={"Flight number"} /><input name="number" required minLength={2} maxLength={16}/></label>
+        <label><LocalText value={"Origin airport code"} /><input name="from" required minLength={3} maxLength={3}/></label>
+        <label><LocalText value={"Destination airport code"} /><input name="to" required minLength={3} maxLength={3}/></label>
+        <label><LocalText value={"Scheduled departure (UTC)"} /><input type="datetime-local" name="departs" required/></label>
+        <label><LocalText value={"Scheduled arrival (UTC)"} /><input type="datetime-local" name="arrives" required/></label>
+        <label><LocalText value={"Issued ticket reference"} /><input name="ticket" required minLength={4} maxLength={140}/></label>
+        <label><LocalText value={"BMET clearance reference"} /><input name="bmet" required={l.bmetRequired} minLength={4} maxLength={140}/></label>
+        <label><LocalText value={"Airport representative"} /><select name="receiver" required={l.receiverRequired} defaultValue=""><option value=""><LocalText value={"Select if applicable"} /></option>
+          {l.receivers?.map(p=><option key={p.id} value={p.id}>{p.label} · {p.id}</option>)}</select></label><button className="button"><LocalText value={"Record issued itinerary"} /></button>
       </Form>}
       {l.leg && <><h3>{l.number} · {l.origin} → {l.destination}</h3>
         <p>{l.departs && new Date(l.departs).toUTCString()} → {l.arrives && new Date(l.arrives).toUTCString()}</p>
-        {l.ticket && <p>Ticket · {l.ticket}</p>}{l.bmet && <p>BMET clearance · {l.bmet}</p>}
-        <p>{l.state} · {l.released ? "Release approved" : "Awaiting release"}</p>
-        {l.contact && <p>Receiver contact confirmed</p>}{l.arrival && <p>Airport receiving evidence · {l.arrival}</p>}
-        {l.cardName && <p>{l.cardName} · {l.cardPhone} · {l.cardVerified ? "Verified" : "Awaiting verification"}</p>}
+        {l.ticket && <p><LocalText value={"Ticket ·"} /> {l.ticket}</p>}{l.bmet && <p><LocalText value={"BMET clearance ·"} /> {l.bmet}</p>}
+        <p>{l.state} · {l.released ? operationalLabel("Release approved") : operationalLabel("Awaiting release")}</p>
+        {l.contact && <p><LocalText value={"Receiver contact confirmed"} /></p>}{l.arrival && <p><LocalText value={"Airport receiving evidence ·"} /> {l.arrival}</p>}
+        {l.cardName && <p>{l.cardName} · {l.cardPhone} · {l.cardVerified ? operationalLabel("Verified") : operationalLabel("Awaiting verification")}</p>}
         {l.mine && (l.state==="scheduled" || l.state==="departed") && <Form method="post">
           <input type="hidden" name="intent" value="share"/><input type="hidden" name="leg" value={l.leg}/>
           <input type="hidden" name="revision" value={l.cardRevision}/>
-          <label>Receiving name for this traveler<input name="name" defaultValue={l.cardName??""} minLength={2} maxLength={100} required/></label>
-          <label>Business phone with country code<input name="phone" type="tel" autoComplete="off" defaultValue={l.cardPhone??""} pattern="[+][1-9][0-9]{6,14}" required/></label>
-          <button>Submit contact for independent verification</button>
+          <label><LocalText value={"Receiving name for this traveler"} /><input name="name" defaultValue={l.cardName??""} minLength={2} maxLength={100} required/></label>
+          <label><LocalText value={"Business phone with country code"} /><input name="phone" type="tel" autoComplete="off" defaultValue={l.cardPhone??""} pattern="[+][1-9][0-9]{6,14}" required/></label>
+          <button><LocalText value={"Submit contact for independent verification"} /></button>
         </Form>}
         {l.reviewCard && <Form method="post"><input type="hidden" name="intent" value="verify"/><input type="hidden" name="leg" value={l.leg}/>
           <input type="hidden" name="revision" value={l.cardRevision}/>
-          <label>Contact verification reference<input name="proof" minLength={4} maxLength={140} required/></label>
-          <button>Verify this business contact</button></Form>}
+          <label><LocalText value={"Contact verification reference"} /><input name="proof" minLength={4} maxLength={140} required/></label>
+          <button><LocalText value={"Verify this business contact"} /></button></Form>}
         {((l.state==="scheduled" && (l.officer || l.approve || (l.mine && !l.contact))) || (l.mine && l.state==="departed")) &&
           <Form method="post"><input type="hidden" name="intent" value="control"/><input type="hidden" name="leg" value={l.leg}/>
-            <label>Evidence or confirmation reference<input name="proof" minLength={4} maxLength={140} required/></label>
-            {l.mine && l.state==="scheduled" && !l.contact && <button name="operation" value="accept">Confirm my receiving contact</button>}
-            {l.approve && (!l.receiverRequired || l.cardVerified) && <button name="operation" value="approve">Approve ticket and clearance for departure</button>}
-            {l.officer && l.state==="scheduled" && <>{l.released && (!l.receiverRequired || l.cardVerified) && <button name="operation" value="depart">Record actual departure</button>}
-              <button name="operation" value="cancel">Record cancellation</button></>}
-            {l.mine && l.state==="departed" && <button name="operation" value="receive">Confirm airport receiving</button>}
+            <label><LocalText value={"Evidence or confirmation reference"} /><input name="proof" minLength={4} maxLength={140} required/></label>
+            {l.mine && l.state==="scheduled" && !l.contact && <button name="operation" value="accept"><LocalText value={"Confirm my receiving contact"} /></button>}
+            {l.approve && (!l.receiverRequired || l.cardVerified) && <button name="operation" value="approve"><LocalText value={"Approve ticket and clearance for departure"} /></button>}
+            {l.officer && l.state==="scheduled" && <>{l.released && (!l.receiverRequired || l.cardVerified) && <button name="operation" value="depart"><LocalText value={"Record actual departure"} /></button>}
+              <button name="operation" value="cancel"><LocalText value={"Record cancellation"} /></button></>}
+            {l.mine && l.state==="departed" && <button name="operation" value="receive"><LocalText value={"Confirm airport receiving"} /></button>}
           </Form>}
       </>}
     </article>)}

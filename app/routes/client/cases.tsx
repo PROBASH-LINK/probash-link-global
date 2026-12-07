@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { employmentLinks } from "../../.server/employment-links";
 import { randomUUID } from "node:crypto";
 import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
@@ -69,51 +70,52 @@ export async function action({ request }: ActionFunctionArgs) {
   );
 }
 export default function ClientCases() {
+  const operationalLabel = useLabel();
   const { reviewIds, cases, reports, options, attempt } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/track">← Application tracking</Link>
-      <h1>My employment cases</h1>
-      {cases.some(c=>c.disputes.some(d=>d.outcome)) && <Link to="/track/appeals">Review a complaint decision or appeal</Link>}
-      {result && <p role="status">{result.message}</p>}
+      <Link to="/track"><LocalText value={"← Application tracking"} /></Link>
+      <h1><LocalText value={"My employment cases"} /></h1>
+      {cases.some(c=>c.disputes.some(d=>d.outcome)) && <Link to="/track/appeals"><LocalText value={"Review a complaint decision or appeal"} /></Link>}
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
       {cases.length === 0 && (
-        <p>No employment case has been opened for your applications.</p>
+        <p><LocalText value={"No employment case has been opened for your applications."} /></p>
       )}
       {cases.map((c) => (
         <article className="card" key={c.id}>
           <h2>{c.title}</h2>
           <p>{c.status}</p>
-          <Link to={"/employment/"+c.id+"/cancellation"}>Cancellation and follow-up</Link>
-          <Link to={"/track/cases/" + c.id + "/history"}>Case history and flight itinerary</Link>
-          {reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}>Contract and employment review</Link>}
+          <Link to={"/employment/"+c.id+"/cancellation"}><LocalText value={"Cancellation and follow-up"} /></Link>
+          <Link to={"/track/cases/" + c.id + "/history"}><LocalText value={"Case history and flight itinerary"} /></Link>
+          {reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}><LocalText value={"Contract and employment review"} /></Link>}
           <ol>
             {(c.stages ?? []).map((s) => (
               <li key={s.label}>
-                {s.label} · {s.verified ? "Verified" : "Pending"} · {s.due}
+                {s.label} · {s.verified ? operationalLabel("Verified") : operationalLabel("Pending")} · {s.due}
               </li>
             ))}
           </ol>
           <ArrivalReports reports={reports.filter(row => row.item === c.id)} />
           {options.some(row => row.item === c.id) && <Form method="post">
-            <h3>Report a post-arrival milestone</h3>
+            <h3><LocalText value={"Report a post-arrival milestone"} /></h3>
             <input type="hidden" name="item" value={c.id} /><input type="hidden" name="intent" value="arrival" />
             <input type="hidden" name="attempt" value={attempt} />
-            <label>Milestone<select name="milestone" required defaultValue=""><option disabled value="">Select milestone</option>
+            <label><LocalText value={"Milestone"} /><select name="milestone" required defaultValue=""><option disabled value=""><LocalText value={"Select milestone"} /></option>
               {options.filter(row => row.item === c.id).map(row => <option key={row.milestone} value={row.milestone}>{row.milestone.replaceAll("_"," ")}</option>)}
             </select></label>
-            <label>Evidence reference<input name="reference" minLength={4} maxLength={180} required /></label>
-            <button>Submit milestone</button>
+            <label><LocalText value={"Evidence reference"} /><input name="reference" minLength={4} maxLength={180} required /></label>
+            <button><LocalText value={"Submit milestone"} /></button>
           </Form>}
           {c.disputes.map((d) => (
             <p key={d.id}>
-              Dispute {d.id.slice(0, 8)} · {d.outcome ?? "Open"}
+              <LocalText value={"Dispute"} /> {d.id.slice(0, 8)} · {d.outcome ?? operationalLabel("Open")}
             </p>
           ))}
           <Form method="post">
             <input type="hidden" name="item" value={c.id} />
             <label>
-              Report a concern
+              <LocalText value={"Report a concern"} />
               <textarea
                 name="detail"
                 minLength={10}
@@ -122,10 +124,10 @@ export default function ClientCases() {
               />
             </label>
             <label>
-              Staff identifier concerned (optional)
+              <LocalText value={"Staff identifier concerned (optional)"} />
               <input name="subject" />
             </label>
-            <button>Submit confidential dispute</button>
+            <button><LocalText value={"Submit confidential dispute"} /></button>
           </Form>
         </article>
       ))}

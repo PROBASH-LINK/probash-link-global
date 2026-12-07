@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, isRouteErrorResponse, useRouteError, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -23,7 +24,7 @@ export async function loader({request,params}:LoaderFunctionArgs){
 export function ErrorBoundary(){
   const error=useRouteError();
   if(!isRouteErrorResponse(error)||error.status!==403)throw error;
-  return <section className="wrap page narrow"><h1>Confidential staff reviews</h1><p>Assigned access and a verified MFA session are required.</p><Link to="/auth/mfa">Verify MFA</Link></section>;
+  return <section className="wrap page narrow"><h1><LocalText value={"Confidential staff reviews"} /></h1><p><LocalText value={"Assigned access and a verified MFA session are required."} /></p><Link to="/auth/mfa"><LocalText value={"Verify MFA"} /></Link></section>;
 }
 export async function action({request,params}:ActionFunctionArgs){
   const {client,headers}=await member(request),parsed=commands.safeParse(await posted(request));
@@ -36,31 +37,33 @@ export async function action({request,params}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 function ExaminerSelect({list,name}:{list:Examiner[];name:string}){
-  return <label>Independent examiner<select name={name} required defaultValue=""><option value="" disabled>Select examiner</option>
-    {list.map(r=><option key={r.id} value={r.id}>{r.name||"Reviewer"} · {r.id}</option>)}</select></label>;
+  const operationalLabel = useLabel();
+  return <label><LocalText value={"Independent examiner"} /><select name={name} required defaultValue=""><option value="" disabled><LocalText value={"Select examiner"} /></option>
+    {list.map(r=><option key={r.id} value={r.id}>{r.name||operationalLabel("Reviewer")} · {r.id}</option>)}</select></label>;
 }
 function Statement({text,min=4}:{text:string;min?:number}){
   return <><label>{text}<textarea name="detail" minLength={min} maxLength={1600} required/></label>
-    <label>Evidence reference<input name="proof" minLength={4} maxLength={180} required/></label></>;
+    <label><LocalText value={"Evidence reference"} /><input name="proof" minLength={4} maxLength={180} required/></label></>;
 }
 export default function StaffProceedings(){
+  const operationalLabel = useLabel();
   const {desk,org,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Confidential staff reviews</h1>
-    {result && <p role="status">{result.message}</p>}
-    {(["grievance","discipline"] as const).filter(k=>desk[k]).map(k=><details key={k}><summary>{k==="grievance"?"Submit a grievance":"Open a disciplinary proceeding"}</summary>
-      {desk.reviewers.length===0?<p>No eligible independent examiner is available.</p>:<Form method="post"><input type="hidden" name="intent" value="open"/>
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Confidential staff reviews"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {(["grievance","discipline"] as const).filter(k=>desk[k]).map(k=><details key={k}><summary>{k==="grievance"?operationalLabel("Submit a grievance"):operationalLabel("Open a disciplinary proceeding")}</summary>
+      {desk.reviewers.length===0?<p><LocalText value={"No eligible independent examiner is available."} /></p>:<Form method="post"><input type="hidden" name="intent" value="open"/>
         <input type="hidden" name="category" value={k}/><input type="hidden" name="attempt" value={attempt}/>
-        <label>{k==="grievance"?"Named employee ID, if applicable":"Employee ID"}<input name="person" required={k==="discipline"}/></label>
-        <ExaminerSelect list={desk.reviewers} name="examiner"/><Statement text={k==="grievance"?"Private grievance statement":"Notice to the employee"} min={10}/><button>Submit private record</button>
+        <label>{k==="grievance"?operationalLabel("Named employee ID, if applicable"):operationalLabel("Employee ID")}<input name="person" required={k==="discipline"}/></label>
+        <ExaminerSelect list={desk.reviewers} name="examiner"/><Statement text={k==="grievance"?"Private grievance statement":"Notice to the employee"} min={10}/><button><LocalText value={"Submit private record"} /></button>
       </Form>}</details>)}
-    {!desk.cases.length && <p>No proceedings assigned to you.</p>}
-    {desk.cases.map(c=><article className="card" key={c.id}><h2>{c.kind==="grievance"?"Grievance":"Disciplinary proceeding"} · {c.closed?"Closed":"Open"}</h2>
-      <p>{c.statement}</p><p>Evidence · {c.evidence}</p><p>Assigned examiner · {c.examiner}</p>
-      {c.events.map((e,i)=><section key={i}><h3>{e.action} · {new Date(e.at).toUTCString()}</h3><p>{e.details}</p><p>Evidence · {e.proof}</p></section>)}
+    {!desk.cases.length && <p><LocalText value={"No proceedings assigned to you."} /></p>}
+    {desk.cases.map(c=><article className="card" key={c.id}><h2>{c.kind==="grievance"?operationalLabel("Grievance"):operationalLabel("Disciplinary proceeding")} · {c.closed?operationalLabel("Closed"):operationalLabel("Open")}</h2>
+      <p>{c.statement}</p><p><LocalText value={"Evidence ·"} /> {c.evidence}</p><p><LocalText value={"Assigned examiner ·"} /> {c.examiner}</p>
+      {c.events.map((e,i)=><section key={i}><h3>{e.action} · {new Date(e.at).toUTCString()}</h3><p>{e.details}</p><p><LocalText value={"Evidence ·"} /> {e.proof}</p></section>)}
       {(["response","decision","reassign"] as const).filter(op=>op==="response"?c.respond:op==="decision"?c.decide:c.reassign).map(op=>
         <Form method="post" key={op}><input type="hidden" name="intent" value="event"/><input type="hidden" name="item" value={c.id}/>
           <input type="hidden" name="attempt" value={attempt}/><input type="hidden" name="version" value={c.revision}/><input type="hidden" name="operation" value={op}/>
           {op==="reassign" && <ExaminerSelect list={desk.reviewers.filter(p=>p.id!==c.subject)} name="replacement"/>}
           <Statement text={op==="response"?"Your response":op==="decision"?"Independent outcome":"Reason for reassignment"}/>
-          <button>{op==="response"?"Record response":op==="decision"?"Record final outcome":"Assign replacement examiner"}</button></Form>)}</article>)}</section>;
+          <button>{op==="response"?operationalLabel("Record response"):op==="decision"?operationalLabel("Record final outcome"):operationalLabel("Assign replacement examiner")}</button></Form>)}</article>)}</section>;
 }

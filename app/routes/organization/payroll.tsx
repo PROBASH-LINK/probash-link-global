@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -29,19 +30,20 @@ export async function action({request,params}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function Payroll(){
+  const operationalLabel = useLabel();
   const {desk,org,attempt}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Gross payroll</h1>
-    {result && <p role="status">{result.message}</p>}
-    {desk.terms.length>0 && <Form method="post"><h2>Prepare gross pay</h2><input type="hidden" name="intent" value="prepare"/>
-      <input type="hidden" name="attempt" value={attempt}/><label>Confirmed terms<select name="terms" required>{desk.terms.map(t=>
-        <option key={t.id} value={t.id}>{t.employee} · {t.reference} · {t.currency} {t.rate} per {t.cycle}</option>)}</select></label>
-      <label>First day (UTC)<input type="date" name="starts" required/></label><label>Last day (UTC)<input type="date" name="ends" required/></label>
-      <label>Payroll evidence reference<input name="proof" minLength={4} maxLength={180} required/></label><button>Prepare statement</button></Form>}
-    {!desk.statements.length && <p>No gross pay statements available.</p>}
-    {desk.statements.map(p=><article className="card" key={p.id}><h2>{p.starts} to {p.ends}</h2><p>Employee · {p.employee}</p>
-      <p>Base · {p.currency} {p.base}</p><p>Overtime · {Number(p.overtimeSeconds)/60} minutes · {p.currency} {p.overtime}</p>
-      <strong>Gross pay · {p.currency} {p.gross}</strong><p>{p.decision ?? "Awaiting independent review"} · {p.reference}</p>{p.proof && <p>Review · {p.proof}</p>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Gross payroll"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {desk.terms.length>0 && <Form method="post"><h2><LocalText value={"Prepare gross pay"} /></h2><input type="hidden" name="intent" value="prepare"/>
+      <input type="hidden" name="attempt" value={attempt}/><label><LocalText value={"Confirmed terms"} /><select name="terms" required>{desk.terms.map(t=>
+        <option key={t.id} value={t.id}>{t.employee} · {t.reference} · {t.currency} {t.rate} <LocalText value={"per"} /> {t.cycle}</option>)}</select></label>
+      <label><LocalText value={"First day (UTC)"} /><input type="date" name="starts" required/></label><label><LocalText value={"Last day (UTC)"} /><input type="date" name="ends" required/></label>
+      <label><LocalText value={"Payroll evidence reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button><LocalText value={"Prepare statement"} /></button></Form>}
+    {!desk.statements.length && <p><LocalText value={"No gross pay statements available."} /></p>}
+    {desk.statements.map(p=><article className="card" key={p.id}><h2>{p.starts} <LocalText value={"to"} /> {p.ends}</h2><p><LocalText value={"Employee ·"} /> {p.employee}</p>
+      <p><LocalText value={"Base ·"} /> {p.currency} {p.base}</p><p><LocalText value={"Overtime ·"} /> {Number(p.overtimeSeconds)/60} <LocalText value={"minutes ·"} /> {p.currency} {p.overtime}</p>
+      <strong><LocalText value={"Gross pay ·"} /> {p.currency} {p.gross}</strong><p>{p.decision ?? operationalLabel("Awaiting independent review")} · {p.reference}</p>{p.proof && <p><LocalText value={"Review ·"} /> {p.proof}</p>}
       {p.review && <Form method="post"><input type="hidden" name="intent" value="decide"/><input type="hidden" name="item" value={p.id}/>
-        <label>Review reference<input required name="proof" minLength={4} maxLength={180}/></label><button name="choice" value="approved">Approve gross pay</button>
-        <button name="choice" value="returned">Return for correction</button></Form>}</article>)}</section>;
+        <label><LocalText value={"Review reference"} /><input required name="proof" minLength={4} maxLength={180}/></label><button name="choice" value="approved"><LocalText value={"Approve gross pay"} /></button>
+        <button name="choice" value="returned"><LocalText value={"Return for correction"} /></button></Form>}</article>)}</section>;
 }

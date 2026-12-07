@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -30,25 +31,26 @@ export async function action({request,params}:ActionFunctionArgs){
     {headers,status:result.error?(result.error.code==="42501"?403:409):200});
 }
 export default function Commissions(){
+  const operationalLabel = useLabel();
   const {desk,org,attempt}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org}>Organization workspace</Link><h1>Partner commissions</h1>
-    {response && <p role="status">{response.message}</p>}
-    {!desk.claims.length && !desk.services.length && <p>No matched services or commissions available.</p>}
-    {desk.services.map(s=><article className="card" key={s.id}><h2>{s.invoice} · {s.currency} {s.total}</h2><p>Agreement · {s.mandate}</p>
+  return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Partner commissions"} /></h1>
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}
+    {!desk.claims.length && !desk.services.length && <p><LocalText value={"No matched services or commissions available."} /></p>}
+    {desk.services.map(s=><article className="card" key={s.id}><h2>{s.invoice} · {s.currency} {s.total}</h2><p><LocalText value={"Agreement ·"} /> {s.mandate}</p>
       {s.policies.length ? <Form method="post"><input type="hidden" name="intent" value="propose"/><input type="hidden" name="service" value={s.id}/>
-        <input type="hidden" name="attempt" value={attempt}/><label>Approved commission<select name="policy" required>{s.policies.map(p=><option key={p.id} value={p.id}>
+        <input type="hidden" name="attempt" value={attempt}/><label><LocalText value={"Approved commission"} /><select name="policy" required>{s.policies.map(p=><option key={p.id} value={p.id}>
           {p.label} · {p.version} · {s.currency} {p.amount}</option>)}</select></label>
-        <label>Contract percentage, if applicable<input name="percentage" type="number" min="0.000001" max="100" step="any"/></label>
-        <label>Commission clause reference<input name="proof" minLength={4} maxLength={180} required/></label><button>Send for partner agreement</button></Form> :
-        <p>No approved commission policy in this invoice currency.</p>}</article>)}
+        <label><LocalText value={"Contract percentage, if applicable"} /><input name="percentage" type="number" min="0.000001" max="100" step="any"/></label>
+        <label><LocalText value={"Commission clause reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button><LocalText value={"Send for partner agreement"} /></button></Form> :
+        <p><LocalText value={"No approved commission policy in this invoice currency."} /></p>}</article>)}
     {desk.claims.map(c=><article className="card" key={c.id}><h2>{c.partner} · {c.currency} {c.amount}</h2><p>{c.contract} · {c.clause}</p>
-      <p>Invoice {c.invoice} · {c.currency} {c.total} · {c.percentage===null?"Fixed commission":c.percentage+"%"}</p><p>{c.status??"Awaiting partner consent"}</p>
-      {c.receipt && <p>Partner reference · {c.receipt}</p>}{c.accept && <Form method="post"><input type="hidden" name="intent" value="accept"/><input type="hidden" name="item" value={c.id}/>
-        <label>Decision reference<input name="proof" minLength={4} maxLength={180} required/></label><button name="choice" value="accepted">Accept commission</button>
-        <button name="choice" value="returned">Return for correction</button></Form>}
+      <p><LocalText value={"Invoice"} /> {c.invoice} · {c.currency} {c.total} · {c.percentage===null?operationalLabel("Fixed commission"):c.percentage+"%"}</p><p>{c.status??operationalLabel("Awaiting partner consent")}</p>
+      {c.receipt && <p><LocalText value={"Partner reference ·"} /> {c.receipt}</p>}{c.accept && <Form method="post"><input type="hidden" name="intent" value="accept"/><input type="hidden" name="item" value={c.id}/>
+        <label><LocalText value={"Decision reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button name="choice" value="accepted"><LocalText value={"Accept commission"} /></button>
+        <button name="choice" value="returned"><LocalText value={"Return for correction"} /></button></Form>}
       {c.entries.map(e=><p key={e.reference}>{e.reference} · {e.status}</p>)}
       {c.enter && c.entries.every(e=>e.status==="reversed") && <Form method="post"><input type="hidden" name="intent" value="enter"/>
         <input type="hidden" name="item" value={c.id}/><input type="hidden" name="attempt" value={attempt}/>
-        <label>Journal reference<input name="proof" minLength={4} maxLength={140} required/></label><button>Enter commission for independent posting</button></Form>}
+        <label><LocalText value={"Journal reference"} /><input name="proof" minLength={4} maxLength={140} required/></label><button><LocalText value={"Enter commission for independent posting"} /></button></Form>}
     </article>)}</section>;
 }

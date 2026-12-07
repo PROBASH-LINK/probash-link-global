@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -42,27 +43,28 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function EmployeePlacement() {
+  const operationalLabel = useLabel();
   const { desk, org } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return <section className="wrap page narrow">
-    <Link to={"/organization/" + org}>← Organization workspace</Link>
-    <h1>Staff assignments</h1>
-    {result && <p role="status">{result.message}</p>}
-    {!desk.employees.length && <p>No active employees available for assignment.</p>}
+    <Link to={"/organization/" + org}><LocalText value={"← Organization workspace"} /></Link>
+    <h1><LocalText value={"Staff assignments"} /></h1>
+    {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {!desk.employees.length && <p><LocalText value={"No active employees available for assignment."} /></p>}
     {desk.employees.map(employee => (
       <article className="card" key={employee.id}>
-        <h2>{employee.name || "Member " + employee.id}</h2>
+        <h2>{employee.name || operationalLabel("Member ") + employee.id}</h2>
         {employee.designation && <p>{employee.designation}</p>}
         <Form method="post">
           <input type="hidden" name="employee" value={employee.id} />
           <input type="hidden" name="revision" value={employee.revision} />
-          <label>Assigned location
+          <label><LocalText value={"Assigned location"} />
             <select name="destination" defaultValue={employee.unit ?? ""} key={employee.revision}>
-              <option value="">Organization only</option>
+              <option value=""><LocalText value={"Organization only"} /></option>
               {desk.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
             </select>
           </label>
-          <button className="button">Save assignment</button>
+          <button className="button"><LocalText value={"Save assignment"} /></button>
         </Form>
       </article>
     ))}

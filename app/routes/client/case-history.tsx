@@ -1,3 +1,4 @@
+import { LocalText } from "../../components/Language";
 import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
@@ -32,22 +33,22 @@ export default function ClientCaseHistory() {
   const { title, events, flights, contacts = [], contactsUnavailable } = useLoaderData<typeof loader>();
   return (
     <section className="wrap page narrow">
-      <Link to="/track/cases">← My employment cases</Link>
+      <Link to="/track/cases"><LocalText value={"← My employment cases"} /></Link>
       <h1>{title}</h1>
       {flights.length > 0 && <section aria-labelledby="case-itinerary">
-        <h2 id="case-itinerary">Flight itinerary</h2>
+        <h2 id="case-itinerary"><LocalText value={"Flight itinerary"} /></h2>
         <ul>{flights.map((f, i) => <li key={i}>
           <strong>{f.number} · {f.origin} → {f.destination}</strong> · {f.state}
-          <p>Scheduled departure · <Timestamp value={f.departure} /><br />
-            Scheduled arrival · <Timestamp value={f.arrival} /></p>
+          <p><LocalText value={"Scheduled departure ·"} /> <Timestamp value={f.departure} /><br />
+            <LocalText value={"Scheduled arrival ·"} /> <Timestamp value={f.arrival} /></p>
         </li>)}</ul>
       </section>}
-      {contactsUnavailable && <p role="status">Airport contact details are temporarily unavailable.</p>}
-      {contacts.length > 0 && <section aria-labelledby="receiving-contact"><h2 id="receiving-contact">Airport receiving contact</h2>
-        {contacts.map((c,i)=><p key={i}><strong>{c.name}</strong> · {c.flight} to {c.destination}<br/>
+      {contactsUnavailable && <p role="status"><LocalText value={"Airport contact details are temporarily unavailable."} /></p>}
+      {contacts.length > 0 && <section aria-labelledby="receiving-contact"><h2 id="receiving-contact"><LocalText value={"Airport receiving contact"} /></h2>
+        {contacts.map((c,i)=><p key={i}><strong>{c.name}</strong> · {c.flight} <LocalText value={"to"} /> {c.destination}<br/>
           <a href={"tel:"+c.phone}>{c.phone}</a></p>)}
       </section>}
-      <h2>Case history</h2>
+      <h2><LocalText value={"Case history"} /></h2>
       <ol>{events.map((event, i) => <li key={i}>
         <strong>{event.label}</strong>{event.detail && <> · {event.detail}</>}
         <br /><Timestamp value={event.at} />

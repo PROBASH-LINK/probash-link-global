@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { AvailabilityAssistant } from "../../components/AvailabilityAssistant";
 import {
   Form,
@@ -80,7 +81,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
   if(x.intent==="assistant_brief"){
     const r=await client.rpc("global_assistant_brief",{target,tool:x.tool});
-    if(r.error)return data({message:"এই প্রতিষ্ঠানে আপনার এই তথ্য দেখার অনুমতি বা সেবা পাওয়া যায়নি।"},{headers,status:r.error.code==="42501"?403:503});
+    if(r.error)return data({message:"This information or service is unavailable to your account in this organization."},{headers,status:r.error.code==="42501"?403:503});
     const counts=Object.entries(r.data.counts as Record<string,number>);
     const names:Record<string,string>={overdue:"মেয়াদ পেরিয়েছে",today:"আজ",next_seven_days:"পরবর্তী সাত দিন"};
     const summary=counts.map(([label,total])=>(names[label]??label)+" "+total).join(" · ");
@@ -134,17 +135,18 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function CRM() {
+  const operationalLabel = useLabel();
   const q = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← My workspaces</Link>
-      <h1>Lead inbox</h1>
-      {(q.worker || q.manager) && <Link to="../conversations" relative="path">WhatsApp conversations</Link>}
-      {q.campaign && <Link to="../campaigns" relative="path">Campaigns and attribution</Link>}
-      {result && <p role="status">{result.message}</p>}
+      <Link to="/workspace"><LocalText value={"← My workspaces"} /></Link>
+      <h1><LocalText value={"Lead inbox"} /></h1>
+      {(q.worker || q.manager) && <Link to="../conversations" relative="path"><LocalText value={"WhatsApp conversations"} /></Link>}
+      {q.campaign && <Link to="../campaigns" relative="path"><LocalText value={"Campaigns and attribution"} /></Link>}
+      {result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
       {q.assistant && <AvailabilityAssistant accepting={q.accepting} />}
-      {q.assistant && <Link to="../assistant" relative="path">Model-assisted availability requests</Link>}
+      {q.assistant && <Link to="../assistant" relative="path"><LocalText value={"Model-assisted availability requests"} /></Link>}
       {q.worker && (
         <Form method="post">
           <input type="hidden" name="intent" value="availability" />
@@ -155,57 +157,57 @@ export default function CRM() {
           />
           <p>
             {q.accepting
-              ? "Available for new leads"
-              : "Unavailable for new leads"}
+              ? operationalLabel("Available for new leads")
+              : operationalLabel("Unavailable for new leads")}
           </p>
           <button className="button">
-            {q.accepting ? "Pause assignments" : "Accept assignments"}
+            {q.accepting ? operationalLabel("Pause assignments") : operationalLabel("Accept assignments")}
           </button>
         </Form>
       )}
       {q.routing && (
         <Form method="post">
-          <h2>Route a central enquiry</h2>
+          <h2><LocalText value={"Route a central enquiry"} /></h2>
           <input type="hidden" name="intent" value="central" />
-          <label>Source channel
+          <label><LocalText value={"Source channel"} />
             <select name="channel">
-              <option value="phone">Phone</option><option value="web">Website</option>
-              <option value="whatsapp">WhatsApp</option><option value="facebook">Facebook</option>
+              <option value="phone"><LocalText value={"Phone"} /></option><option value="web"><LocalText value={"Website"} /></option>
+              <option value="whatsapp"><LocalText value={"WhatsApp"} /></option><option value="facebook"><LocalText value={"Facebook"} /></option>
             </select>
           </label>
-          <label>Original enquiry reference<input name="reference" required minLength={4} maxLength={100} /></label>
-          <label>Subject<input name="title" required minLength={4} maxLength={140} /></label>
-          <label><input type="checkbox" name="consent" value="yes" required /> The enquirer agreed to referral to an eligible organization.</label>
-          <button className="button">Route to an available team</button>
+          <label><LocalText value={"Original enquiry reference"} /><input name="reference" required minLength={4} maxLength={100} /></label>
+          <label><LocalText value={"Subject"} /><input name="title" required minLength={4} maxLength={140} /></label>
+          <label><input type="checkbox" name="consent" value="yes" required /> <LocalText value={"The enquirer agreed to referral to an eligible organization."} /></label>
+          <button className="button"><LocalText value={"Route to an available team"} /></button>
         </Form>
       )}
       {q.manager && (
         <Form method="post">
-          <h2>Record an enquiry</h2>
+          <h2><LocalText value={"Record an enquiry"} /></h2>
           <input type="hidden" name="intent" value="intake" />
           <label>
-            Source reference
+            <LocalText value={"Source reference"} />
             <input name="reference" minLength={4} maxLength={100} required />
           </label>
           <label>
-            Subject
+            <LocalText value={"Subject"} />
             <input name="title" minLength={4} maxLength={140} required />
           </label>
-          <button className="button">Save enquiry</button>
+          <button className="button"><LocalText value={"Save enquiry"} /></button>
         </Form>
       )}
       {q.unitSummary && <section>
-        <h2>Assigned unit workload</h2>
-        {!q.unitSummary.length ? <p>No enquiries recorded for your assigned unit.</p> : (
-          <table><thead><tr><th>Unit</th><th>Status</th><th>Enquiries</th></tr></thead>
+        <h2><LocalText value={"Assigned unit workload"} /></h2>
+        {!q.unitSummary.length ? <p><LocalText value={"No enquiries recorded for your assigned unit."} /></p> : (
+          <table><thead><tr><th><LocalText value={"Unit"} /></th><th><LocalText value={"Status"} /></th><th><LocalText value={"Enquiries"} /></th></tr></thead>
             <tbody>{q.unitSummary.map((row, index) => <tr key={index}>
               <td>{row.name}</td><td>{row.status}</td><td>{row.count}</td>
             </tr>)}</tbody>
           </table>
         )}
       </section>}
-      {(q.worker || q.manager) && <h2>Leads</h2>}
-      {(q.worker || q.manager) && q.leads.length === 0 && <p>No leads available.</p>}
+      {(q.worker || q.manager) && <h2><LocalText value={"Leads"} /></h2>}
+      {(q.worker || q.manager) && q.leads.length === 0 && <p><LocalText value={"No leads available."} /></p>}
       {q.leads.map((l) => (
         <article key={l.id} className="card">
           <small>{l.reference}</small>
@@ -213,19 +215,19 @@ export default function CRM() {
           <p>
             {l.status} ·{" "}
             {l.mine
-              ? "Assigned to you"
+              ? operationalLabel("Assigned to you")
               : l.assigned
-                ? "Assigned"
-                : "Awaiting assignment"}
+                ? operationalLabel("Assigned")
+                : operationalLabel("Awaiting assignment")}
           </p>
-          {q.manager && !l.assigned && l.status === "new" && <Form method="post"><input name="intent" type="hidden" value="assign_waiting"/><input name="id" type="hidden" value={l.id}/><button>Assign available employee</button></Form>}
+          {q.manager && !l.assigned && l.status === "new" && <Form method="post"><input name="intent" type="hidden" value="assign_waiting"/><input name="id" type="hidden" value={l.id}/><button><LocalText value={"Assign available employee"} /></button></Form>}
           {l.mine && l.status !== "closed" && (
             <Form method="post">
               <input type="hidden" name="intent" value="progress" />
               <input type="hidden" name="id" value={l.id} />
               <input type="hidden" name="expected" value={l.status} />
               <label>
-                Next status
+                <LocalText value={"Next status"} />
                 <select name="status">
                   {(l.status === "new"
                     ? ["contacted"]
@@ -237,7 +239,7 @@ export default function CRM() {
                   ))}
                 </select>
               </label>
-              <button className="button">Update lead</button>
+              <button className="button"><LocalText value={"Update lead"} /></button>
             </Form>
           )}
         </article>

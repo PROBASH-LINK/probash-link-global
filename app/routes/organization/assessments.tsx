@@ -1,3 +1,4 @@
+import { useLabel, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -30,27 +31,28 @@ export async function action({request,params}:ActionFunctionArgs) {
     {headers,status:saved.error ? (saved.error.code==="42501" ? 403 : 409) : 200});
 }
 export default function Assessments() {
+  const operationalLabel = useLabel();
   const {org,rows}=useLoaderData<typeof loader>(),result=useActionData<typeof action>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org+"/cases"}>← Employment cases</Link>
-    <h1>Medical and skills assessments</h1>{result && <p role="status">{result.message}</p>}
-    {!rows.length && <p>No configured assessment stages available.</p>}
-    {rows.map(v=><article className="card" key={v.item+":"+v.step}><h2>{v.label}</h2><p>Case {v.item}</p>
-      {v.visit && <><p>{v.site} · {v.scheduled && new Date(v.scheduled).toUTCString()}</p><p>Booking · {v.booking}</p>
-        <p>{v.outcome ? v.outcome.replaceAll("_"," ") : "Awaiting provider outcome"}{v.reference && " · "+v.reference}</p></>}
-      {v.verified && <p>Independently verified</p>}
+  return <section className="wrap page narrow"><Link to={"/organization/"+org+"/cases"}><LocalText value={"← Employment cases"} /></Link>
+    <h1><LocalText value={"Medical and skills assessments"} /></h1>{result && <p role="status">{operationalLabel(result.message ?? "")}</p>}
+    {!rows.length && <p><LocalText value={"No configured assessment stages available."} /></p>}
+    {rows.map(v=><article className="card" key={v.item+":"+v.step}><h2>{v.label}</h2><p><LocalText value={"Case"} /> {v.item}</p>
+      {v.visit && <><p>{v.site} · {v.scheduled && new Date(v.scheduled).toUTCString()}</p><p><LocalText value={"Booking ·"} /> {v.booking}</p>
+        <p>{v.outcome ? v.outcome.replaceAll("_"," ") : operationalLabel("Awaiting provider outcome")}{v.reference && " · "+v.reference}</p></>}
+      {v.verified && <p><LocalText value={"Independently verified"} /></p>}
       {v.book && v.sites.length>0 && <Form method="post"><input type="hidden" name="intent" value="book"/><input type="hidden" name="item" value={v.item}/>
         <input type="hidden" name="step" value={v.step}/><input type="hidden" name="attempt" value={v.attempt}/>
-        <label>Authorized provider<select name="site" defaultValue="" required><option value="" disabled>Select a provider</option>
+        <label><LocalText value={"Authorized provider"} /><select name="site" defaultValue="" required><option value="" disabled><LocalText value={"Select a provider"} /></option>
           {v.sites.map(s=><option key={s.id} value={s.id}>{s.name} · {s.kind}</option>)}</select></label>
-        <label>Confirmed appointment (UTC)<input type="datetime-local" name="scheduled" required/></label>
-        <label>Provider booking reference<input name="reference" required minLength={4} maxLength={140}/></label>
-        <button className="button">Record booked appointment</button>
+        <label><LocalText value={"Confirmed appointment (UTC)"} /><input type="datetime-local" name="scheduled" required/></label>
+        <label><LocalText value={"Provider booking reference"} /><input name="reference" required minLength={4} maxLength={140}/></label>
+        <button className="button"><LocalText value={"Record booked appointment"} /></button>
       </Form>}
       {v.record && <Form method="post"><input type="hidden" name="intent" value="result"/><input type="hidden" name="visit" value={v.visit ?? ""}/>
-        <label>Provider outcome<select name="outcome" required defaultValue=""><option value="" disabled>Select the recorded outcome</option>
-          <option value="cleared">Cleared by provider</option><option value="follow_up">Follow-up required</option><option value="cancelled">Booking cancelled</option></select></label>
-        <label>Official outcome reference<input name="reference" required minLength={4} maxLength={140}/></label>
-        <button className="button">Record provider outcome</button></Form>}
+        <label><LocalText value={"Provider outcome"} /><select name="outcome" required defaultValue=""><option value="" disabled><LocalText value={"Select the recorded outcome"} /></option>
+          <option value="cleared"><LocalText value={"Cleared by provider"} /></option><option value="follow_up"><LocalText value={"Follow-up required"} /></option><option value="cancelled"><LocalText value={"Booking cancelled"} /></option></select></label>
+        <label><LocalText value={"Official outcome reference"} /><input name="reference" required minLength={4} maxLength={140}/></label>
+        <button className="button"><LocalText value={"Record provider outcome"} /></button></Form>}
     </article>)}
   </section>;
 }

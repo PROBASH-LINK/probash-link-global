@@ -1,3 +1,4 @@
+import { LocalText } from "../../components/Language";
 import { Link, data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
@@ -12,8 +13,8 @@ export async function loader({request,params}: LoaderFunctionArgs) {
 }
 export default function TrainingCertificate() {
   const {certificate:c,org}=useLoaderData<typeof loader>();
-  return <section className="wrap page narrow"><Link to={"/organization/"+org+"/training"}>Staff training</Link><h1>Verified training certificate</h1>
-    <article className="card"><h2>{c.course}</h2><dl><dt>Certificate ID</dt><dd>{c.id}</dd><dt>Employee ID</dt><dd>{c.learner}</dd>
-      <dt>Issued</dt><dd>{new Date(c.issued).toUTCString()}</dd><dt>Passed assessment reference</dt><dd>{c.assessment}</dd>
-      <dt>Assessment revision</dt><dd>{c.revision}</dd></dl></article></section>;
+  return <section className="wrap page narrow"><Link to={"/organization/"+org+"/training"}><LocalText value={"Staff training"} /></Link><h1><LocalText value={"Verified training certificate"} /></h1>
+    <article className="card"><h2>{c.course}</h2><dl><dt><LocalText value={"Certificate ID"} /></dt><dd>{c.id}</dd><dt><LocalText value={"Employee ID"} /></dt><dd>{c.learner}</dd>
+      <dt><LocalText value={"Issued"} /></dt><dd>{new Date(c.issued).toUTCString()}</dd><dt><LocalText value={"Passed assessment reference"} /></dt><dd>{c.assessment}</dd>
+      <dt><LocalText value={"Assessment revision"} /></dt><dd>{c.revision}</dd></dl></article></section>;
 }

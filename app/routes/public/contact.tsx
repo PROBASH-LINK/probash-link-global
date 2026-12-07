@@ -70,7 +70,7 @@ export default function Contact() {
           </label>
           <label className="check">
             <input type="checkbox" name="consent" value="yes" required />{label("I agree to store this enquiry for follow-up.")}</label>
-          {result && <p role="alert">{result.message}</p>}
+          {result && <p role="alert">{label(result.message ?? "")}</p>}
           <button className="button">{label("Submit enquiry →")}</button>
         </Form>
       )}
