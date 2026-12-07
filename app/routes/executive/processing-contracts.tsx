@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { useState } from "react";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
@@ -76,7 +76,7 @@ export default function ProcessingContracts() {
       </Form></details> : <p><LocalText value={"Contract registration requires two active, verified organizations and a designated processing officer."} /></p>}
     <h2><LocalText value={"Contract reviews"} /></h2>{!desk.reviews.length && <p><LocalText value={"No processing agreements submitted for review."} /></p>}
     {desk.reviews.map(r=><article className="card" key={r.id}><h3>{r.source} → {r.office}</h3>
-      <p>{r.state} · {r.agreement}</p><p><LocalText value={"Licensed agency ·"} /> {r.agency}<br/><LocalText value={"Receiving officer ·"} /> {r.officer}</p>
+      <p><WorkflowState value={r.state} /> · {r.agreement}</p><p><LocalText value={"Licensed agency ·"} /> {r.agency}<br/><LocalText value={"Receiving officer ·"} /> {r.officer}</p>
       <p>{new Date(r.start).toUTCString()} <LocalText value={"to"} /> {new Date(r.end).toUTCString()}</p>
       <dl><dt><LocalText value={"Sending organization evidence"} /></dt><dd>{r.sourceProof}</dd><dt><LocalText value={"Processing office evidence"} /></dt><dd>{r.officeProof}</dd>
         <dt><LocalText value={"Agency authorization evidence"} /></dt><dd>{r.licenceProof}</dd>{r.decisionRef && <><dt><LocalText value={"Decision reference"} /></dt><dd>{r.decisionRef}</dd></>}</dl>

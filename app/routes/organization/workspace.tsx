@@ -1,4 +1,4 @@
-import { LocalText, useLabel } from "../../components/Language";
+import { LocalText, useLabel, WorkflowState } from "../../components/Language";
 import {
   Form,
   Link,
@@ -267,7 +267,7 @@ export default function Workspace() {
                 <small>{r.kind}</small>
                 <h3>{r.title}</h3>
                 <p>{r.statement}</p>
-                <p><LocalText value={"Status ·"} /> {r.status}</p>
+                <p><LocalText value={"Status ·"} /> <WorkflowState value={r.status} /></p>
                 {["submitted", "under_review"].includes(r.status) && (
                   <Form method="post">
                     <input type="hidden" name="application" value={r.id} />

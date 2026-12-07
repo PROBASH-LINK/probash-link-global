@@ -3,6 +3,12 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Language } from "../../app/components/Language";
+import Departures from "../../app/routes/organization/departures";
+import Processing from "../../app/routes/processing-office/desk";
+import Orders from "../../app/routes/partner/orders";
+import ClientCases from "../../app/routes/client/cases";
+import FeePolicies from "../../app/routes/executive/fee-policies";
+import Training from "../../app/routes/organization/training";
 import Documents from "../../app/routes/client/documents";
 import Activation from "../../app/routes/organization/activation";
 import EmploymentReview from "../../app/routes/organization/employment-review";
@@ -53,5 +59,73 @@ for (const [locale, upload, invalid, verify, failure, remedy, proposal, refund, 
     await expect(page.getByRole("button",{name:remit})).toBeVisible();
     await expect(page.getByText("USD 30.15 · V3")).toBeVisible();
     await expect(page.locator('input[name="intent"]')).toHaveValue("marketplace_remit");
+  });
+}
+
+for (const [locale, closed, milestone, assigned, pending] of [
+  ["bn", "নিষ্পত্তির মাধ্যমে সমাপ্ত", "নিয়োগকর্তার কাছে হস্তান্তর", "দায়িত্ব দেওয়া হয়েছে", "অপেক্ষমাণ"],
+  ["ar", "أُغلق بعد التسوية", "التسليم إلى صاحب العمل", "تم الإسناد", "قيد الانتظار"],
+] as const) {
+  test(`populated workflow states and submitted values in ${locale}`, async ({ page }) => {
+    await page.setContent(renderDesk(ClientCases, {
+      reviewIds: [], reports: [], attempt: "QA", options: [{item: "open-case-qa", milestone: "employer_handover"}],
+      cases: [{id: "case-qa", title: "QA case", status: "closed_with_resolution", disputes: [], stages: []},
+        {id: "open-case-qa", title: "QA arrival", status: "active", disputes: [], stages: []}],
+    }, locale));
+    await expect(page.getByText(closed, {exact:true})).toBeVisible();
+    const select = page.locator('select[name="milestone"]');
+    await select.selectOption({label: milestone});
+    await expect(select).toHaveValue("employer_handover");
+
+    await page.setContent(renderDesk(Training, {org:"qa",desk:{assign:false,learners:[],tasks:[
+      {id:"training-qa",course:"QA course",name:"QA learner",due:"2027-01-01",state:"assigned",submit:true,revision:1},
+    ]}}, locale));
+    await expect(page.getByText(assigned, {exact:false})).toBeVisible();
+    await expect(page.locator('button[name="operation"]')).toHaveAttribute("value", "submit");
+
+    await page.setContent(renderDesk(FeePolicies, {attempt:"qa",desk:{policies:[],proposals:[
+      {id:"fee-qa",book:"subscription",label:"QA rate",version:"QA1",currency:"SAR",amount:"70.25",
+       state:"pending",proof:"QA evidence",start:"2027-01-01",end:"2027-02-01",review:true},
+    ]}}, locale));
+    await expect(page.getByText(pending,{exact:false})).toBeVisible();
+    await expect(page.getByRole("heading", {name:/QA rate.*SAR 70\.25/})).toBeVisible();
+    await expect(page.locator('button[value="approved"]')).toBeVisible();
+    await expect(page.locator('input[name="id"]')).toHaveValue("fee-qa");
+  });
+}
+
+for (const [locale, reissued, received, departed] of [
+  ["bn", "পুনরায় ইস্যু করা হয়েছে", "গৃহীত হয়েছে", "যাত্রা শুরু হয়েছে"],
+  ["ar", "أُعيد الإصدار", "تم الاستلام", "تمت المغادرة"],
+] as const) {
+  test(`supplier, custody officer and receiving representative states in ${locale}`, async ({page}) => {
+    await page.setContent(renderDesk(Orders, {
+      org:"qa-provider", draftId:"qa", options:{requests:[],offers:[]},
+      orders:[{id:"qa-order",category:"ticketing",provider:"QA supplier",title:"QA itinerary",scope:"QA contract terms",
+        status:"accepted",mine:false,currency:"SAR",amount:"143.75"}],
+      itineraries:{"qa-order":{order:"qa-order",required:true,segments:[{
+        id:"qa-segment",state:"reissued",traveler:"QA traveler",supplier:"QA supplier",booking:"QA1234",
+        ticket:"QA-TICKET-2",flight:"QA20",origin:"DAC",destination:"JED",
+        departs:"2027-02-01T08:00:00Z",arrives:"2027-02-01T15:00:00Z",
+      }]}},
+    }, locale));
+    await expect(page.getByText(/QA contract terms · SAR 143\.75/)).toBeVisible();
+    await expect(page.getByText(reissued, {exact:false})).toBeVisible();
+    await expect(page.getByText(/QA-TICKET-2/)).toBeVisible();
+
+    await page.setContent(renderDesk(Processing, {sender:false,cases:[{
+      id:"qa-custody", office:"QA office", application:"qa-application", mine:true, source:false, status:"received",
+      history:[{status:"received",receipt:"QA-HANDOVER",at:"2027-02-01"}],
+    }]}, locale));
+    await expect(page.getByRole("listitem").filter({hasText:"QA-HANDOVER"})).toContainText(received);
+    await expect(page.locator('input[name="next"]')).toHaveValue("return_offered");
+
+    await page.setContent(renderDesk(Departures, {org:"qa",legs:[{
+      item:"qa-case", step:1, leg:"qa-leg", label:"QA receiving", number:"QA20", origin:"DAC", destination:"JED",
+      state:"departed", mine:true, contact:true, released:true, receiverRequired:true, cardVerified:true,
+    }]}, locale));
+    await expect(page.getByText(departed, {exact:false})).toBeVisible();
+    await expect(page.locator('button[value="receive"]')).toBeVisible();
+    await expect(page.locator('button[value="depart"]')).toHaveCount(0);
   });
 }

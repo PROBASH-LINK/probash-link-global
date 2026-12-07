@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { data, Form, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
@@ -30,7 +30,7 @@ export default function RetainedRecords(){
     <h2>{category==="contracts"?operationalLabel("Subscription agreements"):operationalLabel("Posted accounting journals")}</h2>
     {!records.length && <p><LocalText value={"No records on this page."} /></p>}
     {records.map(r=><article className="card" key={r.id}><h3>{r.label ?? r.reference}</h3>
-      {category==="contracts"? <><p>{r.version} · {r.state} · {r.start_at} <LocalText value={"to"} /> {r.end_at}</p>
+      {category==="contracts"? <><p>{r.version} · <WorkflowState value={r.state} /> · {r.start_at} <LocalText value={"to"} /> {r.end_at}</p>
         <p><LocalText value={"Agreement ·"} /> {r.agreement_ref}</p><p><LocalText value={"Decision ·"} /> {r.decision_ref}</p></>:<>
         <p>{r.book} · {r.posted_at}{r.reversal && operationalLabel(" · Reversal")}</p><p><LocalText value={"Debit ·"} /> {r.debit} <LocalText value={"· Credit ·"} /> {r.credit}</p>
         <p>{r.reconciled_at ? operationalLabel("Reconciled · ") + r.reconciled_at : operationalLabel("Awaiting reconciliation")}</p></>}

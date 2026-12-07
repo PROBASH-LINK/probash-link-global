@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { data, Form, Link, useActionData, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -69,14 +69,14 @@ export default function EmploymentReview(){
   const operationalLabel = useLabel();
   const {review:r}=useLoaderData<typeof loader>(),result=useActionData<typeof action>(),nav=useNavigation();
   return <section className="wrap page narrow"><Link to="/workspace"><LocalText value={"← Workspace"} /></Link>
-    <h1><LocalText value={"Employment verification"} /></h1><p>{operationalLabel(stateLabels[r.state])} <LocalText value={"· Case"} /> {operationalLabel(r.caseStatus.replaceAll("_"," "))}</p>
+    <h1><LocalText value={"Employment verification"} /></h1><p>{operationalLabel(stateLabels[r.state])} <LocalText value={"· Case"} /> <WorkflowState value={r.caseStatus.replaceAll("_"," ")} /></p>
     <p><LocalText value={"Employment outcome ·"} /> {operationalLabel(r.employment)}</p>{r.remedy&&<p><LocalText value={"Case resolution ·"} /> {operationalLabel(r.remedy)}</p>}
     {result&&<p role="status">{operationalLabel(result.message ?? "")}</p>}
     {r.terms&&<section><h2><LocalText value={"Contract and actual employment"} /></h2>
       {r.joined!=null&&<p>{r.joined?operationalLabel("Joining reported"):operationalLabel("Employment pending")}</p>}
       <dl>{fields.map(k=><div key={k}><dt><strong>{operationalLabel(labels[k])}</strong>{r.differences?.includes(k)?operationalLabel(" · Discrepancy"):""}</dt>
         <dd><LocalText value={"Contract ·"} /> {r.terms?.[k]}</dd>{r.actual&&<dd><LocalText value={"Actual ·"} /> {r.actual[k]}</dd>}</div>)}</dl></section>}
-    {r.permits&&<section><h2><LocalText value={"Permit evidence"} /></h2>{Object.entries(r.permits).map(([k,v])=><p key={k}>{k==="iqama"?operationalLabel("Iqama"):operationalLabel("Work authorization")} · {operationalLabel(v.status.replaceAll("_"," "))} · {v.reference}{v.expires&&operationalLabel(" · Expires ")+v.expires}</p>)}</section>}
+    {r.permits&&<section><h2><LocalText value={"Permit evidence"} /></h2>{Object.entries(r.permits).map(([k,v])=><p key={k}>{k==="iqama"?operationalLabel("Iqama"):operationalLabel("Work authorization")} · <WorkflowState value={v.status.replaceAll("_"," ")} /> · {v.reference}{v.expires&&operationalLabel(" · Expires ")+v.expires}</p>)}</section>}
     {([[r.contractRef,"Contract"],[r.employerRef,"Employer evidence"],[r.representativeRef,"Representative evidence"],[r.clientRef,"Client response"],
       [r.reviewRef,"Review / correction"],[r.remedyRef,"Proposed remedy"],[r.acceptanceRef,"Client resolution response"],[r.financeRef,"Settlement evidence"],
       [r.resolutionRef,"Resolution approval"]] as const).map(([v,label])=>v&&<p key={label}>{operationalLabel(label)} · {v}</p>)}

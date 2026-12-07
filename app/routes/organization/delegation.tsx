@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -68,7 +68,7 @@ export default function Delegation() {
       <fieldset><legend><LocalText value={"Permissions included with this assignment"} /></legend>{desk.options.map(cap=><label key={cap}><input type="checkbox" name={"grant_"+cap} value="yes"/>{cap}</label>)}</fieldset>
       <label><LocalText value={"Authority reference"} /><input name="proof" required minLength={4} maxLength={180}/></label><label><LocalText value={"Expires at midnight UTC on"} /><input type="date" name="expiry" required/></label>
       <button><LocalText value={"Issue role and selected permissions"} /></button></Form></details>}
-    {receipts.map(r=><article className="card" key={r.id}><h3>{r.base} · {r.state}</h3><p>{desk.employees.find(p=>p.id===r.employee)?.name??r.employee} · {r.expires}</p>
+    {receipts.map(r=><article className="card" key={r.id}><h3>{r.base} · <WorkflowState value={r.state} /></h3><p>{desk.employees.find(p=>p.id===r.employee)?.name??r.employee} · {r.expires}</p>
       <p><LocalText value={"Issued permissions ·"} /> {r.permissions.join(", ")||operationalLabel("None")}</p><p><LocalText value={"Current permissions from this role ·"} /> {r.effective.join(", ")||operationalLabel("None")}</p>
       {r.revoke && <Form method="post"><input type="hidden" name="intent" value="role_revoke"/><input type="hidden" name="id" value={r.id}/>
         <label><LocalText value={"Revocation reference"} /><input name="proof" required minLength={4} maxLength={180}/></label><button><LocalText value={"Revoke this role"} /></button></Form>}</article>)}

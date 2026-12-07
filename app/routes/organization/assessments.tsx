@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -38,7 +38,7 @@ export default function Assessments() {
     {!rows.length && <p><LocalText value={"No configured assessment stages available."} /></p>}
     {rows.map(v=><article className="card" key={v.item+":"+v.step}><h2>{v.label}</h2><p><LocalText value={"Case"} /> {v.item}</p>
       {v.visit && <><p>{v.site} · {v.scheduled && new Date(v.scheduled).toUTCString()}</p><p><LocalText value={"Booking ·"} /> {v.booking}</p>
-        <p>{v.outcome ? v.outcome.replaceAll("_"," ") : operationalLabel("Awaiting provider outcome")}{v.reference && " · "+v.reference}</p></>}
+        <p>{v.outcome ? <WorkflowState value={v.outcome.replaceAll("_"," ")} /> : operationalLabel("Awaiting provider outcome")}{v.reference && " · "+v.reference}</p></>}
       {v.verified && <p><LocalText value={"Independently verified"} /></p>}
       {v.book && v.sites.length>0 && <Form method="post"><input type="hidden" name="intent" value="book"/><input type="hidden" name="item" value={v.item}/>
         <input type="hidden" name="step" value={v.step}/><input type="hidden" name="attempt" value={v.attempt}/>

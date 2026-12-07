@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import {
   Form,
   Link,
@@ -129,7 +129,7 @@ export default function Register() {
         <article className="card" key={row.id}>
           <h3>{row.legal}</h3>
           <p>
-            {row.country} · {row.licence} · {row.status}
+            {row.country} · {row.licence} · <WorkflowState value={row.status} />
           </p>
           {registry.reviewer && !row.mine && row.status === "submitted" && (
             <Form method="post">
@@ -161,7 +161,7 @@ export default function Register() {
         {activationUnavailable ? <p role="status"><LocalText value={"Activation records are temporarily unavailable."} /></p>
           : !activations.length && <p><LocalText value={"No verified organizations awaiting activation."} /></p>}
         {activations.map(row=><article key={row.id} className="card">
-          <h3>{row.legal}</h3><p><LocalText value={"Operational status ·"} /> {row.state}</p>
+          <h3>{row.legal}</h3><p><LocalText value={"Operational status ·"} /> <WorkflowState value={row.state} /></p>
           {row.agreement && <p><LocalText value={"Agreement reference ·"} /> {row.agreement}</p>}
           {row.state==="pending" && row.expires && <p><LocalText value={"Review by"} /> {new Date(row.expires).toUTCString()}</p>}
           {(row.propose || row.decide) && <Form method="post">

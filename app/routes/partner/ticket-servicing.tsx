@@ -1,4 +1,4 @@
-import { LocalText, useLabel } from "../../components/Language";
+import { LocalText, useLabel, useWorkflowLabel } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -70,6 +70,7 @@ function Reference({ label }: { label: string }) {
 
 export default function TicketServicing() {
   const text = useLabel();
+  const stateLabel = useWorkflowLabel();
   const { desk, target, attempt } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const orders = target ? "/organization/" + target + "/orders" : "/track/orders";
@@ -77,19 +78,19 @@ export default function TicketServicing() {
     {desk.owner || desk.provider ? <Link to={orders}>{text("Back to orders")}</Link> : <Link to={"/organization/" + target + "/finance"}>{text("Back to finance")}</Link>}
     {result && <p role="status">{text(result.message)}</p>}
     {desk.segments.map(leg => <section key={leg.id}><h2>{leg.flight} · {leg.origin} → {leg.destination}</h2>
-      <p>{leg.ticket} · {text(leg.status)}</p>
+      <p>{leg.ticket} · {stateLabel(leg.status)}</p>
       {leg.canRequest && <Form method="post">
         <input type="hidden" name="intent" value="request" /><input type="hidden" name="leg" value={leg.id} /><input type="hidden" name="attempt" value={attempt} />
         <label>{text("Request")}<select name="kind"><option value="change">{text("Change itinerary")}</option><option value="cancel">{text("Cancel ticket")}</option></select></label>
         <label>{text("Reason")}<textarea name="reason" required minLength={4} maxLength={400} /></label><button>{text("Submit request")}</button>
       </Form>}
-      {desk.requests.filter(s => s.segment === leg.id).map(s => <article key={s.id}><h3>{s.kind === "change" ? text("Change") : text("Cancellation")} · {text(s.state)}</h3>
+      {desk.requests.filter(s => s.segment === leg.id).map(s => <article key={s.id}><h3>{s.kind === "change" ? text("Change") : text("Cancellation")} · {stateLabel(s.state)}</h3>
         <p>{s.reason}</p>
         {s.terms && <><p>{text("Quoted terms")} · {s.terms}</p><p>{text("Decision deadline")} · {s.expires}</p>
           {s.flight && <p>{text("Replacement")} · {s.flight} · {s.origin} → {s.destination} · {s.departs} <LocalText value={"to"} /> {s.arrives}</p>}
           {(["fee", "refund"] as const).map(kind => {
             const cost = s.costs.find(c => c.kind === kind);
-            return <p key={kind}>{kind === "fee" ? text("Customer fee") : text("Refund to customer")} · {desk.currency} {cost?.amount ?? "0.00"}{cost && " · " + cost.version + " · " + text(cost.state.replaceAll("_", " "))}</p>;
+            return <p key={kind}>{kind === "fee" ? text("Customer fee") : text("Refund to customer")} · {desk.currency} {cost?.amount ?? "0.00"}{cost && " · " + cost.version + " · " + stateLabel(cost.state.replaceAll("_", " "))}</p>;
           })}</>}
         {s.consent && <p>{text("Customer decision reference")} · {s.consent}</p>}
         {s.supplier && <p>{text("Supplier confirmation")} · {s.supplier}</p>}

@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "./Language";
+import { useLabel, LocalText, WorkflowState } from "./Language";
 import { Form } from "react-router";
 
 export type Itinerary = {
@@ -14,7 +14,7 @@ export default function TicketItinerary({itinerary,record,attempt}: {itinerary:I
     {itinerary.segments.map(s=><article key={s.id}>
       <h5>{s.flight} · {s.origin} → {s.destination}</h5>
       <p><LocalText value={"Departure ·"} /> <time dateTime={s.departs}>{s.departs}</time></p><p><LocalText value={"Arrival ·"} /> <time dateTime={s.arrives}>{s.arrives}</time></p>
-      {s.state && <p><LocalText value={"Ticket status ·"} /> {s.state}</p>}<p>{s.traveler} · {s.supplier}</p><p><LocalText value={"Booking reference ·"} /> {s.booking}</p><p><LocalText value={"Ticket reference ·"} /> {s.ticket}</p>
+      {s.state && <p><LocalText value={"Ticket status ·"} /> <WorkflowState value={s.state} /></p>}<p>{s.traveler} · {s.supplier}</p><p><LocalText value={"Booking reference ·"} /> {s.booking}</p><p><LocalText value={"Ticket reference ·"} /> {s.ticket}</p>
     </article>)}
     {!itinerary.segments.length && <p>{itinerary.required ? operationalLabel("Supplier-issued ticket evidence is required before delivery.") : operationalLabel("No ticket segments recorded.")}</p>}
     {record && <details><summary><LocalText value={"Record a supplier-issued ticket segment"} /></summary><Form method="post">

@@ -1,4 +1,4 @@
-import { LocalText } from "../../components/Language";
+import { LocalText, WorkflowState } from "../../components/Language";
 import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
@@ -38,7 +38,7 @@ export default function ClientCaseHistory() {
       {flights.length > 0 && <section aria-labelledby="case-itinerary">
         <h2 id="case-itinerary"><LocalText value={"Flight itinerary"} /></h2>
         <ul>{flights.map((f, i) => <li key={i}>
-          <strong>{f.number} · {f.origin} → {f.destination}</strong> · {f.state}
+          <strong>{f.number} · {f.origin} → {f.destination}</strong> · <WorkflowState value={f.state} />
           <p><LocalText value={"Scheduled departure ·"} /> <Timestamp value={f.departure} /><br />
             <LocalText value={"Scheduled arrival ·"} /> <Timestamp value={f.arrival} /></p>
         </li>)}</ul>

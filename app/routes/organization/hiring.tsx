@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import {
   Form,
   Link,
@@ -154,7 +154,7 @@ export default function Hiring() {
         <article className="card" key={entry.id}>
           <h2>{entry.title}</h2>
           <p>
-            {entry.organization} · {entry.stage.replaceAll("_", " ")}
+            {entry.organization} · <WorkflowState value={entry.stage.replaceAll("_", " ")} />
           </p>
           <p><LocalText value={"Application reference ·"} /> {entry.id}</p>
           {entry.interviewAt && (

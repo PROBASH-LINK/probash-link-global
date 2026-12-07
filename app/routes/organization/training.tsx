@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -41,7 +41,7 @@ export default function StaffTraining() {
       <label><LocalText value={"Due date"} /><input required type="date" name="due"/></label><button className="button"><LocalText value={"Assign training"} /></button>
     </Form>}
     {!desk.tasks.length && <p><LocalText value={"No training assignments available."} /></p>}
-    {desk.tasks.map(t=><article className="card" key={t.id}><h2>{t.course}</h2><p>{t.name || operationalLabel("Employee")} <LocalText value={"· Due"} /> {t.due} · {t.state}</p>
+    {desk.tasks.map(t=><article className="card" key={t.id}><h2>{t.course}</h2><p>{t.name || operationalLabel("Employee")} <LocalText value={"· Due"} /> {t.due} · <WorkflowState value={t.state} /></p>
       {t.proof && <p><LocalText value={"Completion evidence ·"} /> {t.proof}</p>}{t.decision && <p><LocalText value={"Review reference ·"} /> {t.decision}</p>}
       {t.certificate && <Link to={"/organization/"+org+"/training/certificates/"+t.certificate}><LocalText value={"Verify training certificate"} /></Link>}
       {t.canIssue && <Form method="post"><input type="hidden" name="intent" value="certificate"/>

@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { AvailabilityAssistant } from "../../components/AvailabilityAssistant";
 import {
   Form,
@@ -201,7 +201,7 @@ export default function CRM() {
         {!q.unitSummary.length ? <p><LocalText value={"No enquiries recorded for your assigned unit."} /></p> : (
           <table><thead><tr><th><LocalText value={"Unit"} /></th><th><LocalText value={"Status"} /></th><th><LocalText value={"Enquiries"} /></th></tr></thead>
             <tbody>{q.unitSummary.map((row, index) => <tr key={index}>
-              <td>{row.name}</td><td>{row.status}</td><td>{row.count}</td>
+              <td>{row.name}</td><td><WorkflowState value={row.status} /></td><td>{row.count}</td>
             </tr>)}</tbody>
           </table>
         )}
@@ -213,7 +213,7 @@ export default function CRM() {
           <small>{l.reference}</small>
           <h3>{l.title}</h3>
           <p>
-            {l.status} ·{" "}
+            <WorkflowState value={l.status} /> ·{" "}
             {l.mine
               ? operationalLabel("Assigned to you")
               : l.assigned

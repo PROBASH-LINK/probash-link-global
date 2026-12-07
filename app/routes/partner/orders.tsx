@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import {
   Form,
   Link,
@@ -230,7 +230,7 @@ export default function Orders() {
         <article className="card" key={o.id}>
           <h3>{o.title}</h3>
           <p>
-            {o.provider} · {o.status}
+            {o.provider} · <WorkflowState value={o.status} />
           </p>
           {o.scope && (
             <p>
@@ -333,8 +333,8 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
   return <section aria-label={operationalLabel("Delivery milestones")}>
     <h4><LocalText value={"Delivery milestones"} /></h4>
     {milestones.map((m) => <section key={m.id} aria-label={m.label}>
-      <p><strong>{m.label}</strong> <LocalText value={"· Due"} /> {m.due} · {m.state.replaceAll("_", " ")}</p>
-      {!!m.history.length && <ol>{m.history.map((h) => <li key={h.revision}>{h.state.replaceAll("_", " ")} · {h.note}</li>)}</ol>}
+      <p><strong>{m.label}</strong> <LocalText value={"· Due"} /> {m.due} · <WorkflowState value={m.state.replaceAll("_", " ")} /></p>
+      {!!m.history.length && <ol>{m.history.map((h) => <li key={h.revision}><WorkflowState value={h.state.replaceAll("_", " ")} /> · {h.note}</li>)}</ol>}
       {order.status === "accepted" && ((provider && ["planned","changes_requested"].includes(m.state)) || (customer && m.state === "submitted")) &&
         <Form method="post">
           <input type="hidden" name="intent" value="milestone" />
@@ -365,7 +365,7 @@ function OrderChanges({order, provider, customer, draftId}: {order: Order; provi
   return <section aria-label={operationalLabel("Order changes")}>
     <h4><LocalText value={"Order changes"} /></h4>
     {changes.map((change) => <article key={change.id}>
-      <h5>{change.reason} · {change.state}</h5>
+      <h5>{change.reason} · <WorkflowState value={change.state} /></h5>
       <p><LocalText value={"Previous scope ·"} /> {change.beforeScope}</p><p><LocalText value={"Proposed scope ·"} /> {change.scope}</p>
       <p><LocalText value={"Previous total ·"} /> {change.currency} {change.beforePrice}</p><p><LocalText value={"Proposed total ·"} /> {change.currency} {change.price}</p>
       {change.milestone && <p>{change.milestone} · {change.beforeDue} → {change.due}</p>}

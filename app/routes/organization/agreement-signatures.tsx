@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { data, Form, Link, isRouteErrorResponse, useRouteError, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -74,7 +74,7 @@ function PartnerSettlements({desk}:{desk:SettlementDesk}) {
     {desk.records.map(r=><article key={r.order} className="card"><h3>{r.partner} · {r.invoice}</h3>
       <p><LocalText value={"Agreement ·"} /> {r.mandate}</p><p><LocalText value={"Service receipt ·"} /> {r.receipt}</p><p><LocalText value={"Supplier bill ·"} /> {r.bill} · {r.currency} {r.due}</p>
       {!r.payments.length && <p><LocalText value={"Awaiting financial remittance."} /></p>}
-      {r.payments.map(p=><section key={p.id}><p>{p.reference} · {p.state}</p>{p.proof && <p><LocalText value={"Partner receipt ·"} /> {p.proof}</p>}
+      {r.payments.map(p=><section key={p.id}><p>{p.reference} · <WorkflowState value={p.state} /></p>{p.proof && <p><LocalText value={"Partner receipt ·"} /> {p.proof}</p>}
         {p.accept && <Form method="post"><input type="hidden" name="intent" value="receive"/><input type="hidden" name="item" value={r.order}/>
           <input type="hidden" name="entry" value={p.id}/><label><LocalText value={"Our receipt reference"} /><input name="proof" required minLength={4} maxLength={140}/></label>
           <button><LocalText value={"Confirm payment received"} /></button></Form>}

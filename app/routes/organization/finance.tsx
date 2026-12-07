@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { MarketplaceInvoice, type Invoice } from "../../components/MarketplaceInvoice";
 import FinanceJournals, { type JournalDesk } from "../../components/FinanceJournals";
 import { financeBookSummary } from "../../core/finance-summary";
@@ -177,7 +177,7 @@ export default function Finance() {
           <label><LocalText value={"Bank receipt reference"} /><input name="proof" minLength={4} maxLength={140} required/></label><button><LocalText value={"Record booking payment"} /></button></Form>:
           <p><LocalText value={"A matching approved receipt policy and account mapping are required."} /></p>)}</article>)}</section>}
       {payroll.length>0 && <section><h2><LocalText value={"Approved gross payroll"} /></h2>{payroll.map(p=><article className="card" key={p.id}><h3>{p.reference}</h3>
-        <p>{p.starts} <LocalText value={"to"} /> {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · {e.status}</p>)}
+        <p>{p.starts} <LocalText value={"to"} /> {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · <WorkflowState value={e.status} /></p>)}
         {p.entries.every(e=>e.status==="reversed") && (p.policies.length>0 ? <Form method="post"><input type="hidden" name="intent" value="payroll_enter"/>
           <input type="hidden" name="item" value={p.id}/><input type="hidden" name="attempt" value={key}/><label><LocalText value={"Approved payroll posting policy"} /><select name="policy" required>
             {p.policies.map(v=><option key={v.id} value={v.id}>{v.label} · {v.version}</option>)}</select></label>

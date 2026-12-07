@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import {
   Form,
   Link,
@@ -163,14 +163,14 @@ export default function Processing() {
             <p><LocalText value={"Assigned officer ·"} /> {c.officer}</p>
             <p><LocalText value={"Application ·"} /> {c.application}</p>
             <p>
-              <LocalText value={"Deadline ·"} /> {c.due} · {c.status}
+              <LocalText value={"Deadline ·"} /> {c.due} · <WorkflowState value={c.status} />
             </p>
             {c.returnOnly && <p><LocalText value={"Standard processing has ended."} />{c.canReturn ? operationalLabel(" The assigned parties can complete the return handover.") : ""}</p>}
             {c.mine && <p><LocalText value={"You currently hold custody."} /></p>}
             <ol>
               {c.history.map((h, i) => (
                 <li key={i}>
-                  {h.status} · {h.receipt} · {h.at}
+                  <WorkflowState value={h.status} /> · {h.receipt} · {h.at}
                 </li>
               ))}
             </ol>
@@ -189,7 +189,7 @@ export default function Processing() {
                   />
                 </label>
                 <button className="button">
-                  <LocalText value={"Record"} /> {transition.replaceAll("_", " ")}
+                  <LocalText value={"Record"} /> <WorkflowState value={transition.replaceAll("_", " ")} />
                 </button>
               </Form>
             )}

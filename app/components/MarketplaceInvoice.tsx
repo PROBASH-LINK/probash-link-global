@@ -1,4 +1,4 @@
-import { useLabel } from "./Language";
+import { useLabel, WorkflowState } from "./Language";
 import { Form } from "react-router";
 
 export type Invoice = {
@@ -10,7 +10,7 @@ export function MarketplaceInvoice({row,attempt}:{row:Invoice;attempt:string}) {
   const label = useLabel();
   return <section aria-label={label("Marketplace invoice")}><h4>{row.invoice ?? label("Marketplace invoice")}</h4>
     <p>{row.scope} · {row.currency} {row.total}</p><p>{label("Service agreement ·")} {row.agreement}</p>
-    <p>{label("Invoice status ·")} {row.status}</p>
+    <p>{label("Invoice status ·")} <WorkflowState value={row.status} /></p>
     {row.supplier && <dl><dt>{label("Supplier")}</dt><dd>{row.supplier} · {row.bill}</dd>
       <dt>{label("Supplier payable")}</dt><dd>{row.currency} {row.due} · {row.version}</dd>
       {row.receipt && <><dt>{label("Remittance reference")}</dt><dd>{row.receipt}</dd></>}

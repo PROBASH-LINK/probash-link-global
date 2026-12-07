@@ -1,4 +1,4 @@
-import { useLabel } from "./Language";
+import { useLabel, WorkflowState } from "./Language";
 import { Form, useSearchParams } from "react-router";
 import { z } from "zod";
 import { generalLedger, type PostedJournal } from "../core/general-ledger";
@@ -22,7 +22,7 @@ export default function FinanceJournals({desk,policies,canEnter,canApprove,attem
     </article>) : <p>{label("No journals posted under an approved account mapping.")}</p>}
     <details><summary>{label("Policy account mappings")}</summary>
       {desk.mappings.map(m=><article className="card" key={m.id}>
-        <h3>{m.label} · {m.version}</h3><p>{label("Debit")} {m.debit} {label("· Credit")} {m.credit}</p><p>{m.state} · {m.evidence}</p>
+        <h3>{m.label} · {m.version}</h3><p>{label("Debit")} {m.debit} {label("· Credit")} {m.credit}</p><p><WorkflowState value={m.state} /> · {m.evidence}</p>
         {m.receipt && <p>{label("Decision reference ·")} {m.receipt}</p>}
         {canApprove && !m.mine && m.state==="pending" && <Form method="post">
           <input type="hidden" name="intent" value="mapping_decide" /><input type="hidden" name="id" value={m.id} />

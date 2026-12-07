@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -35,7 +35,7 @@ export default function Pilgrimage(){
   const operationalLabel = useLabel();
   const {desk,org,order,attempt}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
   return <section className="wrap page narrow"><Link to={org?"/organization/"+org:"/track/orders"}>{org?operationalLabel("Organization workspace"):operationalLabel("My orders")}</Link><h1><LocalText value={"Pilgrimage booking"} /></h1>
-    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}{desk.price && <p><LocalText value={"Quotation ·"} /> {desk.currency} {desk.price} · {desk.status}</p>}
+    {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}{desk.price && <p><LocalText value={"Quotation ·"} /> {desk.currency} {desk.price} · <WorkflowState value={desk.status} /></p>}
     {desk.provide && <details><summary><LocalText value={"Submit package and operator licence"} /></summary><Form method="post"><input type="hidden" name="intent" value="propose"/>
       <input type="hidden" name="attempt" value={attempt}/><input type="hidden" name="offer" value={desk.offer}/>
       <label><LocalText value={"Package name"} /><input name="title" required minLength={3} maxLength={140}/></label><label><LocalText value={"Package version"} /><input name="version" required maxLength={60}/></label>
@@ -46,7 +46,7 @@ export default function Pilgrimage(){
       <button><LocalText value={"Submit package for independent verification"} /></button></Form></details>}
     {desk.consent && (!org || desk.provide) && <Link to={(org?"/organization/"+org:"/track")+"/orders/"+order+"/pilgrims"}><LocalText value={"Pilgrims and group itinerary"} /></Link>}
     {!desk.packages.length && <p><LocalText value={"No package available for this booking."} /></p>}{desk.packages.map(p=><article className="card" key={p.id}><h2>{p.title} · {p.revision}</h2>
-      <p>{p.departs} <LocalText value={"to"} /> {p.returns} · {p.status}</p><p><LocalText value={"Operator licence ·"} /> {p.licence} <LocalText value={"· valid through"} /> {p.until}</p>
+      <p>{p.departs} <LocalText value={"to"} /> {p.returns} · <WorkflowState value={p.status} /></p><p><LocalText value={"Operator licence ·"} /> {p.licence} <LocalText value={"· valid through"} /> {p.until}</p>
       <p>{p.eligibility}</p><p>{p.visa?operationalLabel("Visa verification required"):operationalLabel("Visa exemption to be documented")}</p>
       {p.evidence && <p><LocalText value={"Issuing authority evidence ·"} /> {p.evidence}</p>}{p.receipt && <p><LocalText value={"Verification ·"} /> {p.receipt}</p>}
       {(p.review||p.revoke) && <Form method="post"><input type="hidden" name="intent" value="review"/><input type="hidden" name="id" value={p.id}/>

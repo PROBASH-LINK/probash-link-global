@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -62,7 +62,7 @@ export default function Departures() {
       {l.leg && <><h3>{l.number} · {l.origin} → {l.destination}</h3>
         <p>{l.departs && new Date(l.departs).toUTCString()} → {l.arrives && new Date(l.arrives).toUTCString()}</p>
         {l.ticket && <p><LocalText value={"Ticket ·"} /> {l.ticket}</p>}{l.bmet && <p><LocalText value={"BMET clearance ·"} /> {l.bmet}</p>}
-        <p>{l.state} · {l.released ? operationalLabel("Release approved") : operationalLabel("Awaiting release")}</p>
+        <p><WorkflowState value={l.state} /> · {l.released ? operationalLabel("Release approved") : operationalLabel("Awaiting release")}</p>
         {l.contact && <p><LocalText value={"Receiver contact confirmed"} /></p>}{l.arrival && <p><LocalText value={"Airport receiving evidence ·"} /> {l.arrival}</p>}
         {l.cardName && <p>{l.cardName} · {l.cardPhone} · {l.cardVerified ? operationalLabel("Verified") : operationalLabel("Awaiting verification")}</p>}
         {l.mine && (l.state==="scheduled" || l.state==="departed") && <Form method="post">

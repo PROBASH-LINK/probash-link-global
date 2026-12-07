@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "./Language";
+import { useLabel, LocalText, WorkflowState } from "./Language";
 export type Revision = {
   id:string; reference:string; source:string; office:string; agency:string; officer:string; start:string; end:string;
   licence:string; terms:string; fingerprint:string; deadline:string; state:string;
@@ -9,7 +9,7 @@ export function ContractRevision({ revision: r }: { revision: Revision }) {
   const operationalLabel = useLabel();
   const date = (s:string) => new Date(s).toUTCString();
   return <section aria-label={operationalLabel("Agreement revision")}>
-    <h3>{r.reference}</h3><p>{r.source} → {r.office} · {r.state}</p>
+    <h3>{r.reference}</h3><p>{r.source} → {r.office} · <WorkflowState value={r.state} /></p>
     <dl>
       <dt><LocalText value={"Effective term"} /></dt><dd>{date(r.start)} <LocalText value={"to"} /> {date(r.end)}</dd>
       <dt><LocalText value={"Licensed agency"} /></dt><dd>{r.agency} · {r.licence}</dd>

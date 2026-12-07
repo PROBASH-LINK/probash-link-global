@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import {
   data,
   Form,
@@ -115,11 +115,11 @@ export default function Appeals() {
           <h2><LocalText value={"Complaint"} /> {row.id.slice(0, 8)}</h2>
           {row.original && (
             <p>
-              <LocalText value={"Original decision ·"} /> {row.original.replaceAll("_", " ")} ·{" "}
+              <LocalText value={"Original decision ·"} /> <WorkflowState value={row.original.replaceAll("_", " ")} /> ·{" "}
               {row.originalRef}
             </p>
           )}
-          <p><LocalText value={"Appeal status ·"} /> {row.state}</p>
+          <p><LocalText value={"Appeal status ·"} /> <WorkflowState value={row.state} /></p>
           {row.reason && (
             <p>
               {row.reason} · {row.submissionRef}

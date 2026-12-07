@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { employmentLinks } from "../../.server/employment-links";
 import { randomUUID } from "node:crypto";
 import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
@@ -85,7 +85,7 @@ export default function ClientCases() {
       {cases.map((c) => (
         <article className="card" key={c.id}>
           <h2>{c.title}</h2>
-          <p>{c.status}</p>
+          <p><WorkflowState value={c.status} /></p>
           <Link to={"/employment/"+c.id+"/cancellation"}><LocalText value={"Cancellation and follow-up"} /></Link>
           <Link to={"/track/cases/" + c.id + "/history"}><LocalText value={"Case history and flight itinerary"} /></Link>
           {reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}><LocalText value={"Contract and employment review"} /></Link>}
@@ -102,14 +102,14 @@ export default function ClientCases() {
             <input type="hidden" name="item" value={c.id} /><input type="hidden" name="intent" value="arrival" />
             <input type="hidden" name="attempt" value={attempt} />
             <label><LocalText value={"Milestone"} /><select name="milestone" required defaultValue=""><option disabled value=""><LocalText value={"Select milestone"} /></option>
-              {options.filter(row => row.item === c.id).map(row => <option key={row.milestone} value={row.milestone}>{row.milestone.replaceAll("_"," ")}</option>)}
+              {options.filter(row => row.item === c.id).map(row => <option key={row.milestone} value={row.milestone}><WorkflowState value={row.milestone.replaceAll("_"," ")} /></option>)}
             </select></label>
             <label><LocalText value={"Evidence reference"} /><input name="reference" minLength={4} maxLength={180} required /></label>
             <button><LocalText value={"Submit milestone"} /></button>
           </Form>}
           {c.disputes.map((d) => (
             <p key={d.id}>
-              <LocalText value={"Dispute"} /> {d.id.slice(0, 8)} · {d.outcome ?? operationalLabel("Open")}
+              <LocalText value={"Dispute"} /> {d.id.slice(0, 8)} · {d.outcome ? <WorkflowState value={d.outcome} /> : operationalLabel("Open")}
             </p>
           ))}
           <Form method="post">

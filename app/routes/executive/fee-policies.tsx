@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useLoaderData, useActionData, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -58,7 +58,7 @@ export default function FeePolicies() {
       <label><LocalText value={"Authority reference"} /><input name="proof" minLength={4} maxLength={160} required/></label><button><LocalText value={"Submit for independent executive approval"} /></button>
     </Form><h2><LocalText value={"Decisions and proposals"} /></h2>
     {desk.proposals.map(d=><article className="card" key={d.id}><h3>{description(d)}</h3>
-      <p>{d.state} · {d.start} <LocalText value={"to"} /> {d.end} <LocalText value={"· decision due"} /> {d.deadline}</p><p><LocalText value={"Authority reference ·"} /> {d.proof}</p>
+      <p><WorkflowState value={d.state} /> · {d.start} <LocalText value={"to"} /> {d.end} <LocalText value={"· decision due"} /> {d.deadline}</p><p><LocalText value={"Authority reference ·"} /> {d.proof}</p>
       {d.previous && <p><LocalText value={"Prior rate ends at the new start ·"} /> {desk.policies.find(p=>p.id===d.previous)?.version ?? d.previous}</p>}
       {d.receipt && <p><LocalText value={"Decision reference ·"} /> {d.receipt}</p>}
       {d.review && <Form method="post"><input type="hidden" name="intent" value="decide"/><input type="hidden" name="id" value={d.id}/>

@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -72,7 +72,7 @@ export default function ModelAssistant() {
     {q.jobs.length > 0 && <h2><LocalText value={"My recent requests"} /></h2>}
     {q.jobs.map(j=><article className="card" key={j.id}>
       <h3>{j.suggestion ? operationalLabel(labels[j.suggestion]) : j.state === "failed" ? operationalLabel("Model request failed") : operationalLabel("Request reserved")}</h3>
-      <p>{j.state} · <time dateTime={j.created_at}>{new Date(j.created_at).toUTCString()}</time></p>
+      <p><WorkflowState value={j.state} /> · <time dateTime={j.created_at}>{new Date(j.created_at).toUTCString()}</time></p>
       {j.suggestion === "status" && <p>{j.previous ? operationalLabel("Accepting new leads at the time of the request.") : operationalLabel("Assignments were paused at the time of the request.")}</p>}
       {j.confirmable && <Form method="post"><input type="hidden" name="intent" value="confirm"/><input type="hidden" name="id" value={j.id}/>
         <button className="button"><LocalText value={"Confirm ·"} /> {j.suggestion && operationalLabel(labels[j.suggestion])}</button></Form>}

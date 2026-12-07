@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { employmentLinks } from "../../.server/employment-links";
 import { ArrivalReports, type ArrivalReport } from "../../components/ArrivalReports";
 import { randomUUID } from "node:crypto";
@@ -214,7 +214,7 @@ export default function Cases() {
           {(q.manage || c.close) && <Link to={"/employment/"+c.id+"/cancellation?org="+q.org}><LocalText value={"Cancellation and follow-up"} /></Link>}
           {q.reviewIds.includes(c.id) && <Link to={"/employment/"+c.id+"/review"}><LocalText value={"Contract and employment review"} /></Link>}
           <p>
-            {c.status} <LocalText value={"· Application"} /> {c.application}
+            <WorkflowState value={c.status} /> <LocalText value={"· Application"} /> {c.application}
           </p>
           {c.stages.map((s) => (
             <section key={s.position}>
@@ -325,7 +325,7 @@ function AssignmentForm({ assignment }: { assignment?: Assignment }) {
 function ClearanceForm({ clearance }: { clearance?: Clearance & { attempt: string } }) {
   if (!clearance) return null;
   return <>
-    {clearance.result && <p><LocalText value={"Last official outcome ·"} /> {clearance.result.replaceAll("_", " ")}</p>}
+    {clearance.result && <p><LocalText value={"Last official outcome ·"} /> <WorkflowState value={clearance.result.replaceAll("_", " ")} /></p>}
     {clearance.canRecord && <Form method="post">
       <input type="hidden" name="intent" value="clearance" />
       <input type="hidden" name="item" value={clearance.item} />

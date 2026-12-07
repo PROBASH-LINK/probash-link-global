@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { providerChannels, sendingEnabled, sendApprovedTemplate } from "../../.server/whatsapp";
@@ -70,7 +70,7 @@ function FollowupControls({conversation:c,info,attempt,canSend}:{conversation:Co
       <input type="hidden" name="attempt" value={attempt}/><label><LocalText value={"Approved template"} /><select name="template" required>
         {info.templates.map(t=><option key={t.name+":"+t.language} value={t.name+":"+t.language}>{t.name} · {t.language}</option>)}</select></label>
       <label><LocalText value={"Follow-up time (UTC)"} /><input type="datetime-local" name="due" required/></label><button><LocalText value={"Schedule follow-up"} /></button></Form>}
-    {info.jobs.map(j=><section key={j.id}><p>{j.name} · {j.language} · {new Date(j.due).toUTCString()} · {j.state}</p>
+    {info.jobs.map(j=><section key={j.id}><p>{j.name} · {j.language} · {new Date(j.due).toUTCString()} · <WorkflowState value={j.state} /></p>
       {j.dueNow && (canSend?<Form method="post"><input type="hidden" name="intent" value="send"/><input type="hidden" name="item" value={j.id}/>
         <input type="hidden" name="phone" value={info.phone}/><label><input type="checkbox" name="confirm" value="yes" required/><LocalText value={"Send this approved template to this contact."} /></label>
         <button><LocalText value={"Send due follow-up"} /></button></Form>:<p><LocalText value={"Live sending is disabled."} /></p>)}

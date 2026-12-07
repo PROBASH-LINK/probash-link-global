@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -44,11 +44,11 @@ export default function Commissions(){
         <label><LocalText value={"Commission clause reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button><LocalText value={"Send for partner agreement"} /></button></Form> :
         <p><LocalText value={"No approved commission policy in this invoice currency."} /></p>}</article>)}
     {desk.claims.map(c=><article className="card" key={c.id}><h2>{c.partner} · {c.currency} {c.amount}</h2><p>{c.contract} · {c.clause}</p>
-      <p><LocalText value={"Invoice"} /> {c.invoice} · {c.currency} {c.total} · {c.percentage===null?operationalLabel("Fixed commission"):c.percentage+"%"}</p><p>{c.status??operationalLabel("Awaiting partner consent")}</p>
+      <p><LocalText value={"Invoice"} /> {c.invoice} · {c.currency} {c.total} · {c.percentage===null?operationalLabel("Fixed commission"):c.percentage+"%"}</p><p>{c.status == null ? operationalLabel("Awaiting partner consent") : <WorkflowState value={c.status} />}</p>
       {c.receipt && <p><LocalText value={"Partner reference ·"} /> {c.receipt}</p>}{c.accept && <Form method="post"><input type="hidden" name="intent" value="accept"/><input type="hidden" name="item" value={c.id}/>
         <label><LocalText value={"Decision reference"} /><input name="proof" minLength={4} maxLength={180} required/></label><button name="choice" value="accepted"><LocalText value={"Accept commission"} /></button>
         <button name="choice" value="returned"><LocalText value={"Return for correction"} /></button></Form>}
-      {c.entries.map(e=><p key={e.reference}>{e.reference} · {e.status}</p>)}
+      {c.entries.map(e=><p key={e.reference}>{e.reference} · <WorkflowState value={e.status} /></p>)}
       {c.enter && c.entries.every(e=>e.status==="reversed") && <Form method="post"><input type="hidden" name="intent" value="enter"/>
         <input type="hidden" name="item" value={c.id}/><input type="hidden" name="attempt" value={attempt}/>
         <label><LocalText value={"Journal reference"} /><input name="proof" minLength={4} maxLength={140} required/></label><button><LocalText value={"Enter commission for independent posting"} /></button></Form>}

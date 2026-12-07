@@ -119,7 +119,7 @@ export default function Structure() {
   const { units, org, branchId, departmentId, limited } = useLoaderData<typeof loader>(),
     res = useActionData<typeof action>();
   if(limited)return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link>
-    <h1><LocalText value={"Assigned branch and department names"} /></h1>{res && <p role="status">{res.message}</p>}
+    <h1><LocalText value={"Assigned branch and department names"} /></h1>{res && <p role="status"><LocalText value={res.message} /></p>}
     {units.map(u=><article className="card" key={u.id}><h2>{u.name}</h2><Editing unit={u} limited/></article>)}</section>;
   const branches = units.filter((u) => u.kind === "branch" && u.active),
     archived = units.filter((u) => !u.active);
@@ -127,7 +127,7 @@ export default function Structure() {
     <section className="wrap page narrow">
       <Link to={"/organization/" + org}><LocalText value={"← Organization workspace"} /></Link>
       <h1><LocalText value={"Branches and departments"} /></h1>
-      {res && <p role="status">{res.message}</p>}
+      {res && <p role="status"><LocalText value={res.message} /></p>}
       <Form method="post">
         <input type="hidden" name="unit" value={branchId} />
         <input type="hidden" name="revision" value="0" />

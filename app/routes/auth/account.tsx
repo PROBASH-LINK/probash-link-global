@@ -173,7 +173,7 @@ export default function AccountSettings() {
         </label>
         <button><LocalText value={"Save photo"} /></button>
       </photo.Form>
-      {photo.data && <p role="status">{photo.data.message}</p>}
+      {photo.data && <p role="status"><LocalText value={photo.data.message ?? ""} /></p>}
       <h2><LocalText value={"Sign-in methods"} /></h2>
       <Link to="/account/security"><LocalText value={"Manage sign-in and recovery"} /></Link>
       <p><LocalText value={"Verified email ·"} /> {email}</p>

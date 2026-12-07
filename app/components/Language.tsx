@@ -1,3 +1,4 @@
+import { workflowStateLabel } from "../config/workflow-states";
 import { operationLabels } from "../config/operation-labels";
 import { commercialLabels } from "../config/commercial-labels";
 import { publicLabels } from "../config/public-labels";
@@ -396,6 +397,16 @@ export function translate(label: string, lang: Locale) {
 export function useLabel() {
   const lang = useContext(Language);
   return (label: string) => translate(label, lang);
+}
+
+export function useWorkflowLabel() {
+  const locale = useContext(Language);
+  return (value: string) => workflowStateLabel(value, locale);
+}
+
+export function WorkflowState({ value }: { value?: string | null }) {
+  const stateLabel = useWorkflowLabel();
+  return value == null ? null : stateLabel(value);
 }
 
 export function LocalText({ value }: { value: string }) {

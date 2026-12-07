@@ -21,9 +21,9 @@ The Vercel configuration disables automatic Git deployments on every branch. [Ve
 
 **Review summary** — The candidate localizes public and operational workflows, guards Preview Auth redirects and retains React Router server rendering. The release QA preparation creates two independent ordinary applicant and application chains in a separate local database. The VS Code preview continues to use the existing development server.
 
-**Verification** — The application baseline at `bbd6bfa` passed TypeScript, ESLint, 88 unit tests, 51 Chrome tests and the Vercel SSR build. PostgreSQL evidence from the candidate series covers 108 passing checks and one skip. The fixture-only delta checks independent ownership, unpublished openings, unconfirmed test identities, absence of elevated privileges and identical IDs on reuse.
+**Verification** — The application baseline at `bbd6bfa` passed TypeScript, ESLint, 88 unit tests, 51 Chrome tests and the Vercel SSR build. PostgreSQL evidence from the candidate series covers 108 passing checks and one skip. Local QA preparation checked independent ownership, unpublished openings, unconfirmed test identities, absence of elevated privileges and identical IDs on reuse. The subsequent localization delta passed TypeScript, changed-file ESLint and seven affected Chrome scenarios.
 
-**Review decision** — The matrix has 132 of 165 requirements verified. Review the remaining acceptance criteria before approving publication. The next remote steps, after the owner supplies the destinations, are review of the proposed GitHub base and approval of a Preview-only deployment. The deployment configuration and exact redirect allowlist are specified above.
+**Review decision** — The matrix has 133 of 165 requirements verified, including D14. Review the remaining acceptance criteria before approving publication. The next remote steps, after the owner supplies the destinations, are review of the proposed GitHub base and approval of a Preview-only deployment. The deployment configuration and exact redirect allowlist are specified above.
 
 ## Two-tenant Storage acceptance
 
