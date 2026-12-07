@@ -138,13 +138,16 @@ test("workspace cards follow the supplied permissions and tracking uses the owne
   const model = { scope, access: {}, org: "qa-org", reviews: [], reviewAccess: false };
   await page.setContent(renderDesk(Workspace, model, "bn"));
   await expect(page.locator(".workspaceSummary strong")).toHaveText("1");
+  await expect(page.locator("#workspace-operations, #workspace-staff")).toHaveCount(0);
   await expect(page.locator('a[href="#application-reviews"], a[href$="/finance"], a[href="/executive"]')).toHaveCount(0);
   await page.setContent(renderDesk(Workspace, { ...model, access: { finance: true }, reviewAccess: true, reviews: [
     { id: "a", kind: "application", status: "under_review", title: "QA review" },
     { id: "b", kind: "application", status: "shortlisted", title: "QA processed" },
   ] }, "ar"));
   await expect(page.locator('.workspaceSummary a[href="#application-reviews"] strong')).toHaveText("1");
-  await expect(page.locator('a[href="/organization/qa-org/finance"]')).toBeVisible();
+  const operations = page.getByRole("region", { name: "عمليات المؤسسة" });
+  await expect(operations.locator('a[href="/organization/qa-org/finance"]')).toBeVisible();
+  await expect(page.locator("#workspace-staff")).toHaveCount(0);
   await page.setContent(renderDesk(Track, { rows: [
     { id: "qa-record", kind: "application", title: "QA role", status: "submitted", created_at: "2026-01-02T12:00:00Z" }
   ], activation: false }, "bn"));

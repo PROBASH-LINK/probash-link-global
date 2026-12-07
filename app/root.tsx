@@ -26,6 +26,7 @@ import {
 } from "./config/presentation";
 import { officialFacebookUrl, officialWhatsAppNumber, officialWhatsAppUrl } from "./config/public-channels";
 import { publicBrand } from "./.server/brand-domain";
+import { services } from "./config/services";
 export async function loader({ request }: LoaderFunctionArgs) {
   const brand = await publicBrand(request);
   const phone = !brand && officialWhatsAppNumber(process.env.PROBASHLINK_OFFICIAL_PHONE_ID, process.env.PROBASHLINK_OFFICIAL_DISPLAY_NUMBER);
@@ -68,6 +69,14 @@ const nav = [
   ["Agencies", "/directory"], ["How it works", "/how-it-works"],
   ["Support", "/support"],
 ];
+const marketSections: Record<string, string> = {
+  jobs: "Overseas jobs",
+  careers: "Careers",
+  countries: "Country directory",
+  professions: "Profession directory",
+  directory: "Agency directory",
+};
+
 export function Brand() {
   const brand = useRouteLoaderData<typeof loader>("root")?.brand;
   if (!brand) return (
@@ -92,7 +101,7 @@ export default function App() {
   useEffect(() => setPreferencesReady(true), []);
   const menuButton = useRef<HTMLButtonElement>(null);
   const navigation = useNavigation();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const showContact = /^\/(?:$|(?:jobs|countries|directory|services|careers|professions|contact|how-it-works|support|apply)(?:\/|$))/.test(pathname);
   const display = useRouteLoaderData<typeof loader>("root");
   const [lang, setLang] = useState<Locale>(display?.lang ?? "en");
@@ -100,6 +109,10 @@ export default function App() {
   const l = labels[lang];
   const t = (label: string) => translate(label, lang);
   const explore = useRef<HTMLDetailsElement>(null);
+  const [section, detail] = pathname.split("/").slice(1);
+  const marketSection = detail && Object.hasOwn(marketSections, section) ? marketSections[section] : null;
+  const serviceDetail = services.some((service) => service.slug === section);
+  const showServiceMenu = serviceDetail || ["services", "directory", "work-permits"].includes(section);
   function changeLang(value: Locale) {
     setLang(value);
     document.documentElement.lang = value;
@@ -130,9 +143,13 @@ export default function App() {
       <header
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
-          if (explore.current?.open) {
-            explore.current.open = false;
-            explore.current.querySelector("summary")?.focus();
+          const activePanel = event.target instanceof Element
+            ? event.target.closest<HTMLDetailsElement>("details[open]")
+            : null;
+          const panel = activePanel ?? explore.current;
+          if (panel?.open) {
+            panel.open = false;
+            panel.querySelector("summary")?.focus();
           } else if (open) {
             setOpen(false);
             menuButton.current?.focus();
@@ -212,12 +229,31 @@ export default function App() {
                 ))}
               </div>
             </details>
+            {showServiceMenu && <details className="explore servicesMenu" onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            }}>
+              <summary>{lang === "bn" ? "সেবা ও অংশীদার" : lang === "ar" ? "الخدمات والشركاء" : "Services and partners"}</summary>
+              <div>
+                {services.map((service) => <Link key={service.slug} to={"/" + service.slug}>{t(service.name)}</Link>)}
+                <Link to="/directory">{l[10]}</Link>
+              </div>
+            </details>}
             <Link className="navApply" to="/apply">{t("Apply now")}</Link>
             <Link className="login" to="/login">
               {l[6]} <span aria-hidden="true">↗</span>
             </Link>
           </nav>
         </div>
+        {(marketSection || serviceDetail) && (
+          <div className="marketReturn">
+            <div className="wrap">
+              <Link to={marketSection ? { pathname: "/" + section, search } : "/services"}>
+                <span className="returnArrow" aria-hidden="true">←</span>
+                {marketSection ? (section === "jobs" || section === "careers" ? l[section === "jobs" ? 1 : 2] : t(marketSection)) : l[0]}
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
       <main id="content" aria-busy={navigation.state !== "idle"}>
         <WorkspaceFrame>
@@ -251,8 +287,12 @@ export default function App() {
             <Link to="/verify">{l[13]}</Link>
             <Link to="/support">{l[4]}</Link>
             <Link to="/organizations/register">{t("Register an organization →")}</Link>
-            <Link to="/contact">{l[14]}</Link><Link to="/login">{l[6]}</Link>
-          </div></section>
+            <Link to="/login">{l[6]}</Link>
+          </div>
+            <Link to="/contact" className="footerContact">
+              <strong>{l[14]}</strong><span aria-hidden="true">↗</span>
+            </Link>
+          </section>
         </div>
       </footer>
     </Language.Provider>

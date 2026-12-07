@@ -739,3 +739,57 @@ summary {
 }
 .floatingContact:hover { background:#155270; }
 .floatingContact:focus-visible { outline:3px solid #4de5f4; outline-offset:3px; }
+
+
+.marketReturn {
+  border-block-start: 1px solid var(--glass-edge);
+  background: var(--surface);
+}
+.marketReturn a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  gap: .65rem;
+  color: var(--accent);
+  font-weight: 650;
+}
+[dir="rtl"] .returnArrow { transform: scaleX(-1); }
+.footerContact {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-block-start: .9rem;
+  padding: .6rem .8rem;
+  border-radius: .55rem;
+  background: #153c54;
+  color: #f0fbff;
+}
+.footerContact:hover, .footerContact:focus-visible { background: #1c4c67; }
+@media (min-width: 851px) {
+  #navigation:has(.servicesMenu) { flex-wrap: wrap; justify-content: flex-end; padding-block: .4rem; }
+}
+
+
+.workspaceBody .workspaceGroups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1rem;
+  position: static;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.workspaceGroup {
+  min-width: 0;
+  padding: clamp(.85rem, 2vw, 1.35rem);
+  border: 1px solid var(--glass-edge);
+  border-radius: .9rem;
+  background: var(--surface);
+}
+.workspaceGroup h3 { margin: 0 0 .75rem; font-size: 1.12rem; }
+.workspaceGroup .workspaceLinks a { text-decoration: none; }
+.workspaceGroup .workspaceLinks a:hover,
+.workspaceGroup .workspaceLinks a:focus-visible { text-decoration: underline; }

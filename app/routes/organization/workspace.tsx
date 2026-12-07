@@ -1,4 +1,5 @@
-import { LocalText, useLabel, WorkflowState } from "../../components/Language";
+import { Children, type ReactNode } from "react";
+import { LocalText, useLabel, useText, WorkflowState } from "../../components/Language";
 import {
   Form,
   Link,
@@ -187,8 +188,20 @@ export async function action({ request, params }: ActionFunctionArgs) {
     { status: result.error ? 409 : 200, headers },
   );
 }
+function WorkspaceGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const links = Children.toArray(children);
+  if (links.length === 0) return null;
+  return (
+    <section className="workspaceGroup" aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      <div className="workspaceLinks">{links}</div>
+    </section>
+  );
+}
+
 export default function Workspace() {
   const ui = useLabel();
+  const t = useText();
   const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -205,57 +218,65 @@ export default function Workspace() {
         </div>
       </div>
       {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||ui("No operational permissions assigned")}</p>)}
-      <nav id="assigned-workspaces" className="workspaceLinks" aria-label={ui("Assigned workspaces")}>
-        <Link to="/employee/invitations">{ui("Staff invitations")}</Link>
-        <Link to="/organizations/register">{ui("Organization registration")}</Link>
-        <Link to="/account">{ui("Profile & security")}</Link>
-        <Link to="/auth/mfa">{ui("Authenticator")}</Link>
-        <Link to="/track">{ui("My applications")}</Link>
-        {access.orders && (
-          <Link to={"/organization/" + org + "/orders"}>{ui("Provider orders")}</Link>
-        )}
-        {access.cases && (
-          <Link to={"/organization/" + org + "/cases"}>{ui("Employment cases")}</Link>
-        )}
-        {access.finance && (
-          <Link to={"/organization/" + org + "/finance"}>{ui("Finance ledger")}</Link>
-        )}
-        {access.processing && (
-          <Link to={"/organization/" + org + "/processing"}>{ui("Processing & custody")}</Link>
-        )}
-        {canDelegate && <Link to={"/organization/" + org + "/delegation"}>{ui("Delegated permissions")}</Link>}
-        {access.placement && <Link to={"/organization/" + org + "/employees"}>{ui("Staff assignments")}</Link>}
-        {(access.structure || unitNames) && <Link to={"/organization/" + org + "/structure"}>{ui("Branches and departments")}</Link>}
-        {signAgreements && <Link to={"/organization/"+org+"/agreements"}>{ui("Agreements and partner settlements")}</Link>}
-        {retained && <Link to={"/organization/"+org+"/records"}>{ui("Retained records")}</Link>}
-        {subscriptions && <Link to={"/work/subscriptions?org="+org}>{ui("Subscription management")}</Link>}
-        {flights && <Link to={"/organization/" + org + "/departures"}>{ui("Departures and airport receiving")}</Link>}
-        {employerDemands && <Link to={"/organization/"+org+"/employer-demands"}>{ui("Overseas employer demand")}</Link>}
-        {brandDomains && <Link to={"/organization/"+org+"/brand-domains"}>{ui("Verified brand domains")}</Link>}
-        {pilgrimRosters.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrims"}><LocalText value={"Pilgrim roster ·"} /> {p.title}</Link>)}
-        {pilgrimageReviews.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrimage"}><LocalText value={"Review pilgrimage package ·"} /> {p.title}</Link>)}
-        {offboarding && <Link to={"/organization/"+org+"/offboarding"}>{ui("Employee offboarding")}</Link>}
-        {staffReviews && <Link to={"/organization/"+org+"/staff-reviews"}>{ui("Confidential staff reviews")}</Link>}
-        {personnelChanges && <Link to={"/organization/"+org+"/personnel-changes"}>{ui("Promotions and transfers")}</Link>}
-        {payroll && <Link to={"/organization/"+org+"/payroll"}>{ui("Gross payroll")}</Link>}
-        {employmentTerms && <Link to={"/organization/"+org+"/employment-terms"}>{ui("Employment terms and probation")}</Link>}
-        {employeeWork && <Link to={"/organization/"+org+"/employee-work"}>{ui("Employee tasks and performance")}</Link>}
-        {shiftRequests && <Link to={"/organization/"+org+"/shift-requests"}>{ui("Leave and overtime")}</Link>}
-        {timesheets && <Link to={"/organization/"+org+"/timesheets"}>{ui("Shifts and timesheets")}</Link>}
-        {attendance && <Link to={"/organization/" + org + "/attendance"}>{ui("My attendance")}</Link>}
-        {training && <Link to={"/organization/" + org + "/training"}>{ui("Staff training and readiness")}</Link>}
-        {activation && <Link to={"/recruitment/activation?org=" + org}>{ui("Recruitment activation")}</Link>}
-        {vacancies && <Link to={"/organization/" + org + "/requisitions"}>{ui("Corporate vacancy requests")}</Link>}
-        {access.hiring && <Link to={"/organization/" + org + "/hiring"}>{ui("Corporate hiring")}</Link>}
-        {access.crm && (
-          <Link to={"/organization/" + org + "/crm"}>{ui("Lead inbox")}</Link>
-        )}
-        {scope.executive && <Link to="/executive">{ui("Executive approvals")}</Link>}
-        {scope.organizations.map((o) => (
-          <Link to={"/organization/" + o.id} key={o.id}>
-            {o.name}
-          </Link>
-        ))}
+      <nav id="assigned-workspaces" className="workspaceGroups" aria-label={ui("Assigned workspaces")}>
+        <WorkspaceGroup id="workspace-organizations" title={ui("Assigned workspaces")}>
+          {scope.organizations.map((o) => (
+            <Link to={"/organization/" + o.id} key={o.id}>
+              {o.name}
+            </Link>
+          ))}
+        </WorkspaceGroup>
+        <WorkspaceGroup id="workspace-operations" title={t("Organization operations", "প্রতিষ্ঠানের কার্যক্রম", "عمليات المؤسسة")}>
+          {access.orders && (
+            <Link to={"/organization/" + org + "/orders"}>{ui("Provider orders")}</Link>
+          )}
+          {access.cases && (
+            <Link to={"/organization/" + org + "/cases"}>{ui("Employment cases")}</Link>
+          )}
+          {access.finance && (
+            <Link to={"/organization/" + org + "/finance"}>{ui("Finance ledger")}</Link>
+          )}
+          {access.processing && (
+            <Link to={"/organization/" + org + "/processing"}>{ui("Processing & custody")}</Link>
+          )}
+          {canDelegate && <Link to={"/organization/" + org + "/delegation"}>{ui("Delegated permissions")}</Link>}
+          {access.placement && <Link to={"/organization/" + org + "/employees"}>{ui("Staff assignments")}</Link>}
+          {(access.structure || unitNames) && <Link to={"/organization/" + org + "/structure"}>{ui("Branches and departments")}</Link>}
+          {signAgreements && <Link to={"/organization/"+org+"/agreements"}>{ui("Agreements and partner settlements")}</Link>}
+          {retained && <Link to={"/organization/"+org+"/records"}>{ui("Retained records")}</Link>}
+          {subscriptions && <Link to={"/work/subscriptions?org="+org}>{ui("Subscription management")}</Link>}
+          {flights && <Link to={"/organization/" + org + "/departures"}>{ui("Departures and airport receiving")}</Link>}
+          {employerDemands && <Link to={"/organization/"+org+"/employer-demands"}>{ui("Overseas employer demand")}</Link>}
+          {brandDomains && <Link to={"/organization/"+org+"/brand-domains"}>{ui("Verified brand domains")}</Link>}
+          {pilgrimRosters.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrims"}><LocalText value={"Pilgrim roster ·"} /> {p.title}</Link>)}
+          {pilgrimageReviews.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrimage"}><LocalText value={"Review pilgrimage package ·"} /> {p.title}</Link>)}
+          {activation && <Link to={"/recruitment/activation?org=" + org}>{ui("Recruitment activation")}</Link>}
+          {vacancies && <Link to={"/organization/" + org + "/requisitions"}>{ui("Corporate vacancy requests")}</Link>}
+          {access.hiring && <Link to={"/organization/" + org + "/hiring"}>{ui("Corporate hiring")}</Link>}
+          {access.crm && (
+            <Link to={"/organization/" + org + "/crm"}>{ui("Lead inbox")}</Link>
+          )}
+        </WorkspaceGroup>
+        <WorkspaceGroup id="workspace-staff" title={t("Staff workspace", "কর্মীদের কর্মক্ষেত্র", "مساحة عمل الموظفين")}>
+          {offboarding && <Link to={"/organization/"+org+"/offboarding"}>{ui("Employee offboarding")}</Link>}
+          {staffReviews && <Link to={"/organization/"+org+"/staff-reviews"}>{ui("Confidential staff reviews")}</Link>}
+          {personnelChanges && <Link to={"/organization/"+org+"/personnel-changes"}>{ui("Promotions and transfers")}</Link>}
+          {payroll && <Link to={"/organization/"+org+"/payroll"}>{ui("Gross payroll")}</Link>}
+          {employmentTerms && <Link to={"/organization/"+org+"/employment-terms"}>{ui("Employment terms and probation")}</Link>}
+          {employeeWork && <Link to={"/organization/"+org+"/employee-work"}>{ui("Employee tasks and performance")}</Link>}
+          {shiftRequests && <Link to={"/organization/"+org+"/shift-requests"}>{ui("Leave and overtime")}</Link>}
+          {timesheets && <Link to={"/organization/"+org+"/timesheets"}>{ui("Shifts and timesheets")}</Link>}
+          {attendance && <Link to={"/organization/" + org + "/attendance"}>{ui("My attendance")}</Link>}
+          {training && <Link to={"/organization/" + org + "/training"}>{ui("Staff training and readiness")}</Link>}
+        </WorkspaceGroup>
+        <WorkspaceGroup id="workspace-account" title={t("Account and access", "অ্যাকাউন্ট ও প্রবেশাধিকার", "الحساب والوصول")}>
+          <Link to="/employee/invitations">{ui("Staff invitations")}</Link>
+          <Link to="/organizations/register">{ui("Organization registration")}</Link>
+          <Link to="/account">{ui("Profile & security")}</Link>
+          <Link to="/auth/mfa">{ui("Authenticator")}</Link>
+          <Link to="/track">{ui("My applications")}</Link>
+          {scope.executive && <Link to="/executive">{ui("Executive approvals")}</Link>}
+        </WorkspaceGroup>
       </nav>
       {result && <p role="status">{ui(result.message ?? "")}</p>}
       {org && (

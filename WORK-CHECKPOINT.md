@@ -563,3 +563,12 @@ The consolidated release approvals and designated owners are in [the requirement
 
 
 - Twenty-five distinct affected Chrome cases passed across the final checks, including six WCAG axe scans, protected service entry points, mobile keyboard navigation and widths from 320 to 1440 pixels. The accessibility run exposed footer color inheritance in light mode and a scene-button label mismatch. Both were fixed and reverified. TypeScript, ESLint, four affected unit tests and the final VS Code production build passed.
+
+
+## Final delta after d32cfbf
+
+- Restored the Original public detail-page return bar, the service dropdown and the footer contact action using existing GLOBAL routes. Returning from a published opportunity preserves catalogue filters. Mobile keyboard Escape closes the service dropdown and restores focus.
+- Grouped the existing organization workspace links for assigned organizations, operations, staff and account access. Empty groups are suppressed. The existing link destinations, route actions and permission checks are the same. Synthetic role evidence extends D13 while separate dev sessions remain outstanding.
+- No acceptance IDs closed. The matrix remains 133/165 verified (80.6%), eight partial and 24 blocked. Remaining inputs include independent role and Storage sessions, authorized reports and counterparty evidence, policy and recovery sign-offs, provider tests, a verified DNS hostname and release destinations.
+
+- The existing VS Code server passed 14 affected Chrome tests, including six accessibility scans, five viewport widths, mobile focus and the scoped workspace fixture. TypeScript, ESLint and the production build passed from VS Code Integrated PowerShell.
