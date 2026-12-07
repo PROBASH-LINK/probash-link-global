@@ -152,7 +152,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M12-01 | VERIFIED | Persist both signatures and the correct custodian across physical handovers. | 005 custody history |
 | M12-02 | VERIFIED | Permit assigned returns after expiry and retain one receipt per action. | 048 |
 | M12-03 | VERIFIED | Isolate private application and avatar metadata by verified owner. | private object policies isolate two verified owners |
-| M12-04 | BLOCKED | Upload, list, sign and read each owner's synthetic file and deny the peer in both directions in hosted Storage. | two designated QA sessions and applications |
+| M12-04 | BLOCKED | Upload, list, sign and read each owner's synthetic file and deny the peer in both directions in hosted Storage. | Two independent ordinary applicant and application chains staged and verified in isolated local PostgreSQL. Hosted proof requires separately authenticated dev owners, their hosted applications and private fixture files. |
 | M13-01 | VERIFIED | Apply the approved version and currency to the configured medical fee. | 020 |
 | M13-02 | VERIFIED | Require the assigned provider visit and independent review for medical and skills results. | 031 |
 | M13-03 | VERIFIED | Preserve cancellation, follow-up and official result evidence for the configured assessment. | 031 |
