@@ -149,7 +149,7 @@ The five actual organizations in scope are AL ISLAH INTERNATIONAL, S.R.P. Intern
 
 Each designated ordinary owner signs in and confirms their legal fields. Reuse a verified GLOBAL record if the owner identifies one under an unrelated legacy code. The existing registration desk records independent legal verification and a separate two-executive activation decision against the signed operational agreement. Activation creates no staff access or public listing. After activation, assign approved staff through the bounded invitation flow, approved branches and departments through the structure desk, and actual workflow access through existing permission and entitlement gates. Publish only the confirmed logo, office and licence fields through the existing controls.
 
-For live verification, keep the two independent ordinary applicant sessions for Alpha and Bravo. Use separately authorized staff and receiving representative sessions with their real organization's named department or assignment for workspace acceptance. The onboarding representatives may cover an approved staff scenario where the exact permission and separate-session criteria are met.
+For live verification, keep the two independent ordinary applicant sessions for Alpha and Bravo. Use dedicated QA mailboxes for those lanes. Use separately authorized staff and receiving representative sessions with their real organization's named department or assignment for workspace acceptance. Recover their emails and active assignments from the authorized Original roster where available. Original administrator or founder status is nomination evidence only. GLOBAL assignments require their own scoped approval.
 
 ### Alpha and Bravo cleanup after security acceptance
 
