@@ -1,9 +1,9 @@
+import { ownOrigin } from "../../app/.server/release-origin";
 import { describe, it, expect } from "vitest";
 import {
   applicationInput,
   contactInput,
   serviceInput,
-  ownOrigin,
 } from "../../app/core/validation/forms";
 const key = "20000000-0000-4000-8000-000000000001";
 describe("public forms", () => {

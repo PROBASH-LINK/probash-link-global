@@ -1,3 +1,4 @@
+import { LocalText } from "../../components/Language";
 import { MarketplaceInvoice, type Invoice } from "../../components/MarketplaceInvoice";
 import FinanceJournals, { type JournalDesk } from "../../components/FinanceJournals";
 import { financeBookSummary } from "../../core/finance-summary";
@@ -162,59 +163,58 @@ export default function Finance() {
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← My workspaces</Link>
-      <h1>Finance ledger</h1>
-      {q.entry && <Link to={"/organization/"+org+"/commissions"}>Partner commissions</Link>}
-      {q.reconcile && <Link to="../appeals" relative="path">Review appeal payments</Link>}
-      {receipts.length>0 && <section><h2>Pilgrimage booking payments</h2>{receipts.map(r=><article className="card" key={r.id}>
-        <h3>{r.title}</h3><p>Booking {r.id} · {r.currency} {r.amount}</p>
+      <Link to="/workspace"><LocalText value={"← My workspaces"} /></Link>
+      <h1><LocalText value={"Finance ledger"} /></h1>
+      {q.entry && <Link to={"/organization/"+org+"/commissions"}><LocalText value={"Partner commissions"} /></Link>}
+      {q.reconcile && <Link to="../appeals" relative="path"><LocalText value={"Review appeal payments"} /></Link>}
+      {receipts.length>0 && <section><h2><LocalText value={"Pilgrimage booking payments"} /></h2>{receipts.map(r=><article className="card" key={r.id}>
+        <h3>{r.title}</h3><p><LocalText value={"Booking"} /> {r.id} · {r.currency} {r.amount}</p>
         <p>{r.settled?"Payment reconciled":r.status==="completed"?"Closed booking · payment requires reconciliation":"Payment awaiting reconciliation"}</p>
         {r.open && (r.policies.length ? <Form method="post"><input type="hidden" name="intent" value="pilgrim_receipt"/>
           <input type="hidden" name="booking" value={r.id}/><input type="hidden" name="attempt" value={key}/>
-          <label>Approved booking policy<select name="policy" required>{r.policies.map(p=><option key={p.id} value={p.id}>{p.label} · {p.version}</option>)}</select></label>
-          <label>Bank receipt reference<input name="proof" minLength={4} maxLength={140} required/></label><button>Record booking payment</button></Form>:
-          <p>A matching approved receipt policy and account mapping are required.</p>)}</article>)}</section>}
-      {payroll.length>0 && <section><h2>Approved gross payroll</h2>{payroll.map(p=><article className="card" key={p.id}><h3>{p.reference}</h3>
-        <p>{p.starts} to {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · {e.status}</p>)}
+          <label><LocalText value={"Approved booking policy"} /><select name="policy" required>{r.policies.map(p=><option key={p.id} value={p.id}>{p.label} · {p.version}</option>)}</select></label>
+          <label><LocalText value={"Bank receipt reference"} /><input name="proof" minLength={4} maxLength={140} required/></label><button><LocalText value={"Record booking payment"} /></button></Form>:
+          <p><LocalText value={"A matching approved receipt policy and account mapping are required."} /></p>)}</article>)}</section>}
+      {payroll.length>0 && <section><h2><LocalText value={"Approved gross payroll"} /></h2>{payroll.map(p=><article className="card" key={p.id}><h3>{p.reference}</h3>
+        <p>{p.starts} <LocalText value={"to"} /> {p.ends} · {p.currency} {p.gross}</p>{p.entries.map(e=><p key={e.id}>{e.reference} · {e.status}</p>)}
         {p.entries.every(e=>e.status==="reversed") && (p.policies.length>0 ? <Form method="post"><input type="hidden" name="intent" value="payroll_enter"/>
-          <input type="hidden" name="item" value={p.id}/><input type="hidden" name="attempt" value={key}/><label>Approved payroll posting policy<select name="policy" required>
+          <input type="hidden" name="item" value={p.id}/><input type="hidden" name="attempt" value={key}/><label><LocalText value={"Approved payroll posting policy"} /><select name="policy" required>
             {p.policies.map(v=><option key={v.id} value={v.id}>{v.label} · {v.version}</option>)}</select></label>
-          <label>Journal reference<input name="reference" minLength={4} maxLength={140} required/></label><button>Enter gross payroll liability</button></Form> :
-          <p>A matching approved payroll policy and account mapping are required.</p>)}</article>)}</section>}
-      {cancellations.length>0 && <section><h2>Case cancellation reconciliation</h2><ul>{cancellations.map(id=><li key={id}><Link to={"/employment/"+id+"/cancellation?org="+org}>Review cancellation · {id}</Link></li>)}</ul></section>}
-      {bills.length>0 && <section aria-label="Supplier settlements"><h2>Supplier settlements</h2>
+          <label><LocalText value={"Journal reference"} /><input name="reference" minLength={4} maxLength={140} required/></label><button><LocalText value={"Enter gross payroll liability"} /></button></Form> :
+          <p><LocalText value={"A matching approved payroll policy and account mapping are required."} /></p>)}</article>)}</section>}
+      {cancellations.length>0 && <section><h2><LocalText value={"Case cancellation reconciliation"} /></h2><ul>{cancellations.map(id=><li key={id}><Link to={"/employment/"+id+"/cancellation?org="+org}><LocalText value={"Review cancellation ·"} /> {id}</Link></li>)}</ul></section>}
+      {bills.length>0 && <section aria-label="Supplier settlements"><h2><LocalText value={"Supplier settlements"} /></h2>
         {bills.map(row=><article className="card" key={row.order}><h3>{row.title}</h3><MarketplaceInvoice row={row} attempt={key}/></article>)}</section>}
-      {ticketOrders.length > 0 && <section><h2>Ticket fees and refunds</h2><ul>{ticketOrders.map(id => <li key={id}><Link relative="path" to={"../orders/" + id + "/tickets"}>Review ticket settlement · {id}</Link></li>)}</ul></section>}
-      {settlements.length>0 && <section><h2>Employment settlements</h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}>Review settlement · {row.item}</Link></li>)}</ul></section>}
+      {ticketOrders.length > 0 && <section><h2><LocalText value={"Ticket fees and refunds"} /></h2><ul>{ticketOrders.map(id => <li key={id}><Link relative="path" to={"../orders/" + id + "/tickets"}><LocalText value={"Review ticket settlement ·"} /> {id}</Link></li>)}</ul></section>}
+      {settlements.length>0 && <section><h2><LocalText value={"Employment settlements"} /></h2><ul>{settlements.map(row=><li key={row.item}><Link to={"/employment/"+row.item+"/review"}><LocalText value={"Review settlement ·"} /> {row.item}</Link></li>)}</ul></section>}
       <p>
-        Each entry uses the approved policy amount and currency. Posting and
-        reconciliation require separate reviewers.
+        <LocalText value={"Each entry uses the approved policy amount and currency. Posting and reconciliation require separate reviewers."} />
       </p>
       {result && <p role="status">{result.message}</p>}
       {summary.length > 0 && <section aria-label="Book balances">
-        <h2>Book balances</h2>
+        <h2><LocalText value={"Book balances"} /></h2>
         {summary.map((book) => <article className="card" key={book.book + "/" + book.currency}>
           <h3>{book.book} · {book.currency}</h3>
           <dl>
-            <dt>Awaiting posting</dt><dd>{book.pending.amount} · {book.pending.count} {book.pending.count === 1 ? "entry" : "entries"}</dd>
-            <dt>Posted, awaiting reconciliation</dt><dd>{book.posted.amount} · {book.posted.count} {book.posted.count === 1 ? "entry" : "entries"}</dd>
-            <dt>Reconciled</dt><dd>{book.reconciled.amount} · {book.reconciled.count} {book.reconciled.count === 1 ? "entry" : "entries"}</dd>
+            <dt><LocalText value={"Awaiting posting"} /></dt><dd>{book.pending.amount} · {book.pending.count} {book.pending.count === 1 ? "entry" : "entries"}</dd>
+            <dt><LocalText value={"Posted, awaiting reconciliation"} /></dt><dd>{book.posted.amount} · {book.posted.count} {book.posted.count === 1 ? "entry" : "entries"}</dd>
+            <dt><LocalText value={"Reconciled"} /></dt><dd>{book.reconciled.amount} · {book.reconciled.count} {book.reconciled.count === 1 ? "entry" : "entries"}</dd>
           </dl>
         </article>)}
       </section>}
-      {journal ? <FinanceJournals desk={journal} policies={q.policies} canEnter={q.entry} canApprove={q.approve} attempt={key} /> : <p role="status">Accounting journals are temporarily unavailable.</p>}
-      {fees.length > 0 && <h2>Case stage payments</h2>}
+      {journal ? <FinanceJournals desk={journal} policies={q.policies} canEnter={q.entry} canApprove={q.approve} attempt={key} /> : <p role="status"><LocalText value={"Accounting journals are temporarily unavailable."} /></p>}
+      {fees.length > 0 && <h2><LocalText value={"Case stage payments"} /></h2>}
       {fees.map(fee => <article key={fee.item + ":" + fee.step} className="card">
         <h3>{fee.label}</h3>
-        <p>Case {fee.item} · {fee.version} · {fee.currency} {fee.amount}</p>
-        {fee.settled ? <p>Reconciled</p> : fee.pending ? <p>Awaiting financial review</p> : (
+        <p><LocalText value={"Case"} /> {fee.item} · {fee.version} · {fee.currency} {fee.amount}</p>
+        {fee.settled ? <p><LocalText value={"Reconciled"} /></p> : fee.pending ? <p><LocalText value={"Awaiting financial review"} /></p> : (
           <Form method="post">
             <input type="hidden" name="intent" value="case_fee" />
             <input type="hidden" name="item" value={fee.item} />
             <input type="hidden" name="step" value={fee.step} />
             <input type="hidden" name="key" value={fee.key} />
-            <label>Receipt reference<input name="reference" minLength={4} maxLength={140} required /></label>
-            <button>Record stage receipt</button>
+            <label><LocalText value={"Receipt reference"} /><input name="reference" minLength={4} maxLength={140} required /></label>
+            <button><LocalText value={"Record stage receipt"} /></button>
           </Form>
         )}
       </article>)}
@@ -224,7 +224,7 @@ export default function Finance() {
             <input type="hidden" name="intent" value="enter" />
             <input type="hidden" name="key" value={key} />
             <label>
-              Approved policy
+              <LocalText value={"Approved policy"} />
               <select name="id">
                 {q.policies.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -234,16 +234,16 @@ export default function Finance() {
               </select>
             </label>
             <label>
-              Receipt reference
+              <LocalText value={"Receipt reference"} />
               <input name="reference" minLength={4} maxLength={140} required />
             </label>
-            <button className="button">Create entry</button>
+            <button className="button"><LocalText value={"Create entry"} /></button>
           </Form>
         ) : (
-          <p>No approved payment policy is in effect.</p>
+          <p><LocalText value={"No approved payment policy is in effect."} /></p>
         ))}
-      <h2>Entries</h2>
-      {q.entries.length === 0 && <p>No ledger entries.</p>}
+      <h2><LocalText value={"Entries"} /></h2>
+      {q.entries.length === 0 && <p><LocalText value={"No ledger entries."} /></p>}
       {q.entries.map((e) => (
         <article className="card" key={e.id}>
           <h3>
@@ -277,7 +277,7 @@ export default function Finance() {
               <input type="hidden" name="id" value={e.id} />
               <input type="hidden" name="key" value={key} />
               <label>
-                Correction reference
+                <LocalText value={"Correction reference"} />
                 <input
                   name="reference"
                   minLength={4}
@@ -285,7 +285,7 @@ export default function Finance() {
                   required
                 />
               </label>
-              <button>Request reversal</button>
+              <button><LocalText value={"Request reversal"} /></button>
             </Form>
           )}
         </article>

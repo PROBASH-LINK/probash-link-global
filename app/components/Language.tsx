@@ -1,3 +1,4 @@
+import { commercialLabels } from "../config/commercial-labels";
 import { publicLabels } from "../config/public-labels";
 import { workspaceLabels } from "../config/workspace-labels";
 import { createContext, useContext } from "react";
@@ -12,6 +13,7 @@ export function useText() {
 const translations: Record<string, readonly [string, string]> = {
   ...workspaceLabels,
   ...publicLabels,
+  ...commercialLabels,
   "Service directory": ["সেবা তালিকা", "دليل الخدمات"],
   "How can we help?": ["কোন সেবাটি প্রয়োজন?", "كيف يمكننا مساعدتك؟"],
   "Explore destinations": ["গন্তব্য বেছে নিন", "استكشف الوجهات"],
@@ -392,4 +394,9 @@ export function translate(label: string, lang: Locale) {
 export function useLabel() {
   const lang = useContext(Language);
   return (label: string) => translate(label, lang);
+}
+
+export function LocalText({ value }: { value: string }) {
+  const label = useLabel();
+  return label(value);
 }

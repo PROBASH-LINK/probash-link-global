@@ -4,7 +4,7 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { member, readBody } from "../../.server/platform";
-import { ownOrigin } from "../../core/validation/forms";
+import { ownOrigin } from "../../.server/release-origin";
 const limit = 2 * 1024 * 1024;
 const bucket = "global-private-avatars";
 async function imageType(blob: Blob) {

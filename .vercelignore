@@ -1,0 +1,13 @@
+.local/
+.env*
+.git/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+
+my-react-router-app/
+.vercel/
+*.log
+**/*.pem
+**/*.key

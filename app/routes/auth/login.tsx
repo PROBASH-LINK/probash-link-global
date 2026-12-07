@@ -1,3 +1,4 @@
+import { authCallback } from "../../.server/release-origin";
 import { useLabel } from "../../components/Language";
 import {
   Form,
@@ -60,7 +61,7 @@ export async function action({ request }: ActionFunctionArgs) {
       email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: "http://localhost:5175/auth/callback",
+        emailRedirectTo: authCallback(request),
       },
     });
     return data(
@@ -74,7 +75,7 @@ export async function action({ request }: ActionFunctionArgs) {
   if (!(await googleEnabled())) return data({ error: "Google sign-in is currently unavailable. Use email sign-in." }, { status: 503, headers });
   const { data: result, error } = await client.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: "http://localhost:5175/auth/callback" },
+    options: { redirectTo: authCallback(request) },
   });
   if (error || !result.url)
     return data(

@@ -1,3 +1,4 @@
+import { LocalText } from "../../components/Language";
 import {
   Form,
   Link,
@@ -193,10 +194,10 @@ export default function Orders() {
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to={org ? "/workspace" : "/track"}>← Workspace</Link>
-      <h1>{org ? "Provider orders" : "My service orders"}</h1>
+      <Link to={org ? "/workspace" : "/track"}><LocalText value={"← Workspace"} /></Link>
+      <h1><LocalText value={org ? "Provider orders" : "My service orders"} /></h1>
       {result && <p role="status">{result.message}</p>}
-      {itineraryError && <p role="status">Ticket itineraries are temporarily unavailable.</p>}
+      {itineraryError && <p role="status"><LocalText value={"Ticket itineraries are temporarily unavailable."} /></p>}
       {options.requests.map((r) => {
         const offers = options.offers.filter((f) => f.category === r.category);
         return (
@@ -207,7 +208,7 @@ export default function Orders() {
                 <input type="hidden" name="intent" value="open" />
                 <input type="hidden" name="request" value={r.id} />
                 <label>
-                  Select a provider
+                  <LocalText value={"Select a provider"} />
                   <select name="offer">
                     {offers.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -216,15 +217,15 @@ export default function Orders() {
                     ))}
                   </select>
                 </label>
-                <button className="button">Request quotation</button>
+                <button className="button"><LocalText value={"Request quotation"} /></button>
               </Form>
             ) : (
-              <p>No approved provider offer available.</p>
+              <p><LocalText value={"No approved provider offer available."} /></p>
             )}
           </article>
         );
       })}
-      {!orders.length && <p>No service orders yet.</p>}
+      {!orders.length && <p><LocalText value={"No service orders yet."} /></p>}
       {orders.map((o) => (
         <article className="card" key={o.id}>
           <h3>{o.title}</h3>
@@ -233,23 +234,23 @@ export default function Orders() {
           </p>
           {o.scope && (
             <p>
-              {o.scope} · {o.currency} {o.amount} · Expires {o.expires}
+              {o.scope} · {o.currency} {o.amount} <LocalText value={"· Expires"} /> {o.expires}
             </p>
           )}
-          {o.category==="pilgrimage" && <Link to={o.id+"/pilgrimage"}>Review pilgrimage package and booking</Link>}
-          {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}>Manage ticket changes and cancellations</Link>}
+          {o.category==="pilgrimage" && <Link to={o.id+"/pilgrimage"}><LocalText value={"Review pilgrimage package and booking"} /></Link>}
+          {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}><LocalText value={"Manage ticket changes and cancellations"} /></Link>}
           {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
           {bills.filter(row=>row.order===o.id).map(row=><MarketplaceInvoice row={row} key={row.order} attempt={draftId}/>)}
           {disputes.filter(d=>d.order===o.id).map(d=><OrderDispute key={d.id} record={d}/>)}
           {!org && o.mine && ["accepted","delivered","disputed"].includes(o.status) && !disputes.some(d=>d.order===o.id && !d.decision) &&
-            <details><summary>Dispute order</summary><Form method="post">
+            <details><summary><LocalText value={"Dispute order"} /></summary><Form method="post">
               <input type="hidden" name="intent" value="dispute_file"/><input type="hidden" name="id" value={o.id}/>
               <input type="hidden" name="attempt" value={draftId}/>
-              <label>What happened?<textarea name="reason" required minLength={10} maxLength={1200}/></label>
-              <label>Customer evidence reference<input name="proof" required minLength={4} maxLength={180}/></label>
-              <button>Submit for dispute review</button>
+              <label><LocalText value={"What happened?"} /><textarea name="reason" required minLength={10} maxLength={1200}/></label>
+              <label><LocalText value={"Customer evidence reference"} /><input name="proof" required minLength={4} maxLength={180}/></label>
+              <button><LocalText value={"Submit for dispute review"} /></button>
             </Form></details>}
-          {o.delivery && <p>Delivery receipt · {o.delivery}</p>}
+          {o.delivery && <p><LocalText value={"Delivery receipt ·"} /> {o.delivery}</p>}
           {o.category === "digital" && <DeliveryMilestones order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
           {o.category === "digital" && <OrderChanges order={o} provider={Boolean(org) && !o.mine} customer={!org && o.mine} draftId={draftId} />}
           {org && o.status === "requested" && (
@@ -257,7 +258,7 @@ export default function Orders() {
               <input type="hidden" name="intent" value="quote" />
               <input type="hidden" name="id" value={o.id} />
               <label>
-                Scope, itinerary or deliverables
+                <LocalText value={"Scope, itinerary or deliverables"} />
                 <textarea
                   name="details"
                   minLength={10}
@@ -266,18 +267,18 @@ export default function Orders() {
                 />
               </label>
               <label>
-                Quotation amount
+                <LocalText value={"Quotation amount"} />
                 <input name="price" inputMode="decimal" required />
               </label>
               <label>
-                Currency code
+                <LocalText value={"Currency code"} />
                 <input name="unit" minLength={3} maxLength={3} required />
               </label>
               <label>
-                Valid until (UTC)
+                <LocalText value={"Valid until (UTC)"} />
                 <input name="expiry" type="date" required />
               </label>
-              <button>Issue quotation</button>
+              <button><LocalText value={"Issue quotation"} /></button>
             </Form>
           )}
           {((!org &&
@@ -290,7 +291,7 @@ export default function Orders() {
               {org ? (
                 <>
                   <label>
-                    Delivery receipt reference
+                    <LocalText value={"Delivery receipt reference"} />
                     <input
                       name="reference"
                       required
@@ -299,19 +300,19 @@ export default function Orders() {
                     />
                   </label>
                   <button name="next" value="delivered">
-                    Record delivery
+                    <LocalText value={"Record delivery"} />
                   </button>
                 </>
               ) : (
                 <>
                   {o.status === "quoted" && (
                     <button name="next" value="accepted">
-                      Accept quotation
+                      <LocalText value={"Accept quotation"} />
                     </button>
                   )}
                   {o.status === "delivered" && (
                     <button name="next" value="completed">
-                      Accept delivery
+                      <LocalText value={"Accept delivery"} />
                     </button>
                   )}
 
@@ -329,9 +330,9 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
   const milestones = order.milestones ?? [];
   if (!planning && !milestones.length) return null;
   return <section aria-label="Delivery milestones">
-    <h4>Delivery milestones</h4>
+    <h4><LocalText value={"Delivery milestones"} /></h4>
     {milestones.map((m) => <section key={m.id} aria-label={m.label}>
-      <p><strong>{m.label}</strong> · Due {m.due} · {m.state.replaceAll("_", " ")}</p>
+      <p><strong>{m.label}</strong> <LocalText value={"· Due"} /> {m.due} · {m.state.replaceAll("_", " ")}</p>
       {!!m.history.length && <ol>{m.history.map((h) => <li key={h.revision}>{h.state.replaceAll("_", " ")} · {h.note}</li>)}</ol>}
       {order.status === "accepted" && ((provider && ["planned","changes_requested"].includes(m.state)) || (customer && m.state === "submitted")) &&
         <Form method="post">
@@ -340,8 +341,8 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
           <input type="hidden" name="milestone" value={m.id} />
           <input type="hidden" name="revision" value={m.revision} />
           <label>{provider ? "Deliverable reference" : "Review note or receipt"}<input name="detail" minLength={4} maxLength={180} required /></label>
-          {provider ? <button name="decision" value="submitted">Submit for review</button> :
-            <><button name="decision" value="accepted">Accept milestone</button><button name="decision" value="changes_requested">Request correction</button></>}
+          {provider ? <button name="decision" value="submitted"><LocalText value={"Submit for review"} /></button> :
+            <><button name="decision" value="accepted"><LocalText value={"Accept milestone"} /></button><button name="decision" value="changes_requested"><LocalText value={"Request correction"} /></button></>}
         </Form>}
     </section>)}
     {planning && <Form method="post">
@@ -349,9 +350,9 @@ function DeliveryMilestones({order, provider, customer, draftId}: {order: Order;
       <input type="hidden" name="id" value={order.id} />
       <input type="hidden" name="milestone" value={draftId} />
       <input type="hidden" name="revision" value="0" />
-      <label>Deliverable<input name="detail" minLength={4} maxLength={180} required /></label>
-      <label>Due date<input type="date" name="due" required /></label>
-      <button name="decision" value="planned">Add milestone to quotation</button>
+      <label><LocalText value={"Deliverable"} /><input name="detail" minLength={4} maxLength={180} required /></label>
+      <label><LocalText value={"Due date"} /><input type="date" name="due" required /></label>
+      <button name="decision" value="planned"><LocalText value={"Add milestone to quotation"} /></button>
     </Form>}
   </section>;
 }
@@ -360,34 +361,34 @@ function OrderChanges({order, provider, customer, draftId}: {order: Order; provi
   const canPropose = provider && order.status === "accepted" && !changes.some((c) => c.state === "pending");
   if (!canPropose && !changes.length) return null;
   return <section aria-label="Order changes">
-    <h4>Order changes</h4>
+    <h4><LocalText value={"Order changes"} /></h4>
     {changes.map((change) => <article key={change.id}>
       <h5>{change.reason} · {change.state}</h5>
-      <p>Previous scope · {change.beforeScope}</p><p>Proposed scope · {change.scope}</p>
-      <p>Previous total · {change.currency} {change.beforePrice}</p><p>Proposed total · {change.currency} {change.price}</p>
+      <p><LocalText value={"Previous scope ·"} /> {change.beforeScope}</p><p><LocalText value={"Proposed scope ·"} /> {change.scope}</p>
+      <p><LocalText value={"Previous total ·"} /> {change.currency} {change.beforePrice}</p><p><LocalText value={"Proposed total ·"} /> {change.currency} {change.price}</p>
       {change.milestone && <p>{change.milestone} · {change.beforeDue} → {change.due}</p>}
-      <p>Decision deadline · {change.expires}</p>
-      {change.receipt && <p>Decision reference · {change.receipt}</p>}
+      <p><LocalText value={"Decision deadline ·"} /> {change.expires}</p>
+      {change.receipt && <p><LocalText value={"Decision reference ·"} /> {change.receipt}</p>}
       {change.state === "pending" && (customer || (provider && change.mine)) && <Form method="post">
         <input type="hidden" name="intent" value="change_decide" /><input type="hidden" name="proposal" value={change.id} />
         <input type="hidden" name="id" value={order.id} />
-        <label>Decision reference<input name="proof" minLength={4} maxLength={180} required /></label>
-        {customer ? <><button name="choice" value="accepted">Accept revised terms</button><button name="choice" value="declined">Decline change</button></>
-          : <button name="choice" value="withdrawn">Withdraw proposal</button>}
+        <label><LocalText value={"Decision reference"} /><input name="proof" minLength={4} maxLength={180} required /></label>
+        {customer ? <><button name="choice" value="accepted"><LocalText value={"Accept revised terms"} /></button><button name="choice" value="declined"><LocalText value={"Decline change"} /></button></>
+          : <button name="choice" value="withdrawn"><LocalText value={"Withdraw proposal"} /></button>}
       </Form>}
     </article>)}
-    {canPropose && <details><summary>Propose a change</summary><Form method="post">
+    {canPropose && <details><summary><LocalText value={"Propose a change"} /></summary><Form method="post">
       <input type="hidden" name="intent" value="change_propose" /><input type="hidden" name="attempt" value={draftId} />
       <input type="hidden" name="id" value={order.id} />
-      <label>Reason for change<input name="reason" minLength={4} maxLength={180} required /></label>
-      <label>Revised scope<textarea name="terms" defaultValue={order.scope ?? ""} minLength={10} maxLength={2000} required /></label>
-      <label>Revised total ({order.currency})<input name="price" defaultValue={order.amount ?? ""} inputMode="decimal" required /></label>
-      <label>Milestone to reschedule<select name="milestone" defaultValue=""><option value="">Keep current dates</option>
+      <label><LocalText value={"Reason for change"} /><input name="reason" minLength={4} maxLength={180} required /></label>
+      <label><LocalText value={"Revised scope"} /><textarea name="terms" defaultValue={order.scope ?? ""} minLength={10} maxLength={2000} required /></label>
+      <label><LocalText value={"Revised total ("} />{order.currency})<input name="price" defaultValue={order.amount ?? ""} inputMode="decimal" required /></label>
+      <label><LocalText value={"Milestone to reschedule"} /><select name="milestone" defaultValue=""><option value=""><LocalText value={"Keep current dates"} /></option>
         {(order.milestones ?? []).filter((m) => ["planned","changes_requested"].includes(m.state)).map((m) => <option key={m.id} value={m.id}>{m.label} · {m.due}</option>)}
       </select></label>
-      <label>Revised due date, if rescheduling<input type="date" name="due" /></label>
-      <label>Accept before (00:00 UTC)<input type="date" name="deadline" required /></label>
-      <button>Send for customer review</button>
+      <label><LocalText value={"Revised due date, if rescheduling"} /><input type="date" name="due" /></label>
+      <label><LocalText value={"Accept before (00:00 UTC)"} /><input type="date" name="deadline" required /></label>
+      <button><LocalText value={"Send for customer review"} /></button>
     </Form></details>}
   </section>;
 }

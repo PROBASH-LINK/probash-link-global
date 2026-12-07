@@ -9,13 +9,14 @@ import { Pool } from "pg";
 import type { Catalog } from "../config/services";
 import { data, redirect } from "react-router";
 import { saveApplicationReturn } from "./application-return";
-import { ownOrigin } from "../core/validation/forms";
+import { ownOrigin, permittedOrigin } from "./release-origin";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+if (process.env.VERCEL !== "1" && existsSync(".env.local")) process.loadEnvFile(".env.local");
 export function authConfigured() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (url === "http://127.0.0.1:55431") return Boolean(key);
+  if (process.env.VERCEL === "1" && process.env.VERCEL_ENV !== "preview") return false;
+  if (process.env.VERCEL !== "1" && url === "http://127.0.0.1:55431") return Boolean(key);
   return url === "https://sbrgxhsbpvtatayizjbg.supabase.co" &&
     Boolean(key?.startsWith("sb_publishable_"));
 }
@@ -24,7 +25,7 @@ export function session(request: Request) {
     "Cache-Control": "private, no-store",
     "Referrer-Policy": "no-referrer",
   });
-  if (!authConfigured()) return { client: null, headers };
+  if (!authConfigured() || (process.env.VERCEL === "1" && !permittedOrigin(request))) return { client: null, headers };
   const cookies = new Map(
     parseCookieHeader(request.headers.get("Cookie") ?? "").map((c) => [
       c.name,
@@ -45,6 +46,7 @@ export function session(request: Request) {
               serializeCookieHeader(name, value, {
                 ...options,
                 httpOnly: true,
+                secure: process.env.VERCEL === "1" || options.secure,
                 sameSite: "lax",
                 path: "/",
               }),
@@ -70,6 +72,7 @@ export async function member(request: Request) {
 let pool: Pool | undefined;
 let rateSecret: string | undefined;
 function localPool() {
+  if (process.env.VERCEL === "1") throw data("Local database unavailable", { status: 503 });
   if (!pool) {
     const settings = JSON.parse(
       readFileSync(".local/runtime.json", "utf8"),

@@ -1,3 +1,4 @@
+import { authCallback } from "../../.server/release-origin";
 import {
   Form,
   Link,
@@ -38,7 +39,7 @@ export async function action({ request }: ActionFunctionArgs) {
       "Sign in again and verify your authenticator within ten minutes.",
       403,
     );
-  const callback = "http://localhost:5175/auth/callback";
+  const callback = authCallback(request);
   if (fields.intent === "email") {
     const email = z.email().max(254).safeParse(fields.email);
     if (!email.success) return msg("Enter a valid email address.", 400);

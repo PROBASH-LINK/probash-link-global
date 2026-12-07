@@ -10,7 +10,7 @@ import {
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { member, posted, readBody } from "../../.server/platform";
-import { ownOrigin } from "../../core/validation/forms";
+import { ownOrigin } from "../../.server/release-origin";
 const bucket = "global-private-applications";
 const pageSize = 25;
 const storedName = z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(pdf|png|jpg)$/);
