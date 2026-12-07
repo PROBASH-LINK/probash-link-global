@@ -552,3 +552,14 @@ The consolidated release approvals and designated owners are in [the requirement
 - The uploadable PNG and the Bangla implementation prompt are in docs/design-system/PROBASH-LINK-GLOBAL-reference.png and docs/design-system/PROBASH-LINK-GLOBAL-implementation-prompt.md. Personal details and statistics depicted in the mock are illustrative.
 - Reused the VS Code PowerShell listener at localhost:5175. Chrome displayed the updated Bengali homepage and agency selector. Sixteen distinct affected Chrome tests passed, including five widths from 320 to 1440 pixels and a scoped dashboard fixture. One ambiguous test locator was corrected to select the profession combobox and passed on rerun. Four unit tests, TypeScript, targeted ESLint and the production build passed.
 - The release matrix remains 133/165 verified (80.6%), eight partial and 24 blocked. The existing consent, governance, tenant-isolation, live provider and release-destination gates still apply.
+
+
+## Successor parity after f14e7a3
+
+- Compared the Original V1 local source with its public site in Chrome and GLOBAL on the existing VS Code server at localhost:5175. The successor now uses the Original headline, direct selection for all four hero slides, the original nine homepage destinations in order, and eight named work filters. The full GLOBAL directories still expose their existing destinations and professions.
+- Old public support, privacy, agency and application entry points route to GLOBAL equivalents. The informational job bookmarks specify country and work filters. The GLOBAL catalogue alone supplies published jobs, organization profiles and country counts. Ambiguous agency names do not yield a profile attribution.
+- The public contact shortcut uses the GLOBAL WhatsApp binding when available and otherwise opens GLOBAL Contact. No Original environment variables, app download, provider credentials, client records, accounts or live vacancies were copied. An approved GLOBAL Android release and sender configuration are needed for those paths.
+- No new acceptance IDs closed. The matrix remains 133/165 verified (80.6%), eight partial and 24 blocked. Outstanding live evidence includes separate scoped dev sessions, private Storage isolation and authorized counterparty records. Provider, compliance, recovery and remote release inputs remain as listed in the matrix.
+
+
+- Twenty-five distinct affected Chrome cases passed across the final checks, including six WCAG axe scans, protected service entry points, mobile keyboard navigation and widths from 320 to 1440 pixels. The accessibility run exposed footer color inheritance in light mode and a scene-button label mismatch. Both were fixed and reverified. TypeScript, ESLint, four affected unit tests and the final VS Code production build passed.

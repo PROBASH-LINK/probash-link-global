@@ -1,7 +1,7 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { useSearchParams } from "react-router";
-import { MarketSearch } from "../../components/MarketDiscovery";
-import { professions, publishedMatches } from "../../config/discovery";
+import { MarketSearch, WorkTopics } from "../../components/MarketDiscovery";
+import { professions, publishedMatches, workTopics } from "../../config/discovery";
 import { catalog } from "../../.server/platform";
 export async function loader({ request }: LoaderFunctionArgs) {
   const kind = new URL(request.url).pathname.startsWith("/jobs")
@@ -19,12 +19,14 @@ export const meta = ({ data }: { data?: { kind: string } }) => [
       " | PROBASH LINK",
   },
 ];
-import { useLabel } from "../../components/Language";
+import { useLabel, useText } from "../../components/Language";
 export default function Listings() {
   const label = useLabel();
+  const t = useText();
   const { kind, rows: published } = useLoaderData<typeof loader>();
   const [params] = useSearchParams();
   const rows = publishedMatches(published, params);
+  const topic = workTopics.find((work) => work.id === params.get("work"));
   return (
     <section className="wrap page">
       <p className="eyebrow">{label("Opportunity directory")}</p>
@@ -34,7 +36,6 @@ export default function Listings() {
           ? label("Find opportunities through participating recruiting organizations.")
           : label("Explore employment within PROBASH LINK and its partner organizations.")}
       </p>
-      <p className="notice">{label("Local development catalogue · Synthetic vacancies")}</p>
       <MarketSearch params={params} action={"/" + kind} agencies={published.map((row) => row.organization)} />
       {kind === "jobs" && <div className="jobCategories" role="group" aria-label={label("Professions")}>
         {professions.map((profession) => {
@@ -46,6 +47,13 @@ export default function Listings() {
           </Link>;
         })}
       </div>}
+      {kind === "jobs" && (
+        <section aria-labelledby="work-topics-title" className="workTopics">
+          <h2 id="work-topics-title">{t("Types of work", "কাজের ধরন", "أنواع العمل")}</h2>
+          <WorkTopics params={params} />
+          {topic && <p>{t("Published openings for", "প্রকাশিত চাকরির ধরন", "الوظائف المنشورة لفئة")} <strong>{t(topic.title[0], topic.title[1], topic.title[2])}</strong></p>}
+        </section>
+      )}
       <div className="cards">
         {rows.map((x) => (
           <Link

@@ -55,6 +55,8 @@ export function publishedMatches(rows: Listing[], params: URLSearchParams) {
   const country = params.get("country");
   const profession = params.get("profession");
   const agency = params.get("agency");
+  const workId = params.get("work");
+  const work = workTopics.find((topic) => topic.id === workId);
   const query = (params.get("q") ?? "").trim().toLocaleLowerCase();
   const destination = destinations.find((d) => d.id === country);
   const field = professions.find((p) => p.id === profession);
@@ -68,6 +70,7 @@ export function publishedMatches(rows: Listing[], params: URLSearchParams) {
         destination?.locations.some((name) => location.includes(name))) &&
       (!profession || field?.terms.test(row.title)) &&
       (!agency || row.organization === agency) &&
+      (!workId || work?.terms.test(row.title)) &&
       [row.title, row.location, row.organization].some((value) =>
         value.toLocaleLowerCase().includes(query),
       )
@@ -80,3 +83,20 @@ export const serviceImages: Record<string, string> = {
   ticketing: "hero-skilled-workers",
   pilgrimage: "hero-hajj-umrah",
 };
+
+
+export const originalCountryOrder = [
+  "saudi-arabia", "singapore", "maldives", "kuwait", "qatar",
+  "italy", "portugal", "brunei", "cyprus",
+];
+
+export const workTopics = [
+  { id: "coffee-shop-worker", title: ["Coffee shop worker", "কফি শপের কর্মী", "عامل مقهى"], image: "home-hospitality", terms: /coffee shop|cafe|café|barista|কফি শপ|باريستا|مقهى/iu },
+  { id: "factory-worker", title: ["Factory worker", "কারখানার কর্মী", "عامل مصنع"], image: "work-logistics", terms: /factory|production (?:worker|operator)|কারখানা|مصنع/iu },
+  { id: "food-delivery-bike", title: ["Food delivery by bike", "বাইকে খাবার সরবরাহ", "توصيل الطعام بالدراجة"], image: "home-driving", terms: /(?:delivery.*(?:bike|motorcycle)|(?:bike|motorcycle).*delivery|বাইকে খাবার|توصيل.*دراجة)/iu },
+  { id: "food-delivery-car", title: ["Food delivery by car", "গাড়িতে খাবার সরবরাহ", "توصيل الطعام بالسيارة"], image: "home-driving", terms: /(?:delivery.*\bcar\b|\bcar\b.*delivery|গাড়িতে খাবার|توصيل.*سيارة)/iu },
+  { id: "indoor-cleaner", title: ["Indoor cleaning", "ভবনের ভেতরে পরিচ্ছন্নতার কাজ", "عامل نظافة داخلية"], image: "work-support", terms: /indoor clean|housekeep|পরিচ্ছন্নতা|نظافة داخلية/iu },
+  { id: "residential-hotel", title: ["Residential hotel", "আবাসিক হোটেল", "فندق سكني"], image: "home-hospitality", terms: /hotel|হোটেল|فندق/iu },
+  { id: "restaurant-worker", title: ["Restaurant worker", "রেস্তোরাঁর কর্মী", "عامل مطعم"], image: "home-hospitality", terms: /restaurant|waiter|chef|রেস্তোরাঁ|مطعم/iu },
+  { id: "warehouse-worker", title: ["Warehouse worker", "গুদামের কর্মী", "عامل مستودع"], image: "work-logistics", terms: /warehouse|গুদাম|مستودع/iu },
+] as const;

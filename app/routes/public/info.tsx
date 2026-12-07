@@ -1,12 +1,20 @@
-import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link, redirect, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { pages, services } from "../../config/services";
 import { destinations, serviceImages } from "../../config/discovery";
 export function loader({ params, request }: LoaderFunctionArgs) {
-  const country = destinations.find(
-    (d) => d.id === new URL(request.url).searchParams.get("country"),
-  );
+  const paramsInUrl = new URL(request.url).searchParams;
+  const country = destinations.find((d) => d.id === paramsInUrl.get("country"));
   const query = country ? "?country=" + country.id : "";
   const key = params.page ?? "";
+  if (key === "help") return redirect("/support");
+  if (key === "agency-join") return redirect("/organizations/register");
+  if (key === "privacy-policy") return redirect("/privacy");
+  if (key === "apply") {
+    if (paramsInUrl.get("intent") === "status") return redirect("/track");
+    const interest = paramsInUrl.get("interest");
+    const preferred = services.find((service) => service.slug === (interest === "mobility" ? "ticketing" : interest));
+    if (preferred) return redirect("/" + preferred.slug + query);
+  }
   const service = services.find((s) => s.slug === key);
   if (service)
     return {

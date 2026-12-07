@@ -56,21 +56,21 @@ export function CinematicHero() {
         <p className="eyebrow">
           <i />
           {t(
-            "International recruitment & travel",
-            "আন্তর্জাতিক নিয়োগ ও ভ্রমণ",
-            "التوظيف الدولي والسفر",
+            "Country and work information",
+            "দেশ ও কাজের তথ্য",
+            "معلومات البلدان والعمل",
           )}
         </p>
         <h1>
-          {t("Your skills.", "আপনার দক্ষতা।", "مهاراتك.")}
+          {t("Your future", "আপনার ভবিষ্যৎ", "مستقبلك")}
           <br />
-          <em>{t("Global opportunities.", "বিশ্বজুড়ে সম্ভাবনা!", "فرص حول العالم.")}</em>
+          <em>{t("Beyond borders", "সীমানার ওপারে", "بلا حدود")}</em>
         </h1>
         <p className="intro">
           {t(
-            "Explore overseas work, plan your journey and follow your application.",
-            "বিদেশে কাজ খুঁজুন, ভ্রমণের পরিকল্পনা করুন ও আবেদনের অগ্রগতি দেখুন।",
-            "اكتشف فرص العمل في الخارج وخطط لرحلتك وتابع طلبك.",
+            "Compare destinations and work information. Get to know the agencies before taking your next step.",
+            "দেশ ও কাজের তথ্য তুলনা করুন। এজেন্সির পরিচয় জেনে আপনার পরবর্তী পদক্ষেপ ঠিক করুন।",
+            "قارن بين الوجهات ومعلومات العمل. تعرّف على الوكالات قبل اتخاذ خطوتك التالية.",
           )}
         </p>
         <div className="actions">
@@ -81,6 +81,7 @@ export function CinematicHero() {
             {t("Track application", "আবেদন অনুসরণ করুন", "تتبع الطلب")} →
           </Link>
         </div>
+        <p className="heroDisclosure">{t("Illustrative images. Check availability before applying.", "ছবিগুলো প্রতীকী। আবেদনের আগে সেবার প্রাপ্যতা জেনে নিন।", "الصور توضيحية. تحقّق من توفر الخدمة قبل التقديم.")}</p>
         <div className="slideControls">
           <button
             type="button"
@@ -93,6 +94,14 @@ export function CinematicHero() {
             ←
           </button>
           <Link to={"/" + current.slug}>{label(current.name)}</Link>
+          <div className="sceneSelectors" role="group" aria-label={t("Choose a scene", "ছবি নির্বাচন", "اختيار مشهد")}>
+            {slides.map((scene, index) => (
+              <button type="button" key={scene.slug} aria-current={index === slide || undefined}
+                aria-label={(index + 1) + " · " + label(scene.name)} onClick={() => { setPaused(true); setSlide(index); }}>
+                {index + 1}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             aria-label={label("Next scene")}

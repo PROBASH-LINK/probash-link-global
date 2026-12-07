@@ -13,6 +13,7 @@ export default [
   route("professions", "routes/public/discovery.tsx", {id:"professions"}),
   route("professions/:slug", "routes/public/discovery.tsx", {id:"profession"}),
   route("verify", "routes/public/verify.tsx"),
+  route("agencies/:id?", "routes/public/agency-alias.ts"),
   route("directory/:id", "routes/public/agency.tsx"),
   route("directory", "routes/public/directory.tsx"),
   route("jobs", "routes/public/listings.tsx", { id: "jobs" }),

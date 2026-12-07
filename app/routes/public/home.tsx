@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { services } from "../../config/services";
 import { CinematicHero } from "../../components/CinematicHero";
-import { MarketSearch, PhotoDirectory } from "../../components/MarketDiscovery";
+import { MarketSearch, PhotoDirectory, WorkTopics } from "../../components/MarketDiscovery";
 import { catalog } from "../../.server/platform";
 import { serviceImages } from "../../config/discovery";
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -21,9 +21,10 @@ export const meta = () => [
       "Explore overseas opportunities, corporate careers, travel services and business partnerships with PROBASH LINK.",
   },
 ];
-import { useLabel } from "../../components/Language";
+import { useLabel, useText } from "../../components/Language";
 export default function Home() {
   const label = useLabel();
+  const t = useText();
   const { catalogue } = useLoaderData<typeof loader>();
   useEffect(() => {
     function handleInvite() {
@@ -44,9 +45,14 @@ export default function Home() {
   return (
     <>
       <CinematicHero />
-      <div className="wrap finder">
+      <section className="wrap finder" aria-labelledby="market-search">
+        <div className="heading">
+          <h2 id="market-search">{t("Start your search", "আপনার খোঁজ শুরু করুন", "ابدأ البحث")}</h2>
+          <Link to="/how-it-works">{t("See the process", "প্রক্রিয়া জানুন", "تعرّف على الخطوات")}</Link>
+        </div>
         <MarketSearch agencies={catalogue?.listings.filter((row) => row.kind === "jobs").map((row) => row.organization)} />
-      </div>
+        <WorkTopics />
+      </section>
       <section className="wrap section">
         <div className="heading">
           <div>
@@ -80,14 +86,14 @@ export default function Home() {
           <h2>{label("Explore destinations")}</h2>
           <Link to="/countries">{label("All countries →")}</Link>
         </div>
-        <PhotoDirectory kind="countries" limit={4} />
+        <PhotoDirectory kind="countries" featured />
       </section>
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Work & skills")}</h2>
           <Link to="/professions">{label("All professions →")}</Link>
         </div>
-        <PhotoDirectory kind="professions" limit={3} />
+        <WorkTopics featured />
       </section>
       <section className="wrap section">
         <div className="heading">
@@ -97,7 +103,6 @@ export default function Home() {
         {catalogue ? (
           <>
             <p>
-              {label("Development catalogue ·")}{" "}
               {catalogue.listings.filter((x) => x.kind === "jobs").length}{" "}
               {label("overseas listings ·")} {catalogue.organizations.length} {label("directory profiles")}
             </p>
@@ -120,6 +125,20 @@ export default function Home() {
           <p role="status">{label("The catalogue is temporarily unavailable.")}</p>
         )}
       </section>
+      {Boolean(catalogue?.organizations.length) && <section className="wrap section" aria-labelledby="agency-feature">
+        <div className="heading">
+          <h2 id="agency-feature">{t("Agency profiles", "সহযোগী এজেন্সির পরিচয়", "ملفات الوكالات")}</h2>
+          <Link to="/directory">{label("Find an agency")}</Link>
+        </div>
+        <div className="cards">
+          {catalogue?.organizations.slice(0, 5).map((agency) => (
+            <Link className="card" to={"/directory/" + agency.id} key={agency.id}>
+              <h3><bdi>{agency.name}</bdi></h3>
+              <span>{label("Public organization profile")} ↗</span>
+            </Link>
+          ))}
+        </div>
+      </section>}
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Medical & departure")}</h2>

@@ -11,11 +11,20 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { catalog, member, posted } from "../../.server/platform";
+import { destinations, workTopics } from "../../config/discovery";
 import { applicationInput } from "../../core/validation/forms";
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const kind = new URL(request.url).pathname.startsWith("/jobs/")
     ? "jobs"
     : "careers";
+  const source = params.id?.match(/^info-([a-z-]+)~[a-z]+$/);
+  if (kind === "jobs" && source) {
+    const topic = workTopics.find(({ id }) => source[1].endsWith("-" + id));
+    const country = topic && destinations.find(({ id }) => source[1] === id + "-" + topic.id);
+    if (topic && country) {
+      throw redirect("/jobs?" + new URLSearchParams({ country: country.id, work: topic.id }));
+    }
+  }
   const listing = (await catalog(request)).listings.find(
     (x) => x.id === params.id && x.kind === kind,
   );

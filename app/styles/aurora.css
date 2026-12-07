@@ -31,7 +31,7 @@
   }
 }
 :root[data-theme]
-  :is(header, footer, #navigation, .card, .menu, .page form, .skip) {
+  :is(header, #navigation, .card, .menu, .page form, .skip) {
   background: var(--surface);
 }
 :root[data-theme] :is(.band, .notice, .linklist a, .linklist li) {
@@ -125,7 +125,7 @@ summary {
   color: white;
 }
 .cinematic picture img {
-  object-position: 70% center;
+  object-position: 72% center;
 }
 .cinematic .eyebrow {
   color: #43d9ef;
@@ -137,7 +137,7 @@ summary {
 .marketSearch,
 .page form.marketSearch {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr)) auto;
   gap: 1rem;
   align-items: end;
   padding: 1.1rem;
@@ -668,7 +668,7 @@ summary {
   #navigation { flex-wrap:wrap; justify-content:flex-end; padding-block:.5rem; }
 }
 :root[data-theme] footer.marketFooter {
-  color:#eaf5fc; background:linear-gradient(106deg,#08233e,#0b3449 80%,#094256);
+  color:#eaf5fc; background:#082b42;
   border-top:3px solid #48d8e9;
 }
 .marketFooter .wrap.footer { display:grid; grid-template-columns:1.35fr 1fr 1fr; align-items:start; gap:clamp(1.5rem,5vw,5rem); padding-block:2.5rem; }
@@ -714,3 +714,28 @@ summary {
 .workspaceSummary a:hover, .workspaceSummary a:focus-visible { background:#214760; }
 .workspaceSummary strong { font-size:1.35rem; color:#8ee9f4; }
 #application-reviews, #assigned-workspaces { scroll-margin-block-start:6rem; }
+
+
+.heroDisclosure { color:#e1ebf9; font-size:.85rem; margin-block:.85rem 0; }
+.sceneSelectors { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; }
+.sceneSelectors [aria-current] { background:#67e4f0; color:#08243e; border-color:#67e4f0; font-weight:750; }
+.workTopics { margin-block:1.25rem; }
+.floatingContact {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  z-index: 6;
+  width: 2.85rem;
+  height: 2.85rem;
+  border: 1px solid #5ac5dc;
+  border-radius: 50%;
+  background: #0b344f;
+  color: #f4fbff;
+  box-shadow: 0 5px 20px #081a3c4d;
+  font-size: 1.35rem;
+  text-decoration: none;
+}
+.floatingContact:hover { background:#155270; }
+.floatingContact:focus-visible { outline:3px solid #4de5f4; outline-offset:3px; }

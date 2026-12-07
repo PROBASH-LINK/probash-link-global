@@ -1,5 +1,5 @@
 import { Form, Link } from "react-router";
-import { destinations, professions } from "../config/discovery";
+import { destinations, originalCountryOrder, professions, workTopics } from "../config/discovery";
 
 import { useLabel, useText } from "./Language";
 export function MarketSearch({
@@ -56,6 +56,15 @@ export function MarketSearch({
               ))}
             </select>
           </label>
+          <label>
+            {t("Type of work", "কাজের ধরন", "نوع العمل")}
+            <select name="work" defaultValue={params.get("work") ?? ""}>
+              <option value="">{t("All types", "সব ধরন", "كل الأنواع")}</option>
+              {workTopics.map(({ id, title: [en, bn, ar] }) => (
+                <option key={id} value={id}>{t(en, bn, ar)}</option>
+              ))}
+            </select>
+          </label>
         </>
       )}
       <label>
@@ -74,13 +83,16 @@ export function MarketSearch({
   );
 }
 export function PhotoDirectory({
-  kind, limit,
+  kind, limit, featured = false,
 }: {
   kind: "countries" | "professions";
   limit?: number;
+  featured?: boolean;
 }) {
   const label = useLabel();
-  const items = kind === "countries" ? destinations : professions;
+  const items = kind === "countries"
+    ? featured ? originalCountryOrder.flatMap((id) => destinations.filter((country) => country.id === id)) : destinations
+    : professions;
   return (
     <div className="photoDirectory">
       {items.slice(0, limit).map((x) => (
@@ -98,6 +110,31 @@ export function PhotoDirectory({
           </strong>
         </Link>
       ))}
+    </div>
+  );
+}
+
+
+export function WorkTopics({ params = new URLSearchParams(), featured = false }: {
+  params?: URLSearchParams;
+  featured?: boolean;
+}) {
+  const t = useText();
+  return (
+    <div className={featured ? "photoDirectory" : "jobCategories"}>
+      {(featured ? workTopics.slice(0, 3) : workTopics).map(({ id, image, title: [en, bn, ar] }) => {
+        const next = new URLSearchParams(params);
+        const active = next.get("work") === id;
+        if (active) next.delete("work");
+        else next.set("work", id);
+        return (
+          <Link className={featured ? "photoTile" : undefined} to={{ pathname: "/jobs", search: next.toString() }}
+            key={id} aria-current={active || undefined}>
+            {featured && <img loading="lazy" src={"/images/" + image + ".webp"} alt="" width="400" height="265" />}
+            <strong>{t(en, bn, ar)}</strong>
+          </Link>
+        );
+      })}
     </div>
   );
 }

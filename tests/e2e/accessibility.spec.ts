@@ -86,7 +86,7 @@ test("Escape dismisses the mobile menu and restores keyboard focus", async ({ pa
   const navigation = page.getByRole("navigation", { name: "Main" });
   await expect(navigation).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(navigation.getByRole("link", { name: "Services", exact: true })).toBeFocused();
+  await expect(navigation.getByRole("link", { name: "Home", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await expect(menu).toHaveAttribute("aria-expanded", "false");

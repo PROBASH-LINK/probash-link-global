@@ -8,6 +8,7 @@ import {
   Link,
   NavLink,
   useNavigation,
+  useLocation,
   useRouteError,
   useRouteLoaderData,
   type LoaderFunctionArgs,
@@ -91,6 +92,8 @@ export default function App() {
   useEffect(() => setPreferencesReady(true), []);
   const menuButton = useRef<HTMLButtonElement>(null);
   const navigation = useNavigation();
+  const { pathname } = useLocation();
+  const showContact = /^\/(?:$|(?:jobs|countries|directory|services|careers|professions|contact|how-it-works|support|apply)(?:\/|$))/.test(pathname);
   const display = useRouteLoaderData<typeof loader>("root");
   const [lang, setLang] = useState<Locale>(display?.lang ?? "en");
   const [theme, setTheme] = useState<Theme>(display?.theme ?? "auto");
@@ -221,6 +224,9 @@ export default function App() {
           <Outlet />
         </WorkspaceFrame>
       </main>
+      {showContact && pathname !== "/contact" && (display?.whatsapp
+        ? <a className="floatingContact" href={display.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"><span aria-hidden="true">↗</span></a>
+        : <Link className="floatingContact" to="/contact" aria-label={l[14]} title={l[14]}><span aria-hidden="true">↗</span></Link>)}
       <footer className="marketFooter">
         <div className="wrap footer">
           <section className="footerIdentity"><Brand />
@@ -243,6 +249,8 @@ export default function App() {
             <Link to="/privacy">{t("Privacy")}</Link><Link to="/terms">{t("Service terms")}</Link>
             <Link to="/complaints">{t("Complaints")}</Link>
             <Link to="/verify">{l[13]}</Link>
+            <Link to="/support">{l[4]}</Link>
+            <Link to="/organizations/register">{t("Register an organization →")}</Link>
             <Link to="/contact">{l[14]}</Link><Link to="/login">{l[6]}</Link>
           </div></section>
         </div>

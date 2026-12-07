@@ -170,14 +170,39 @@ test("V1 photo directories and agency search work through published routes", asy
     }
   }
   await page.goto("/");
-  await expect(page.locator(".photoTile")).toHaveCount(7);
+  await expect(page.locator(".photoTile")).toHaveCount(12);
   const agency = page.getByRole("combobox", { name: "Agency", exact: true });
   const selected = await agency.selectOption({ label: "Development Training Agency" });
   await page.getByRole("button", { name: "Find openings" }).click();
+  await expect(page).toHaveURL(/\/jobs\?/);
   await expect(agency).toHaveValue(selected[0]);
   await page.locator(".jobCategories a").first().click();
-  expect(new URL(page.url()).searchParams.get("agency")).toBe(selected[0]);
+  await expect.poll(() => new URL(page.url()).searchParams.get("agency")).toBe(selected[0]);
   await page.goto("/how-it-works");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("footer a[href*='facebook.com']")).toBeVisible();
+});
+
+
+test("Original public bookmarks reach GLOBAL routes and work filters", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Your future\s*Beyond borders/);
+  await page.locator(".sceneSelectors").getByRole("button", { name: /Hajj & Umrah/ }).click();
+  await expect(page.locator(".cinematic picture img")).toHaveAttribute("src", "/images/hero-hajj-umrah.webp");
+  await expect(page.locator('a.floatingContact')).toHaveAttribute("href", "/contact");
+  await page.goto("/jobs/info-saudi-arabia-coffee-shop-worker~alislah");
+  await expect(page).toHaveURL(/country=saudi-arabia&work=coffee-shop-worker/);
+  await expect(page.locator('.jobCategories a[aria-current]').filter({ hasText: "Coffee shop worker" })).toBeVisible();
+  await expect(page.locator('main a[href^="/jobs/"]')).toHaveCount(0);
+  const work = page.getByRole("combobox", { name: "Type of work", exact: true });
+  await expect(work).toHaveValue("coffee-shop-worker");
+  await work.selectOption("factory-worker");
+  await page.getByRole("button", { name: "Find openings" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("work")).toBe("factory-worker");
+  await page.goto("/agencies?q=Training");
+  await expect(page).toHaveURL(/\/directory\?q=Training$/);
+  await expect(page.locator('main a[href^="/directory/"]').filter({ hasText: "Development Training Agency" })).toBeVisible();
+  await page.goto("/apply?interest=mobility&country=qatar");
+  await expect(page).toHaveURL(/\/ticketing\?country=qatar$/);
 });

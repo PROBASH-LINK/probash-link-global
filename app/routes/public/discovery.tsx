@@ -14,25 +14,33 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const items = kind === "countries" ? destinations : professions;
   const item = items.find((x) => x.id === params.slug);
   if (params.slug && !item) throw new Response(null, { status: 404 });
-  if (!item) return { kind, item: null, rows: [], filter: "" };
+  if (!item) return { kind, item: null, rows: [], agencies: [], filter: "" };
   const filter = new URLSearchParams({
     [kind === "countries" ? "country" : "profession"]: item.id,
   });
-  const rows = publishedMatches(
-    (await catalog(request)).listings.filter((x) => x.kind === "jobs"),
-    filter,
-  );
+  const { organizations, listings } = await catalog(request);
+  const rows = publishedMatches(listings.filter((row) => row.kind === "jobs"), filter);
+  const agencyCounts = new Map<string, number>();
+  for (const row of rows) {
+    agencyCounts.set(row.organization, (agencyCounts.get(row.organization) ?? 0) + 1);
+  }
+  const agencies = Array.from(agencyCounts, ([name, count]) => {
+    const matches = organizations.filter((organization) => organization.name === name);
+    return { name, count, id: matches.length === 1 ? matches[0].id : null };
+  });
   return {
     kind,
     item: { name: item.name, image: item.image },
     rows,
+    agencies,
     filter: filter.toString(),
   };
 }
-import { useLabel } from "../../components/Language";
+import { useLabel, useText } from "../../components/Language";
 export default function Discovery() {
   const label = useLabel();
-  const { kind, item, rows, filter } = useLoaderData<typeof loader>();
+  const t = useText();
+  const { kind, item, rows, agencies, filter } = useLoaderData<typeof loader>();
   const groups =
     kind === "countries" && item
       ? professions
@@ -87,6 +95,21 @@ export default function Discovery() {
                     <Link to={"/jobs?" + filter + "&profession=" + group.id}>
                       {label(group.name)} <strong>{group.count}</strong>
                     </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {kind === "countries" && agencies.length > 0 && (
+            <section aria-labelledby="country-agencies">
+              <h3 id="country-agencies">{t("Openings by agency", "এজেন্সিভিত্তিক চাকরি", "الوظائف حسب الوكالة")}</h3>
+              <ul className="countryBreakdown">
+                {agencies.map((agency) => (
+                  <li key={agency.name}>
+                    <Link to={"/jobs?" + filter + "&" + new URLSearchParams({ agency: agency.name })}>
+                      <bdi>{agency.name}</bdi> <strong>{agency.count}</strong>
+                    </Link>
+                    {agency.id && <Link to={"/directory/" + agency.id}>{label("Public organization profile")}</Link>}
                   </li>
                 ))}
               </ul>
