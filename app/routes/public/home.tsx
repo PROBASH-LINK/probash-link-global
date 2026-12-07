@@ -45,7 +45,7 @@ export default function Home() {
     <>
       <CinematicHero />
       <div className="wrap finder">
-        <MarketSearch />
+        <MarketSearch agencies={catalogue?.listings.filter((row) => row.kind === "jobs").map((row) => row.organization)} />
       </div>
       <section className="wrap section">
         <div className="heading">
@@ -80,14 +80,14 @@ export default function Home() {
           <h2>{label("Explore destinations")}</h2>
           <Link to="/countries">{label("All countries →")}</Link>
         </div>
-        <PhotoDirectory kind="countries" />
+        <PhotoDirectory kind="countries" limit={4} />
       </section>
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Work & skills")}</h2>
           <Link to="/professions">{label("All professions →")}</Link>
         </div>
-        <PhotoDirectory kind="professions" />
+        <PhotoDirectory kind="professions" limit={3} />
       </section>
       <section className="wrap section">
         <div className="heading">

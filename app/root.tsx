@@ -23,10 +23,14 @@ import {
   type Locale,
   type Theme,
 } from "./config/presentation";
+import { officialFacebookUrl, officialWhatsAppNumber, officialWhatsAppUrl } from "./config/public-channels";
 import { publicBrand } from "./.server/brand-domain";
 export async function loader({ request }: LoaderFunctionArgs) {
+  const brand = await publicBrand(request);
+  const phone = !brand && officialWhatsAppNumber(process.env.PROBASHLINK_OFFICIAL_PHONE_ID, process.env.PROBASHLINK_OFFICIAL_DISPLAY_NUMBER);
   return {
-    brand: await publicBrand(request),
+    brand,
+    whatsapp: phone ? officialWhatsAppUrl(phone) : null,
     ...preferences(request.headers.get("Cookie") ?? ""),
   };
 }
@@ -59,14 +63,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 const nav = [
-  ["Services", "/services"],
-  ["Overseas jobs", "/jobs"],
-  ["Careers", "/careers"],
-  ["Partners", "/partnership"],
+  ["Home", "/"], ["Countries", "/countries"], ["Work", "/jobs"],
+  ["Agencies", "/directory"], ["How it works", "/how-it-works"],
   ["Support", "/support"],
 ];
 export function Brand() {
   const brand = useRouteLoaderData<typeof loader>("root")?.brand;
+  if (!brand) return (
+    <Link to="/" className="brand v1Wordmark" aria-label="PROBASH LINK GLOBAL">
+      <img className="onLight" src="/logos/v1-horizontal-light.png" width="1003" height="240" alt="" />
+      <img className="onDark" src="/logos/v1-horizontal-dark.png" width="1003" height="240" alt="" />
+    </Link>
+  );
   return (
     <Link to="/" className="brand">
       <img src="/logos/logo-symbol.png" width="44" height="44" alt="" />
@@ -103,6 +111,9 @@ export default function App() {
       "plg_theme=" + value + "; Path=/; SameSite=Lax; Max-Age=31536000";
   }
   const exploreLinks = [
+    [l[0], "/services"],
+    [l[2], "/careers"],
+    [l[3], "/partnership"],
     [l[8], "/countries"],
     [l[9], "/professions"],
     [l[10], "/directory"],
@@ -129,6 +140,8 @@ export default function App() {
           <div className="wrap utilityInner">
             <Link to="/track">{l[12]}</Link>
             <Link to="/contact">{l[14]}</Link>
+            {!display?.brand && <a className="utilityChannel" href={officialFacebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>}
+            {display?.whatsapp && <a className="utilityChannel" href={display.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             <select
               aria-label="Navigation language"
               disabled={!preferencesReady}
@@ -174,9 +187,9 @@ export default function App() {
               }
             }}
           >
-            {nav.map(([, to], i) => (
-              <NavLink key={to} to={to}>
-                {l[i]}
+            {nav.map(([name, to]) => (
+              <NavLink key={to} to={to} end={to === "/"}>
+                {name === "Countries" ? l[8] : name === "Support" ? l[4] : t(name)}
               </NavLink>
             ))}
             <details
@@ -196,6 +209,7 @@ export default function App() {
                 ))}
               </div>
             </details>
+            <Link className="navApply" to="/apply">{t("Apply now")}</Link>
             <Link className="login" to="/login">
               {l[6]} <span aria-hidden="true">↗</span>
             </Link>
@@ -207,19 +221,30 @@ export default function App() {
           <Outlet />
         </WorkspaceFrame>
       </main>
-      <footer>
+      <footer className="marketFooter">
         <div className="wrap footer">
-          <Brand />
-          <div>
+          <section className="footerIdentity"><Brand />
+            <p>{t("Compare destinations and work information. Get to know the agencies before taking your next step.")}</p>
+            {!display?.brand && <div className="socialLinks">
+              <a href={officialFacebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>
+              {display?.whatsapp && <a href={display.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            </div>}
+          </section>
+          <section><h2>{l[5]}</h2><div className="footerLinks">
             <Link to="/about">{t("About")}</Link>
             <Link to="/directory">{l[10]}</Link>
             <Link to="/countries">{l[8]}</Link>
             <Link to="/subscriptions">{t("Subscriptions")}</Link>
-            <Link to="/complaints">{t("Complaints")}</Link>
+            <Link to="/jobs">{l[1]}</Link>
+            <Link to="/careers">{l[2]}</Link>
             <Link to="/professions">{l[9]}</Link>
+          </div></section>
+          <section><h2>{t("Support and policies")}</h2><div className="footerLinks">
+            <Link to="/privacy">{t("Privacy")}</Link><Link to="/terms">{t("Service terms")}</Link>
+            <Link to="/complaints">{t("Complaints")}</Link>
             <Link to="/verify">{l[13]}</Link>
-            <Link to="/contact">{l[14]}</Link>
-          </div>
+            <Link to="/contact">{l[14]}</Link><Link to="/login">{l[6]}</Link>
+          </div></section>
         </div>
       </footer>
     </Language.Provider>

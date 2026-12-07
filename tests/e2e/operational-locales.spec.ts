@@ -7,6 +7,8 @@ import Departures from "../../app/routes/organization/departures";
 import Processing from "../../app/routes/processing-office/desk";
 import Orders from "../../app/routes/partner/orders";
 import ClientCases from "../../app/routes/client/cases";
+import Workspace from "../../app/routes/organization/workspace";
+import Track from "../../app/routes/client/track";
 import FeePolicies from "../../app/routes/executive/fee-policies";
 import Training from "../../app/routes/organization/training";
 import Documents from "../../app/routes/client/documents";
@@ -129,3 +131,23 @@ for (const [locale, reissued, received, departed] of [
     await expect(page.locator('button[value="depart"]')).toHaveCount(0);
   });
 }
+
+
+test("workspace cards follow the supplied permissions and tracking uses the owner's record", async ({ page }) => {
+  const scope = { executive: false, organizations: [{ id: "qa-org", name: "QA office" }] };
+  const model = { scope, access: {}, org: "qa-org", reviews: [], reviewAccess: false };
+  await page.setContent(renderDesk(Workspace, model, "bn"));
+  await expect(page.locator(".workspaceSummary strong")).toHaveText("1");
+  await expect(page.locator('a[href="#application-reviews"], a[href$="/finance"], a[href="/executive"]')).toHaveCount(0);
+  await page.setContent(renderDesk(Workspace, { ...model, access: { finance: true }, reviewAccess: true, reviews: [
+    { id: "a", kind: "application", status: "under_review", title: "QA review" },
+    { id: "b", kind: "application", status: "shortlisted", title: "QA processed" },
+  ] }, "ar"));
+  await expect(page.locator('.workspaceSummary a[href="#application-reviews"] strong')).toHaveText("1");
+  await expect(page.locator('a[href="/organization/qa-org/finance"]')).toBeVisible();
+  await page.setContent(renderDesk(Track, { rows: [
+    { id: "qa-record", kind: "application", title: "QA role", status: "submitted", created_at: "2026-01-02T12:00:00Z" }
+  ], activation: false }, "bn"));
+  await expect(page.locator(".trackingRecords time")).toHaveText("2026-01-02");
+  await expect(page.locator('.trackingRecords a[href="/track/documents/qa-record"]')).toBeVisible();
+});

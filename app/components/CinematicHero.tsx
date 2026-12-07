@@ -19,7 +19,7 @@ export function CinematicHero() {
       if (!motion.matches && document.visibilityState === "visible")
         timer = window.setInterval(
           () => setSlide((n) => (n + 1) % slides.length),
-          6500,
+          4000,
         );
     }
     sync();
@@ -62,9 +62,9 @@ export function CinematicHero() {
           )}
         </p>
         <h1>
-          {t("Your future", "আপনার ভবিষ্যৎ", "مستقبلك")}
+          {t("Your skills.", "আপনার দক্ষতা।", "مهاراتك.")}
           <br />
-          <em>{t("beyond borders.", "সীমানার ওপারে।", "عبر الحدود.")}</em>
+          <em>{t("Global opportunities.", "বিশ্বজুড়ে সম্ভাবনা!", "فرص حول العالم.")}</em>
         </h1>
         <p className="intro">
           {t(

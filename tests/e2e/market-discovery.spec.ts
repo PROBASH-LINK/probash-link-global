@@ -11,7 +11,7 @@ test("destination and profession journeys keep their filter and distinguish empt
   await expect(page.getByLabel("Destination")).toHaveValue("qatar");
   await page.goto("/professions/driving");
   await page.getByRole("link", { name: "Search openings" }).click();
-  await expect(page.getByLabel("Profession")).toHaveValue("driving");
+  await expect(page.getByRole("combobox", { name: "Profession", exact: true })).toHaveValue("driving");
   await page.goto("/directory");
   await page.getByRole("link", { name: /Development Training Agency/ }).click();
   await expect(
@@ -156,4 +156,28 @@ test("the Arabic public journey includes guidance, support and application instr
   await expect(page.getByRole("heading", {name:"تواصل مع الفريق"})).toBeVisible();
   await page.goto("/apply");
   await expect(page.getByRole("heading", {name:"اختر طلبك"})).toBeVisible();
+});
+
+
+test("V1 photo directories and agency search work through published routes", async ({ page }) => {
+  for (const [route, count] of [["countries", 11], ["professions", 6]] as const) {
+    await page.goto("/" + route);
+    const images = page.locator(".photoTile img");
+    await expect(images).toHaveCount(count);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((element: HTMLImageElement) => element.decode());
+    }
+  }
+  await page.goto("/");
+  await expect(page.locator(".photoTile")).toHaveCount(7);
+  const agency = page.getByRole("combobox", { name: "Agency", exact: true });
+  const selected = await agency.selectOption({ label: "Development Training Agency" });
+  await page.getByRole("button", { name: "Find openings" }).click();
+  await expect(agency).toHaveValue(selected[0]);
+  await page.locator(".jobCategories a").first().click();
+  expect(new URL(page.url()).searchParams.get("agency")).toBe(selected[0]);
+  await page.goto("/how-it-works");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("footer a[href*='facebook.com']")).toBeVisible();
 });

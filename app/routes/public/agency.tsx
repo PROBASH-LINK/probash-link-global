@@ -34,6 +34,10 @@ export default function Agency() {
           "For registration documents or service terms, contact support and quote the organization name.",
         )}
       </p>
+      {unique && <dl className="agencyFacts">
+        <div><dt>{label("Overseas jobs")}</dt><dd>{openings.filter(o => o.kind === "jobs").length}</dd></div>
+        <div><dt>{label("Corporate careers")}</dt><dd>{openings.filter(o => o.kind === "careers").length}</dd></div>
+      </dl>}
       <h2>{label("Published openings")}</h2>
       {openings.length ? (
         <ul className="linklist">

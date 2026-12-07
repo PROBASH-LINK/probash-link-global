@@ -34,7 +34,7 @@ export async function action({ request }: ActionFunctionArgs) {
   if (error) throw data("Unable to sign out", { status: 503, headers });
   return redirect("/login", { headers });
 }
-import { useLabel } from "../../components/Language";
+import { useLabel, WorkflowState } from "../../components/Language";
 export default function Track() {
   const label = useLabel();
   const { rows, activation } = useLoaderData<typeof loader>();
@@ -48,17 +48,13 @@ export default function Track() {
       {rows.length === 0 ? (
         <p>{label("No applications or service requests yet.")}</p>
       ) : (
-        <ul className="linklist">
+        <ul className="trackingRecords">
           {rows.map((r) => (
             <li key={r.id}>
-              {r.kind === "application" && (
-                <Link to={"/track/documents/" + r.id}>{label("Private documents")}</Link>
-              )}
-              <b>{r.title}</b> ·{" "}
-              {r.status === "shortlisted"
-                ? label("Initial review: shortlisted")
-                : label(r.status)}{" "}
-              · {new Date(r.created_at).toISOString().slice(0, 10)}
+              <div><bdi>{r.title}</bdi><time dateTime={r.created_at}>{new Date(r.created_at).toISOString().slice(0, 10)}</time></div>
+              <span className="trackingState">{r.status === "shortlisted"
+                ? label("Initial review: shortlisted") : <WorkflowState value={r.status} />}</span>
+              {r.kind === "application" && <Link to={"/track/documents/" + r.id}>{label("Private documents")} →</Link>}
             </li>
           ))}
         </ul>

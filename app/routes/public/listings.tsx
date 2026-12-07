@@ -1,7 +1,7 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { useSearchParams } from "react-router";
 import { MarketSearch } from "../../components/MarketDiscovery";
-import { publishedMatches } from "../../config/discovery";
+import { professions, publishedMatches } from "../../config/discovery";
 import { catalog } from "../../.server/platform";
 export async function loader({ request }: LoaderFunctionArgs) {
   const kind = new URL(request.url).pathname.startsWith("/jobs")
@@ -35,7 +35,17 @@ export default function Listings() {
           : label("Explore employment within PROBASH LINK and its partner organizations.")}
       </p>
       <p className="notice">{label("Local development catalogue · Synthetic vacancies")}</p>
-      <MarketSearch params={params} action={"/" + kind} />
+      <MarketSearch params={params} action={"/" + kind} agencies={published.map((row) => row.organization)} />
+      {kind === "jobs" && <div className="jobCategories" role="group" aria-label={label("Professions")}>
+        {professions.map((profession) => {
+          const next = new URLSearchParams(params);
+          const selected = params.get("profession") === profession.id;
+          if (selected) next.delete("profession"); else next.set("profession", profession.id);
+          return <Link key={profession.id} to={{ pathname: "/jobs", search: next.toString() }} aria-current={selected || undefined}>
+            {label(profession.name)}
+          </Link>;
+        })}
+      </div>}
       <div className="cards">
         {rows.map((x) => (
           <Link

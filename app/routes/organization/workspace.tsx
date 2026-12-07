@@ -198,10 +198,14 @@ export default function Workspace() {
       <h1>
         {scope.organizations.find((o) => o.id === org)?.name ?? ui("My workspaces")}
       </h1>
+        <div className="workspaceSummary">
+          <a href="#assigned-workspaces"><strong>{scope.organizations.length}</strong>{ui("My workspaces")}</a>
+          {org && reviewAccess && <a href="#application-reviews"><strong>{reviews.filter((review) => ["submitted", "under_review"].includes(review.status)).length}</strong>{ui("Awaiting review")}</a>}
+          {access.unitName && <span>{ui("Assigned location ·")} <bdi>{access.unitName}</bdi></span>}
+        </div>
       </div>
       {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||ui("No operational permissions assigned")}</p>)}
-      {access.unitName && <p><LocalText value={"Assigned location ·"} /> {access.unitName}</p>}
-      <nav className="workspaceLinks" aria-label={ui("Assigned workspaces")}>
+      <nav id="assigned-workspaces" className="workspaceLinks" aria-label={ui("Assigned workspaces")}>
         <Link to="/employee/invitations">{ui("Staff invitations")}</Link>
         <Link to="/organizations/register">{ui("Organization registration")}</Link>
         <Link to="/account">{ui("Profile & security")}</Link>
@@ -256,7 +260,7 @@ export default function Workspace() {
       {result && <p role="status">{ui(result.message ?? "")}</p>}
       {org && (
         <>
-          <h2>{ui("Application reviews")}</h2>
+          <h2 id="application-reviews">{ui("Application reviews")}</h2>
           {!reviewAccess ? (
             <p>{ui("Review permission is required for this organization.")}</p>
           ) : reviews.length === 0 ? (

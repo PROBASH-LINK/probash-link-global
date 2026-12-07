@@ -86,7 +86,8 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
     <div
       className={"executiveShell workspaceFrame" + (compact ? " compact" : "")}
     >
-      <aside className="deskRail">
+      <aside className="deskRail" aria-label={operationalLabel("Workspace navigation")}>
+        <div className="railIdentity"><img src="/logos/logo-symbol.png" alt="" width="32" height="32" /><b>PROBASH LINK</b></div>
         <button
           type="button"
           aria-expanded={!compact}

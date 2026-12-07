@@ -5,9 +5,11 @@ import { useLabel, useText } from "./Language";
 export function MarketSearch({
   params = new URLSearchParams(),
   action = "/jobs",
+  agencies = [],
 }: {
   params?: URLSearchParams;
   action?: string;
+  agencies?: string[];
 }) {
   const t = useText();
   const label = useLabel();
@@ -56,6 +58,15 @@ export function MarketSearch({
           </label>
         </>
       )}
+      <label>
+        {t("Agency", "এজেন্সি", "الوكالة")}
+        <select name="agency" defaultValue={params.get("agency") ?? ""}>
+          <option value="">{t("All agencies", "সব এজেন্সি", "جميع الوكالات")}</option>
+          {Array.from(new Set([...agencies, params.get("agency") ?? ""])).filter(Boolean).sort().map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </label>
       <button className="button">
         {t("Find openings", "চাকরি দেখুন", "عرض الوظائف")}
       </button>
@@ -63,15 +74,16 @@ export function MarketSearch({
   );
 }
 export function PhotoDirectory({
-  kind,
+  kind, limit,
 }: {
   kind: "countries" | "professions";
+  limit?: number;
 }) {
   const label = useLabel();
   const items = kind === "countries" ? destinations : professions;
   return (
     <div className="photoDirectory">
-      {items.map((x) => (
+      {items.slice(0, limit).map((x) => (
         <Link className="photoTile" to={"/" + kind + "/" + x.id} key={x.id}>
           <img
             loading="lazy"

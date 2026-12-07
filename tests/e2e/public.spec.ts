@@ -27,7 +27,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     if (width <= 850) await page.getByRole("button", { name: "Menu" }).click();
     await page
       .getByRole("navigation")
-      .getByRole("link", { name: "Overseas jobs" })
+      .getByRole("link", { name: "Work", exact: true })
       .click();
     await page
       .getByRole("link", { name: /Technical operations assistant/ })

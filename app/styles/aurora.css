@@ -137,7 +137,7 @@ summary {
 .marketSearch,
 .page form.marketSearch {
   display: grid;
-  grid-template-columns: 2fr 1.2fr 1.2fr auto;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) auto;
   gap: 1rem;
   align-items: end;
   padding: 1.1rem;
@@ -647,3 +647,70 @@ summary {
 .agencyBanner ~ .linklist small {
   color: var(--muted);
 }
+
+/* The public wordmarks and destination photography come from the Original V1 market. */
+.brand.v1Wordmark img { width:clamp(8rem,12vw,11.25rem); height:auto; max-height:3.4rem; }
+.v1Wordmark .onDark, [data-theme="dark"] .v1Wordmark .onLight { display:none; }
+[data-theme="dark"] .v1Wordmark .onDark { display:block; }
+@media (prefers-color-scheme:dark) {
+  [data-theme="auto"] .v1Wordmark .onLight { display:none; }
+  [data-theme="auto"] .v1Wordmark .onDark { display:block; }
+}
+.navApply { background:#59dfef; color:#08243e; padding:.6rem .9rem; border-radius:.7rem; font-weight:750; }
+@media (min-width:851px) {
+  #navigation { gap:clamp(.35rem,1.05vw,1.1rem); }
+  #navigation > a, #navigation summary { white-space:nowrap; }
+  #navigation > .active { box-shadow:inset 0 -2px #19bed7; }
+}
+@media (min-width:851px) and (max-width:1100px) {
+  .wrap.nav { width:96%; gap:.35rem; }
+  .nav .v1Wordmark img { width:7.5rem; }
+  #navigation { flex-wrap:wrap; justify-content:flex-end; padding-block:.5rem; }
+}
+:root[data-theme] footer.marketFooter {
+  color:#eaf5fc; background:linear-gradient(106deg,#08233e,#0b3449 80%,#094256);
+  border-top:3px solid #48d8e9;
+}
+.marketFooter .wrap.footer { display:grid; grid-template-columns:1.35fr 1fr 1fr; align-items:start; gap:clamp(1.5rem,5vw,5rem); padding-block:2.5rem; }
+.marketFooter .v1Wordmark .onLight { display:none; }
+.marketFooter .v1Wordmark .onDark { display:block; }
+.marketFooter .footerIdentity p { color:#cbdae6; max-width:36ch; }
+.marketFooter h2 { margin:0 0 .75rem; color:white; font-size:1rem; }
+.footerLinks { display:grid; gap:.35rem; }
+.footerLinks a, .socialLinks a { color:#e0f1f9; justify-self:start; }
+.socialLinks { display:flex; gap:1rem; }
+.jobCategories { display:flex; flex-wrap:wrap; gap:.5rem; margin:1.15rem 0; }
+.jobCategories a, .trackingState { color:var(--accent); border:1px solid var(--glass-edge); background:var(--surface); padding:.4rem .8rem; border-radius:2rem; }
+.jobCategories a[aria-current="true"] { background:#0d4253; color:white; }
+.agencyFacts { display:flex; flex-wrap:wrap; gap:1rem; }
+.agencyFacts > div { padding:1rem 1.35rem; min-width:9rem; border:1px solid var(--glass-edge); border-radius:1rem; background:var(--surface); }
+.agencyFacts dd { font-size:1.65rem; font-weight:750; margin:0; }
+.workspaceFrame .deskRail { background:linear-gradient(175deg,#0b213f,#103448); }
+.railIdentity { display:flex; align-items:center; gap:.6rem; margin-block-end:1.2rem; color:white; font-size:.79rem; letter-spacing:.08em; }
+.workspaceBody .workspaceLinks, .clientLinks { position:static; width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.65rem; padding:0; box-shadow:none; background:transparent; }
+.workspaceBody .workspaceLinks a, .clientLinks a { display:flex; align-items:center; min-height:3rem; padding:.75rem 1rem; border:1px solid var(--glass-edge); border-radius:.8rem; color:var(--accent); background:var(--surface); }
+.clientLinks br { display:none; }
+.trackingRecords { list-style:none; padding:0; margin-block:1.5rem; }
+.trackingRecords li { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem 1.25rem; padding:1rem; border-bottom:1px solid var(--glass-edge); background:var(--surface); }
+.trackingRecords li > div { flex:1 1 13rem; min-width:0; overflow-wrap:anywhere; font-weight:650; }
+.trackingRecords time { display:block; color:var(--muted); font-size:.83rem; }
+@media (max-width:680px) {
+  .marketFooter .wrap.footer { grid-template-columns:1fr 1fr; gap:1.4rem; }
+  .footerIdentity { grid-column:1/-1; }
+  .navApply { text-align:center; }
+}
+
+
+@media (max-width: 640px) {
+  .utilityChannel { display: none; }
+}
+
+
+.workspaceSummary { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem 1rem; margin-top:1.1rem; }
+.workspaceSummary a, .workspaceSummary > span {
+  display:inline-flex; align-items:center; gap:.65rem; padding:.55rem .85rem;
+  border:1px solid #526e80; border-radius:.7rem; background:#112c43; color:#e9f7fc;
+}
+.workspaceSummary a:hover, .workspaceSummary a:focus-visible { background:#214760; }
+.workspaceSummary strong { font-size:1.35rem; color:#8ee9f4; }
+#application-reviews, #assigned-workspaces { scroll-margin-block-start:6rem; }

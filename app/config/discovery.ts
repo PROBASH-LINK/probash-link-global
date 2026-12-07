@@ -20,6 +20,13 @@ export const destinations = [
     image: "home-malaysia",
     locations: ["malaysia"],
   },
+  { id: "kuwait", name: "Kuwait", image: "home-kuwait", locations: ["kuwait"] },
+  { id: "singapore", name: "Singapore", image: "home-singapore", locations: ["singapore"] },
+  { id: "brunei", name: "Brunei", image: "home-brunei", locations: ["brunei", "brunei darussalam"] },
+  { id: "maldives", name: "Maldives", image: "home-maldives", locations: ["maldives"] },
+  { id: "cyprus", name: "Cyprus", image: "home-cyprus", locations: ["cyprus"] },
+  { id: "italy", name: "Italy", image: "home-italy", locations: ["italy"] },
+  { id: "portugal", name: "Portugal", image: "home-portugal", locations: ["portugal"] },
 ];
 export const professions = [
   {
@@ -40,10 +47,14 @@ export const professions = [
     image: "home-hospitality",
     terms: /\b(hospitality|hotel|concierge|housekeeper|waiter|chef)\b/i,
   },
+  { id: "electrical", name: "Electrical", image: "work-technician", terms: /\b(electrical|electrician|electricians)\b/i },
+  { id: "logistics", name: "Logistics", image: "work-logistics", terms: /\b(logistics|warehouse|freight|dispatcher)\b/i },
+  { id: "support", name: "Service & support", image: "work-support", terms: /\b(support|customer service|helpdesk)\b/i },
 ];
 export function publishedMatches(rows: Listing[], params: URLSearchParams) {
   const country = params.get("country");
   const profession = params.get("profession");
+  const agency = params.get("agency");
   const query = (params.get("q") ?? "").trim().toLocaleLowerCase();
   const destination = destinations.find((d) => d.id === country);
   const field = professions.find((p) => p.id === profession);
@@ -56,6 +67,7 @@ export function publishedMatches(rows: Listing[], params: URLSearchParams) {
       (!country ||
         destination?.locations.some((name) => location.includes(name))) &&
       (!profession || field?.terms.test(row.title)) &&
+      (!agency || row.organization === agency) &&
       [row.title, row.location, row.organization].some((value) =>
         value.toLocaleLowerCase().includes(query),
       )
