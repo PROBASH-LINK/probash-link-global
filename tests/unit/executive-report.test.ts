@@ -30,3 +30,24 @@ it("does not export a different snapshot when the selected report is missing", a
   rpc.mockResolvedValue({data:[{id: org, metrics: {}}]});
   await expect(loader(args)).rejects.toMatchObject({init:{status:404}});
 });
+
+
+it("reconciles every currency and book against the controlled QA report fixture", async () => {
+  const { default: fixture } = await import("../integration/report-reconciliation-fixture.json");
+  const { firstDay, lastDay } = fixture.period;
+  rpc.mockResolvedValue({ data: [{
+    id: report,
+    first_day: firstDay,
+    last_day: lastDay,
+    generated_at: "2026-02-03T01:00:00Z",
+    metrics: fixture.expected,
+  }] });
+  const lines = (await (await loader(args)).text()).split("\r\n");
+  expect(lines.slice(1, 5).map((line) => line.split(",").at(-1))).toEqual(["0", "0", "0", "0"]);
+  expect(lines.slice(5).map((line) => line.split(",").slice(-3))).toEqual([
+    ["BDT", "partner", "4.00"],
+    ["BDT", "recruitment", "20.00"],
+    ["SAR", "recruitment", "10.00"],
+  ]);
+  expect(lines.slice(1).every((line) => line.startsWith(org + "," + firstDay + "," + lastDay + ","))).toBe(true);
+});

@@ -45,3 +45,24 @@ The local QA manifest is in `.local/release-qa-bbd6bfa.json`. It belongs exclusi
 | Separate integration acceptance when excluded from the approved web rollout | M09-06, M08-06 and M27-05. GLOBAL Contact replaces the WhatsApp shortcut until a sender is configured. | HIRU confirms the rollout scope. If WhatsApp is included, designate an approved GLOBAL sender and consenting test recipient. Activate each integration after its acceptance. |
 | Separate distribution approval | D02 Android entry. The Original Android binary is bound to its own environment. | The mobile owner provides a signed GLOBAL APK and approved HTTPS download before exposing the Android link. |
 | Deployment approval | The requirements matrix identifies QA, legal, recovery and governance dependencies. | HIRU provides the GLOBAL GitHub target, Vercel project and exact HTTPS Preview origin, then reviews the exact commit before approving publication. |
+
+
+## Controlled QA approval and evidence
+
+Prepared for GLOBAL dev project `sbrgxhsbpvtatayizjbg`. Review the target reference in the dev Dashboard immediately before an approved operation. The protected project and Original accounts are outside the batch. Keep identifiers for the designated dev sessions in the QA handoff. Use synthetic data and privately verified sessions.
+
+| Acceptance IDs | Reusable evidence | Exact approval or input |
+| --- | --- | --- |
+| M12-04, D08 | The verified native release QA manifest has Alpha and Bravo ordinary applicant, organization, unpublished-opening and application chains. The hosted verifier checks two explicitly ordinary sessions before upload. | Approve reusing two ordinary GLOBAL dev accounts and their applications. If either lane is absent, authorize only the missing mailbox-backed QA account, QA organization, designated QA opening and application for that lane through the normal workflow. Each owner verifies their own account privately. |
+| M04-05, M11-05, M17-04, M21-08, D13 | Existing native grant/revocation, staff assignment and receiving fixtures demonstrate the local behavior. | Nominate the separate staff member and representative within the two designated dev tenants and identify the synthetic assignment and arrival case. Approve only the missing grants and assignments through the existing approval workflow. Keep applicant and staff/representative roles separate. |
+| M26-04, D11 | The reusable [synthetic ledger reconciliation fixture](../tests/integration/report-reconciliation-fixture.json) specifies 1 February 2026 UTC, seven synthetic source rows and hand-computed expected results. Existing native operating-report and demand evidence remains applicable. | Designate one isolated GLOBAL dev QA organization and an existing MFA-verified executive. Approve synthetic report data through existing Finance workflows and nominate a Finance reviewer independent of the preparer. Historical UTC values are the reproducible local fixture. When hosted event dates are issued by the server, capture those dates and rederive a dated, signed comparison before generating the hosted snapshot. |
+
+For the local report, select 1 February 2026 as both dates. The start is inclusive and the next midnight is exclusive. Compare zero CRM leads, successful closures, resolutions and complaints for this fixture. Compare the ledger by currency and book.
+
+| Currency | Book | Reconciled rows | Expected net |
+| --- | --- | ---: | ---: |
+| BDT | partner | 1 | 4.00 |
+| BDT | recruitment | 2 | 20.00 |
+| SAR | recruitment | 1 | 10.00 |
+
+Exclude the peer's BDT 900.00, the BDT 500.00 reconciled at the next UTC midnight and the unreconciled SAR 200.00. Finance records the approved tenant, UTC interval, snapshot ID, independent source receipts, observed screen and CSV figures, any discrepancy, and the acceptance decision. Local fixture runs leave the independent hosted decision open.

@@ -221,7 +221,12 @@ test("Original public bookmarks reach GLOBAL routes and work filters", async ({ 
   await expect.poll(() => new URL(page.url()).searchParams.get("work")).toBe("factory-worker");
   await page.goto("/agencies?q=Training");
   await expect(page).toHaveURL(/\/directory\?q=Training$/);
-  await expect(page.locator('main a[href^="/directory/"]').filter({ hasText: "Development Training Agency" })).toBeVisible();
+  const agencyProfile = page.locator('main a[href^="/directory/"]').filter({ hasText: "Development Training Agency" });
+  await expect(agencyProfile).toBeVisible();
+  const agencyPath = await agencyProfile.getAttribute("href");
+  await page.goto(agencyPath!.replace("/directory/", "/agencies/") + "?tab=licence");
+  await expect(page).toHaveURL("http://localhost:5175" + agencyPath + "#registration");
+  await expect(page.getByRole("region", { name: "Registration information" })).toBeVisible();
   await page.goto("/apply?interest=mobility&country=qatar");
   await expect(page).toHaveURL(/\/ticketing\?country=qatar$/);
 });

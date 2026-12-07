@@ -1839,18 +1839,31 @@ for (const successful of [true,false]) {
 test("executive report snapshots isolate organizations, preserve independent currencies, and require an active MFA executive",async()=>{
   const migration=await readFile("supabase/migrations/202612040037_executive_reports.sql","utf8");
   await db.query(migration.trim().slice(6,-7));
-  for(const [org,currency,amount] of [[tenant,"BDT","12.50"],[tenant,"SAR","10.00"],[secondTenant,"BDT","900.00"]]){
-    const policy=randomUUID();
-    await db.query("insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from) values($1::uuid,$2,'recruitment',$1::uuid::text,'test',$3,$4,now())",[policy,org,currency,amount]);
-    await db.query("insert into public.finance_entries(org_id,policy_id,policy_version,book,currency,amount,reference,retry_key,maker,checker,reconciler,posted_at,reconciled_at) values($1,$2,'test','recruitment',$3,$4,'REPORT-FIXTURE',$5,$6,$7,$8,now(),now())",[org,policy,currency,amount,randomUUID(),reviewer,md,dmd]);
+  const fixture = JSON.parse(await readFile(new URL("./report-reconciliation-fixture.json", import.meta.url), "utf8"));
+  const { firstDay, lastDay } = fixture.period;
+  for (const entry of fixture.ledgerSource) {
+    const organization = entry.tenant === "peer" ? secondTenant : tenant;
+    const policy = randomUUID();
+    await db.query(
+      "insert into public.finance_policies(id,org_id,book,label,version,currency,amount,effective_from) values($1::uuid,$2,$3,$1::uuid::text,'test',$4,$5,'2026-01-01T00:00:00Z')",
+      [policy, organization, entry.book, entry.currency, entry.amount],
+    );
+    await db.query(
+      "insert into public.finance_entries(org_id,policy_id,policy_version,book,currency,amount,reference,retry_key,maker,checker,reconciler,entered_at,posted_at,reconciled_at) values($1,$2,'test',$3,$4,$5,'REPORT-FIXTURE',$6,$7,$8,$9,$10,$10,$11)",
+      [organization, policy, entry.book, entry.currency, entry.amount, randomUUID(), reviewer, md,
+        entry.reconciledAt ? dmd : null, entry.postedAt, entry.reconciledAt],
+    );
   }
-  const call="select public.global_create_executive_report($1,(now() at time zone 'UTC')::date,(now() at time zone 'UTC')::date,$2) id", id=randomUUID();
+  const call = "select public.global_create_executive_report($1,$2,$3,$4) id", id = randomUUID();
+  const reportArgs = [tenant, firstDay, lastDay, id];
   const read="select public.global_executive_reports($1,$2) result";
-  await as(md);await denied(call,[tenant,id]);await as(reviewer,"aal2");await denied(read,[tenant,null]);
-  await as(md,"aal2");await db.query(call,[tenant,id]);await db.query(call,[tenant,id]);
-  await denied(call,[secondTenant,id]);await denied(read,[secondTenant,id]);
+  await as(md);await denied(call,reportArgs);await as(reviewer,"aal2");await denied(read,[tenant,null]);
+  await as(md,"aal2");await db.query(call,reportArgs);await db.query(call,reportArgs);
+  await denied(call,[secondTenant,firstDay,lastDay,id]);await denied(read,[secondTenant,id]);
   const report=(await db.query(read,[tenant,id])).rows[0].result[0];
-  assert.deepEqual(report.metrics.ledger.map(row=>[row.currency,row.net]),[["BDT","12.50"],["SAR","10.00"]]);
+  assert.equal(report.first_day, firstDay);
+  assert.equal(report.last_day, lastDay);
+  assert.deepEqual(report.metrics, fixture.expected);
   await db.query("reset role");await db.query("update public.finance_entries set amount=amount+1 where org_id=$1",[tenant]);
   await as(dmd,"aal2");assert.deepEqual((await db.query(read,[tenant,id])).rows[0].result[0],report);
   assert.equal((await db.query(read,[tenant,null])).rows[0].result[0].metrics,null);

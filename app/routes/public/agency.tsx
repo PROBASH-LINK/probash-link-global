@@ -1,5 +1,5 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
-import { useLabel } from "../../components/Language";
+import { useLabel, useText } from "../../components/Language";
 import { catalog } from "../../.server/platform";
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { organizations, listings } = await catalog(request);
@@ -17,6 +17,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 }
 export default function Agency() {
   const label = useLabel();
+  const t = useText();
   const { organization, openings, unique } = useLoaderData<typeof loader>();
   return (
     <section className="wrap page narrow">
@@ -29,11 +30,6 @@ export default function Agency() {
           <bdi>{organization.name}</bdi>
         </h1>
       </div>
-      <p>
-        {label(
-          "For registration documents or service terms, contact support and quote the organization name.",
-        )}
-      </p>
       {unique && <dl className="agencyFacts">
         <div><dt>{label("Overseas jobs")}</dt><dd>{openings.filter(o => o.kind === "jobs").length}</dd></div>
         <div><dt>{label("Corporate careers")}</dt><dd>{openings.filter(o => o.kind === "careers").length}</dd></div>
@@ -65,9 +61,11 @@ export default function Agency() {
           )}
         </p>
       )}
-      <Link className="button" to="/contact">
-        {label("Contact support")}
-      </Link>
+      <section id="registration" aria-labelledby="agency-registration-title">
+        <h2 id="agency-registration-title">{t("Registration information", "নিবন্ধন তথ্য", "معلومات التسجيل")}</h2>
+        <p>{label("For registration documents or service terms, contact support and quote the organization name.")}</p>
+        <Link className="button" to="/contact">{label("Contact support")}</Link>
+      </section>
     </section>
   );
 }

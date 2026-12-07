@@ -1,0 +1,90 @@
+{
+  "period": {
+    "firstDay": "2026-02-01",
+    "lastDay": "2026-02-01"
+  },
+  "ledgerSource": [
+    {
+      "tenant": "target",
+      "currency": "BDT",
+      "book": "recruitment",
+      "amount": "12.50",
+      "postedAt": "2026-02-01T00:00:00Z",
+      "reconciledAt": "2026-02-01T00:00:00Z"
+    },
+    {
+      "tenant": "target",
+      "currency": "BDT",
+      "book": "recruitment",
+      "amount": "7.50",
+      "postedAt": "2026-02-01T17:00:00Z",
+      "reconciledAt": "2026-02-01T18:00:00Z"
+    },
+    {
+      "tenant": "target",
+      "currency": "SAR",
+      "book": "recruitment",
+      "amount": "10.00",
+      "postedAt": "2026-02-01T20:00:00Z",
+      "reconciledAt": "2026-02-01T23:59:59Z"
+    },
+    {
+      "tenant": "target",
+      "currency": "BDT",
+      "book": "partner",
+      "amount": "4.00",
+      "postedAt": "2026-02-01T13:00:00Z",
+      "reconciledAt": "2026-02-01T14:00:00Z"
+    },
+    {
+      "tenant": "peer",
+      "currency": "BDT",
+      "book": "recruitment",
+      "amount": "900.00",
+      "postedAt": "2026-02-01T02:00:00Z",
+      "reconciledAt": "2026-02-01T03:00:00Z"
+    },
+    {
+      "tenant": "target",
+      "currency": "BDT",
+      "book": "recruitment",
+      "amount": "500.00",
+      "postedAt": "2026-02-01T23:00:00Z",
+      "reconciledAt": "2026-02-02T00:00:00Z"
+    },
+    {
+      "tenant": "target",
+      "currency": "SAR",
+      "book": "recruitment",
+      "amount": "200.00",
+      "postedAt": "2026-02-01T03:00:00Z",
+      "reconciledAt": null
+    }
+  ],
+  "expected": {
+    "leads": 0,
+    "successful": 0,
+    "resolved": 0,
+    "disputes": 0,
+    "ledger": [
+      {
+        "currency": "BDT",
+        "book": "partner",
+        "entries": 1,
+        "net": "4.00"
+      },
+      {
+        "currency": "BDT",
+        "book": "recruitment",
+        "entries": 2,
+        "net": "20.00"
+      },
+      {
+        "currency": "SAR",
+        "book": "recruitment",
+        "entries": 1,
+        "net": "10.00"
+      }
+    ]
+  }
+}
