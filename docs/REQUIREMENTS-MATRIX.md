@@ -64,12 +64,12 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07 an
 | M21 | 17 | 0 | 0 | 1 | 18 |
 | M22 | 4 | 0 | 0 | 1 | 5 |
 | M23 | 6 | 0 | 0 | 1 | 7 |
-| M24 | 1 | 0 | 4 | 0 | 5 |
+| M24 | 1 | 1 | 3 | 0 | 5 |
 | M25 | 2 | 0 | 1 | 1 | 4 |
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
 | M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 113 | 2 | 11 | 23 | 149 |
+| Total | 113 | 3 | 10 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 113 verified, 2 partial, 11 pending and 23 externally blocked. Completion: 113/149 (75.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 113 verified, 3 partial, 10 pending and 23 externally blocked. Completion: 113/149 (75.8%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -218,7 +218,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M23-06 | VERIFIED | Close financial treatment only with matching reconciled fee and refund evidence, preventing receipt reuse. | 053; PostgreSQL ticket servicing journey and Chromium consent screen |
 | M23-07 | BLOCKED | Verify live supplier issuance and settlement against an authorized supplier account. | supplier credentials and authority |
 | M24-01 | VERIFIED | Match pilgrimage requests to approved offers and record client acceptance. | 009 |
-| M24-02 | PENDING | Verify the licensed operator and package version before accepting a pilgrim. | operator eligibility |
+| M24-02 | PARTIAL | Verify the licensed operator and package version before accepting a pilgrim. | 078 native PostgreSQL operator verification, version-specific booking consent and revocation. Hosted application and per-pilgrim admission pending. |
 | M24-03 | PENDING | Verify applicable eligibility documents and visa for each pilgrim. | pilgrim clearance |
 | M24-04 | PENDING | Assign a group, hotel, flight and transport and show its verified itinerary. | group operations |
 | M24-05 | PENDING | Require support coverage and reconciled package payment before closing a group booking. | field support and payments |

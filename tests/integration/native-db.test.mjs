@@ -3290,3 +3290,30 @@ test("scoped employee offboarding ends the current session workspace, retains pa
   await db.query("reset role");assert.equal((await db.query("select identity_evidence_ref from global_private.corporate_employees where id=$1",[employment])).rows[0].identity_evidence_ref,"QA identity receipt");
   assert.equal((await db.query("select count(*)::int n from public.permission_grants where org_id=$1 and person_id=$2 and (expires_at is null or expires_at>clock_timestamp())",[tenant,clientA])).rows[0].n,0);
 });
+
+test("pilgrimage acceptance binds the licensed operator, independently verified package version and customer quote",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040078_pilgrimage_packages.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M24","order.fulfil");await grant(tenant,reviewer,"M24","operator.verify");await grant(tenant,md,"M24","operator.verify");
+  await grant(secondTenant,clientB,"M24","operator.verify");
+  const [offer,edition]=Array.from({length:2},()=>randomUUID());
+  await db.query("insert into public.service_offers values($1,$2,'pilgrimage','QA Umrah package','QA operator contract',true,now()+interval '2 months')",[offer,tenant]);
+  await as(clientA);const req=(await db.query("select public.global_request($1,'pilgrimage','QA group travel','QA package enquiry') id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) id",[req,offer])).rows[0].id;
+  await as(reviewer);await db.query("select public.global_order_quote($1,$2,'QA itinerary and terms',250,'USD',now()+interval '7 days')",[tenant,order]);
+  const propose="select public.global_pilgrimage_package_propose($1,$2,$3,'v1','QA package',current_date+10,current_date+15,'QA operator licence',current_date+$4::int,'QA issuer proof','QA verified eligibility documents',true)";
+  const decide="select public.global_pilgrimage_package_review($1,$2,$3,'QA independent verification')";
+  const consent="select public.global_pilgrimage_accept($1,$2,$3,'USD','QA confirmed package')";
+  const desk="select public.global_pilgrimage_package_desk($1,$2) d";
+  await denied(propose,[tenant,offer,edition,14],"23514");await db.query(propose,[tenant,offer,edition,30]);
+  await as(reviewer,"aal2");await denied(decide,[tenant,edition,"approved"]);
+  await as(clientB,"aal2");await denied(decide,[secondTenant,edition,"approved"]);await denied(desk,[secondTenant,order]);
+  await as(clientA);assert.deepEqual((await db.query(desk,[null,order])).rows[0].d.packages,[]);
+  await denied("select public.global_order_step($1,'accepted',null)",[order],"23514");
+  await as(md);await denied(decide,[tenant,edition,"approved"]);await as(md,"aal2");await db.query(decide,[tenant,edition,"approved"]);
+  assert.equal((await db.query("select public.global_pilgrimage_review_queue($1) q",[tenant])).rows[0].q[0].id,order);
+  await as(clientB);await denied(consent,[order,edition,250]);await as(clientA);await denied(consent,[order,edition,249],"23514");
+  await db.query(consent,[order,edition,250]);await db.query(consent,[order,edition,250]);
+  let result=(await db.query(desk,[null,order])).rows[0].d;assert.equal(result.status,"accepted");assert.equal(result.packages[0].evidence,null);
+  assert.ok(result.packages[0].selected);await as(md,"aal2");await db.query(decide,[tenant,edition,"revoke"]);
+  await as(clientA);result=(await db.query(desk,[null,order])).rows[0].d;assert.equal(result.packages[0].status,"revoked");assert.ok(result.packages[0].selected);
+});

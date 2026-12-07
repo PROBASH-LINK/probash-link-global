@@ -236,6 +236,7 @@ export default function Orders() {
               {o.scope} · {o.currency} {o.amount} · Expires {o.expires}
             </p>
           )}
+          {o.category==="pilgrimage" && <Link to={o.id+"/pilgrimage"}>Review pilgrimage package and booking</Link>}
           {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}>Manage ticket changes and cancellations</Link>}
           {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
           {bills.filter(row=>row.order===o.id).map(row=><MarketplaceInvoice row={row} key={row.order} attempt={draftId}/>)}
@@ -281,7 +282,7 @@ export default function Orders() {
           )}
           {((!org &&
             o.mine &&
-            ["quoted", "delivered"].includes(o.status)) ||
+            (o.status==="delivered" || (o.status==="quoted" && o.category!=="pilgrimage"))) ||
             (org && !o.mine && o.status === "accepted" && (!itineraries[o.id]?.required || itineraries[o.id].segments.some(segment => !segment.state || segment.state === "issued")) && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
             <Form method="post">
               <input type="hidden" name="intent" value="step" />
