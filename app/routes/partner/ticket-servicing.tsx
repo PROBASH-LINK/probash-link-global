@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -68,50 +69,51 @@ function Reference({ label }: { label: string }) {
 }
 
 export default function TicketServicing() {
+  const text = useLabel();
   const { desk, target, attempt } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const orders = target ? "/organization/" + target + "/orders" : "/track/orders";
-  return <main className="wrap page narrow"><h1>Ticket changes and cancellations</h1>
-    {desk.owner || desk.provider ? <Link to={orders}>Back to orders</Link> : <Link to={"/organization/" + target + "/finance"}>Back to finance</Link>}
-    {result && <p role="status">{result.message}</p>}
+  return <section className="wrap page narrow"><h1>{text("Ticket changes and cancellations")}</h1>
+    {desk.owner || desk.provider ? <Link to={orders}>{text("Back to orders")}</Link> : <Link to={"/organization/" + target + "/finance"}>{text("Back to finance")}</Link>}
+    {result && <p role="status">{text(result.message)}</p>}
     {desk.segments.map(leg => <section key={leg.id}><h2>{leg.flight} · {leg.origin} → {leg.destination}</h2>
-      <p>{leg.ticket} · {leg.status}</p>
+      <p>{leg.ticket} · {text(leg.status)}</p>
       {leg.canRequest && <Form method="post">
         <input type="hidden" name="intent" value="request" /><input type="hidden" name="leg" value={leg.id} /><input type="hidden" name="attempt" value={attempt} />
-        <label>Request<select name="kind"><option value="change">Change itinerary</option><option value="cancel">Cancel ticket</option></select></label>
-        <label>Reason<textarea name="reason" required minLength={4} maxLength={400} /></label><button>Submit request</button>
+        <label>{text("Request")}<select name="kind"><option value="change">{text("Change itinerary")}</option><option value="cancel">{text("Cancel ticket")}</option></select></label>
+        <label>{text("Reason")}<textarea name="reason" required minLength={4} maxLength={400} /></label><button>{text("Submit request")}</button>
       </Form>}
-      {desk.requests.filter(s => s.segment === leg.id).map(s => <article key={s.id}><h3>{s.kind === "change" ? "Change" : "Cancellation"} · {s.state}</h3>
+      {desk.requests.filter(s => s.segment === leg.id).map(s => <article key={s.id}><h3>{s.kind === "change" ? text("Change") : text("Cancellation")} · {text(s.state)}</h3>
         <p>{s.reason}</p>
-        {s.terms && <><p>Quoted terms · {s.terms}</p><p>Decision deadline · {s.expires}</p>
-          {s.flight && <p>Replacement · {s.flight} · {s.origin} → {s.destination} · {s.departs} to {s.arrives}</p>}
+        {s.terms && <><p>{text("Quoted terms")} · {s.terms}</p><p>{text("Decision deadline")} · {s.expires}</p>
+          {s.flight && <p>{text("Replacement")} · {s.flight} · {s.origin} → {s.destination} · {s.departs} to {s.arrives}</p>}
           {(["fee", "refund"] as const).map(kind => {
             const cost = s.costs.find(c => c.kind === kind);
-            return <p key={kind}>{kind === "fee" ? "Customer fee" : "Refund to customer"} · {desk.currency} {cost?.amount ?? "0.00"}{cost && " · " + cost.version + " · " + cost.state.replaceAll("_", " ")}</p>;
+            return <p key={kind}>{kind === "fee" ? text("Customer fee") : text("Refund to customer")} · {desk.currency} {cost?.amount ?? "0.00"}{cost && " · " + cost.version + " · " + text(cost.state.replaceAll("_", " "))}</p>;
           })}</>}
-        {s.consent && <p>Customer decision reference · {s.consent}</p>}
-        {s.supplier && <p>Supplier confirmation · {s.supplier}</p>}
-        {s.state === "confirmed" && <p>{!s.costs.length ? "No fee or refund due." : s.settled ? "All ticket amounts reconciled." : "Financial reconciliation pending."}</p>}
+        {s.consent && <p>{text("Customer decision reference")} · {s.consent}</p>}
+        {s.supplier && <p>{text("Supplier confirmation")} · {s.supplier}</p>}
+        {s.state === "confirmed" && <p>{!s.costs.length ? text("No fee or refund due.") : s.settled ? text("All ticket amounts reconciled.") : text("Financial reconciliation pending.")}</p>}
         {desk.provider && s.state === "requested" && <Form method="post">
           <input type="hidden" name="intent" value="quote" /><input type="hidden" name="service" value={s.id} />
-          <label>Supplier terms<textarea name="terms" required minLength={4} maxLength={400} /></label>
-          <label>Accept before (UTC)<input type="datetime-local" name="until" required /></label>
-          {(["fee", "refund"] as const).map(k => <label key={k}>{k === "fee" ? "Customer fee" : "Refund to customer"}
-            <select name={k} defaultValue="" ><option value="">None · {desk.currency} 0.00</option>{desk.policies.map(p => <option key={p.id} value={p.id}>{p.label} · {p.version} · {desk.currency} {p.amount}</option>)}</select></label>)}
-          {s.kind === "change" && <><label>Replacement flight<input name="flight" minLength={3} maxLength={12} required /></label>
-            <label>Origin airport<input name="origin" pattern="[a-zA-Z]{3}" required /></label><label>Destination airport<input name="destination" pattern="[a-zA-Z]{3}" required /></label>
-            <label>Departure (UTC)<input type="datetime-local" name="departs" required /></label><label>Arrival (UTC)<input type="datetime-local" name="arrives" required /></label></>}
-          <button>Send terms for customer consent</button></Form>}
+          <label>{text("Supplier terms")}<textarea name="terms" required minLength={4} maxLength={400} /></label>
+          <label>{text("Accept before (UTC)")}<input type="datetime-local" name="until" required /></label>
+          {(["fee", "refund"] as const).map(k => <label key={k}>{k === "fee" ? text("Customer fee") : text("Refund to customer")}
+            <select name={k} defaultValue="" ><option value="">{text("None")} · {desk.currency} 0.00</option>{desk.policies.map(p => <option key={p.id} value={p.id}>{p.label} · {p.version} · {desk.currency} {p.amount}</option>)}</select></label>)}
+          {s.kind === "change" && <><label>{text("Replacement flight")}<input name="flight" minLength={3} maxLength={12} required /></label>
+            <label>{text("Origin airport")}<input name="origin" pattern="[a-zA-Z]{3}" required /></label><label>{text("Destination airport")}<input name="destination" pattern="[a-zA-Z]{3}" required /></label>
+            <label>{text("Departure (UTC)")}<input type="datetime-local" name="departs" required /></label><label>{text("Arrival (UTC)")}<input type="datetime-local" name="arrives" required /></label></>}
+          <button>{text("Send terms for customer consent")}</button></Form>}
         {desk.owner && ["requested","quoted"].includes(s.state) && <Form method="post"><input type="hidden" name="intent" value="decide" /><input type="hidden" name="service" value={s.id} />
-          <Reference label="Customer decision reference" />{s.state === "quoted" && <>{s.live && <button name="choice" value="accepted">Accept itinerary, fees and refund</button>}
-            <button name="choice" value="declined">Decline quoted terms</button></>}<button name="choice" value="withdrawn">Withdraw request</button></Form>}
+          <Reference label={text("Customer decision reference")} />{s.state === "quoted" && <>{s.live && <button name="choice" value="accepted">{text("Accept itinerary, fees and refund")}</button>}
+            <button name="choice" value="declined">{text("Decline quoted terms")}</button></>}<button name="choice" value="withdrawn">{text("Withdraw request")}</button></Form>}
         {desk.provider && s.state === "accepted" && <Form method="post"><input type="hidden" name="intent" value="supplier" /><input type="hidden" name="service" value={s.id} />
-          <Reference label="Supplier confirmation reference" />{s.kind === "change" && <><label>New booking reference<input name="booking" required pattern="[a-zA-Z0-9]{5,12}" /></label><label>New ticket number<input name="ticket" required minLength={4} maxLength={60} /></label></>}
-          <button>{s.kind === "change" ? "Record reissued ticket" : "Record confirmed cancellation"}</button></Form>}
+          <Reference label={text("Supplier confirmation reference")} />{s.kind === "change" && <><label>{text("New booking reference")}<input name="booking" required pattern="[a-zA-Z0-9]{5,12}" /></label><label>{text("New ticket number")}<input name="ticket" required minLength={4} maxLength={60} /></label></>}
+          <button>{s.kind === "change" ? text("Record reissued ticket") : text("Record confirmed cancellation")}</button></Form>}
         {s.canEnter && s.state === "confirmed" && s.costs.filter(c => c.state === "awaiting_receipt").map(c => <Form key={c.kind} method="post">
           <input type="hidden" name="intent" value="receipt" /><input type="hidden" name="service" value={s.id} /><input type="hidden" name="kind" value={c.kind} /><input type="hidden" name="attempt" value={attempt} />
-          <Reference label={c.kind === "fee" ? "Fee collection reference" : "Outbound refund reference"} /><button>Submit {c.kind} for finance review</button></Form>)}
+          <Reference label={c.kind === "fee" ? text("Fee collection reference") : text("Outbound refund reference")} /><button>{text(c.kind === "fee" ? "Submit fee for finance review" : "Submit refund for finance review")}</button></Form>)}
       </article>)}
     </section>)}
-  </main>;
+  </section>;
 }

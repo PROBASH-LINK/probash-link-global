@@ -25,7 +25,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       status: result.error.code === "42501" ? 403 : 503,
       headers,
     });
-  const current = (result.data as Report[])[0];
+  const current = (result.data as Report[]).find(row => row.id === params.report);
   if (!current?.metrics)
     throw data("Report unavailable.", { status: 404, headers });
   const dimensions = [
@@ -67,6 +67,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       row.net,
     ]),
   ];
+  headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Content-Type", "text/csv; charset=utf-8");
   headers.set(
     "Content-Disposition",

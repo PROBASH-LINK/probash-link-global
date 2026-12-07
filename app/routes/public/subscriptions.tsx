@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { session } from "../../.server/platform";
 import { pages } from "../../config/services";
@@ -10,12 +11,13 @@ export async function loader({ request }:LoaderFunctionArgs){
 }
 export const meta=()=>[{title:"Organization subscriptions | PROBASH LINK"}];
 export default function PublicSubscriptions(){
+  const label = useLabel();
   const {offers,unavailable}=useLoaderData<typeof loader>(),page=pages.subscriptions;
-  return <section className="wrap page narrow"><Link className="back" to="/services">← Service directory</Link>
-    <h1>{page.title}</h1><p className="lead">{page.intro}</p>
-    {unavailable&&<p role="status">Package details are temporarily unavailable.</p>}
-    {!unavailable && offers.length === 0 && <p>No packages have been published.</p>}
+  return <section className="wrap page narrow"><Link className="back" to="/services">{label("← Service directory")}</Link>
+    <h1>{label(page.title)}</h1><p className="lead">{label(page.intro)}</p>
+    {unavailable&&<p role="status">{label("Package details are temporarily unavailable.")}</p>}
+    {!unavailable && offers.length === 0 && <p>{label("No packages have been published.")}</p>}
     {offers.map(o=><article className="card" key={o.id}><h2>{o.label}</h2><p>{o.period==="trial"?o.days+" day free trial":o.period} · {o.currency} {o.amount}</p>
-      <p>Version {o.version} · {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></article>)}
-    <div className="linklist">{page.links.map(([label,to])=><Link to={to} key={to}>{label} →</Link>)}</div></section>;
+      <p>{label("Version")} {o.version} · {o.modules.join(", ")}</p><SubscriptionLimitTerms {...o}/></article>)}
+    <div className="linklist">{page.links.map(([name,to])=><Link to={to} key={to}>{label(name)} →</Link>)}</div></section>;
 }

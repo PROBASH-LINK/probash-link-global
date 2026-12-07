@@ -103,3 +103,57 @@ test("country reports, agencies and private record forms follow language prefere
     page.getByRole("heading", { name: "الوظائف المنشورة" }),
   ).toBeVisible();
 });
+
+test("keyboard users can dismiss discovery and pause the hero while browsing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByLabel("Navigation language")).toBeEnabled();
+  const menu = page.locator("summary").filter({ hasText: "Explore" }).first();
+  await menu.focus();
+  await menu.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(page.locator("details.explore")).not.toHaveAttribute("open", "");
+  await page.getByRole("link", { name: "Start an application" }).focus();
+  await expect(
+    page.locator(".slideControls button[aria-pressed]"),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Navigation language").selectOption("ar");
+  await expect(
+    page.getByRole("button", { name: "المشهد التالي" }),
+  ).toBeVisible();
+});
+
+test("Bangla account entry and Arabic job discovery keep the requested language", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Navigation language").selectOption("bn");
+  await expect(
+    page.getByRole("button", { name: "Google দিয়ে এগিয়ে যান" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "নিরাপদ লগইন" }),
+  ).toBeVisible();
+  await page.goto("/jobs");
+  await page.getByLabel("Navigation language").selectOption("ar");
+  await expect(
+    page.getByPlaceholder("الوظيفة أو الموقع أو الوكالة"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: "جميع الوجهات" }),
+  ).toBeAttached();
+});
+
+test("the Arabic public journey includes guidance, support and application instructions", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Navigation language").selectOption("ar");
+  await expect(page.getByText("قدّم شكوى سرية واحتفظ بمرجعها.")).toBeVisible();
+  await page.goto("/support");
+  await page.getByRole("link", {name:"تواصل مع الدعم"}).click();
+  await expect(page.getByRole("heading", {name:"تواصل مع الفريق"})).toBeVisible();
+  await page.goto("/apply");
+  await expect(page.getByRole("heading", {name:"اختر طلبك"})).toBeVisible();
+});

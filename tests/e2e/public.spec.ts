@@ -9,6 +9,11 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    for (const photo of await page.locator("main img[loading=lazy]").all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await photo.evaluate((element) => (element as HTMLImageElement).decode());
+    }
+    await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
     await page.screenshot({
       path: "test-results/home-" + width + ".png",
       fullPage: true,

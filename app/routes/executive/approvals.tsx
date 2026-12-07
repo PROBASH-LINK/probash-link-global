@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   Link,
@@ -123,8 +124,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         target: selectedOrg,
         selected: latest.id,
       });
-      reportUnavailable = Boolean(detail.error);
-      snapshot = (detail.data as Report[] | null)?.[0] ?? null;
+      snapshot = (detail.data as Report[] | null)?.find(row => row.id === latest.id) ?? null;
+      reportUnavailable = Boolean(detail.error) || !snapshot;
     }
   }
   return data(
@@ -194,6 +195,7 @@ export async function action({ request }: ActionFunctionArgs) {
   );
 }
 export default function Approvals() {
+  const ui = useLabel();
   const q = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
@@ -213,41 +215,33 @@ export default function Approvals() {
       pending={q.changes.length}
       ready={q.changes.filter((c) => c.canApprove).length}
     >
-      <h2>Entitlement approvals</h2>
-      <Link to="/executive/order-disputes">Order dispute review</Link>
-      <Link to="/work/custody-recovery">Custody recovery</Link>
-      <Link to="/executive/processing-agreements">Processing agreements</Link>
-      <Link to="/organizations/register">
-        Organization registration and activation
-      </Link>
+      <h2>{ui("Entitlement approvals")}</h2>
+      <Link to="/executive/order-disputes">{ui("Order dispute review")}</Link>
+      <Link to="/work/custody-recovery">{ui("Custody recovery")}</Link>
+      <Link to="/executive/processing-agreements">{ui("Processing agreements")}</Link>
+      <Link to="/organizations/register">{ui("Organization registration and activation")}</Link>
       {q.subscriptions && (
-        <Link to="/work/subscriptions">Subscription plans and activation</Link>
+        <Link to="/work/subscriptions">{ui("Subscription plans and activation")}</Link>
       )}
       {q.activation && (
-        <Link to="/recruitment/activation">Recruitment file approvals</Link>
+        <Link to="/recruitment/activation">{ui("Recruitment file approvals")}</Link>
       )}
       {q.organizations.length > 0 && (
         <details>
-          <summary>Organization workspaces</summary>
+          <summary>{ui("Organization workspaces")}</summary>
           <ul>
             {q.organizations.map((org) => (
               <li key={org.id}>
                 {org.name} ·{" "}
-                <Link to={"/executive/reports/" + org.id}>Reports</Link> ·{" "}
-                <Link to={"/executive/fee-policies/" + org.id}>
-                  Fee policies
-                </Link>{" "}
+                <Link to={"/executive/reports/" + org.id}>{ui("Reports")}</Link> ·{" "}
+                <Link to={"/executive/fee-policies/" + org.id}>{ui("Fee policies")}</Link>{" "}
                 ·{" "}
-                <Link to={"/organization/" + org.id + "/records"}>
-                  Retained records
-                </Link>
+                <Link to={"/organization/" + org.id + "/records"}>{ui("Retained records")}</Link>
                 {q.subscriptions && (
                   <>
                     {" "}
                     ·{" "}
-                    <Link to={"/work/subscriptions?org=" + org.id}>
-                      Subscription usage
-                    </Link>
+                    <Link to={"/work/subscriptions?org=" + org.id}>{ui("Subscription usage")}</Link>
                   </>
                 )}
               </li>
@@ -255,17 +249,12 @@ export default function Approvals() {
           </ul>
         </details>
       )}
-      <Link to="/account">Profile &amp; security</Link>
-      <p>
-        Both executive identities must verify MFA. An independent executive
-        approves the exact organization, module and expiry.
-      </p>
+      <Link to="/account">{ui("Profile & security")}</Link>
+      <p>{ui("Both executive identities must verify MFA. An independent executive approves the exact organization, module and expiry.")}</p>
       {result && <p role="status">{result.message}</p>}
       <Form method="post">
         <input type="hidden" name="intent" value="propose" />
-        <label>
-          Organization
-          <select name="target">
+        <label>{ui("Organization")}<select name="target">
             {q.organizations.map((o) => (
               <option value={o.id} key={o.id}>
                 {o.name}
@@ -273,9 +262,7 @@ export default function Approvals() {
             ))}
           </select>
         </label>
-        <label>
-          Module
-          <select name="domain">
+        <label>{ui("Module")}<select name="domain">
             {Array.from(
               { length: 28 },
               (_, i) => "M" + String(i + 1).padStart(2, "0"),
@@ -284,15 +271,13 @@ export default function Approvals() {
             ))}
           </select>
         </label>
-        <label>
-          Access expires at midnight UTC
-          <input type="date" name="until_date" required />
+        <label>{ui("Access expires at midnight UTC")}<input type="date" name="until_date" required />
         </label>
-        <button className="button">Submit proposal</button>
+        <button className="button">{ui("Submit proposal")}</button>
       </Form>
-      <h2>Pending proposals</h2>
+      <h2>{ui("Pending proposals")}</h2>
       {q.changes.length === 0 ? (
-        <p>No pending proposals.</p>
+        <p>{ui("No pending proposals.")}</p>
       ) : (
         q.changes.map((c) => (
           <article className="card" key={c.id}>
@@ -306,10 +291,10 @@ export default function Approvals() {
               <Form method="post">
                 <input type="hidden" name="intent" value="approve" />
                 <input type="hidden" name="id" value={c.id} />
-                <button className="button">Approve and activate</button>
+                <button className="button">{ui("Approve and activate")}</button>
               </Form>
             ) : (
-              <p>Awaiting the other executive.</p>
+              <p>{ui("Awaiting the other executive.")}</p>
             )}
           </article>
         ))

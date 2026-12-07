@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   useActionData,
@@ -42,45 +43,35 @@ export async function action({ request }: ActionFunctionArgs) {
   };
 }
 export default function Contact() {
+  const label = useLabel();
   const x = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <p className="eyebrow">Support & partnerships</p>
-      <h1>Contact the team</h1>
-      <p className="lead">
-        Choose a topic and leave a short enquiry. Use a fictional address in
-        this local preview.
-      </p>
+      <p className="eyebrow">{label("Support & partnerships")}</p>
+      <h1>{label("Contact the team")}</h1>
+      <p className="lead">{label("Choose a topic and leave a short enquiry. Use a fictional address in this local preview.")}</p>
       {result?.ok ? (
         <div className="notice" role="status">
-          {result.message}
+          {label(result.message)}
         </div>
       ) : (
         <Form method="post">
           <input type="hidden" name="key" value={x.key} />
-          <label>
-            Topic
-            <select name="topic" defaultValue={x.topic ?? "support"}>
-              <option value="support">Support</option>
-              <option value="partnership">Business partnerships</option>
-              <option value="subscription">Subscription enquiry</option>
+          <label>{label("Topic")}<select name="topic" defaultValue={x.topic ?? "support"}>
+              <option value="support">{label("Support")}</option>
+              <option value="partnership">{label("Business partnerships")}</option>
+              <option value="subscription">{label("Subscription enquiry")}</option>
             </select>
           </label>
-          <label>
-            Reply email
-            <input type="email" name="email" maxLength={254} required />
+          <label>{label("Reply email")}<input type="email" name="email" maxLength={254} required />
           </label>
-          <label>
-            Subject
-            <input name="subject" minLength={4} maxLength={140} required />
+          <label>{label("Subject")}<input name="subject" minLength={4} maxLength={140} required />
           </label>
           <label className="check">
-            <input type="checkbox" name="consent" value="yes" required /> I
-            agree to store this enquiry for follow-up.
-          </label>
+            <input type="checkbox" name="consent" value="yes" required />{label("I agree to store this enquiry for follow-up.")}</label>
           {result && <p role="alert">{result.message}</p>}
-          <button className="button">Submit enquiry →</button>
+          <button className="button">{label("Submit enquiry →")}</button>
         </Form>
       )}
     </section>

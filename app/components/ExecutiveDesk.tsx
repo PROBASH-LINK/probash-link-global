@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { lessons } from "../config/executive-lessons";
+import { curriculum } from "../config/executive-curriculum";
 import {
   counts,
   operatingMetrics,
   type Report,
 } from "../core/executive-report";
-import { useLabel } from "./Language";
+import { Language, useLabel } from "./Language";
 type Org = { id: string; name: string };
 import type { demandSummary } from "../core/demand-summary";
 type Props = {
@@ -45,6 +45,8 @@ function PersonalTools({ person }: { person: string }) {
   const [choice, setChoice] = useState(0);
   const [answer, setAnswer] = useState<number | null>(null);
   const [passed, setPassed] = useState<string[]>([]);
+  const locale = useContext(Language);
+  const lessons = curriculum(locale);
   const lesson = lessons[choice];
   const key = "plg.exec." + person;
   useEffect(() => {
@@ -74,7 +76,7 @@ function PersonalTools({ person }: { person: string }) {
     setPassed(
       saved(
         ".lessons",
-        lessons.map((x) => x.id),
+        curriculum("bn").map((x) => x.id),
       ),
     );
   }, [key]);
@@ -90,12 +92,13 @@ function PersonalTools({ person }: { person: string }) {
       <section id="agenda" className="deskPanel">
         <p className="eyebrow">{day}</p>
         <h2>{text("Daily planner")}</h2>
-        <p>Choose priorities for today on this device.</p>
+        <p>{text("Choose priorities for today on this device.")}</p>
         {activities.map(([id, label]) => (
           <div className="planRow" key={id}>
             <label>
               <input
                 type="checkbox"
+                disabled={!day}
                 checked={plan.includes(id)}
                 onChange={(e) => {
                   const next = e.target.checked
@@ -105,24 +108,25 @@ function PersonalTools({ person }: { person: string }) {
                   save(".plan." + day, next);
                 }}
               />
-              {label}
+              {text(label)}
             </label>
-            <a href={"#" + id} aria-label={"Open " + label}>
+            <a href={"#" + id} aria-label={text(label)}>
               ↗
             </a>
           </div>
         ))}
       </section>
       <section id="learning" className="deskPanel">
-        <p className="eyebrow">Personal executive academy</p>
+        <p className="eyebrow">{text("Personal executive academy")}</p>
         <h2>{text("Learning journal")}</h2>
         <p>
-          Completed on this device · {passed.length} / {lessons.length}
+          {text("Completed on this device")} · {passed.length} /{" "}
+          {lessons.length}
         </p>
         <label>
-          Lesson{" "}
+          {text("Lesson")}{" "}
           <select
-            lang="bn"
+            lang={locale}
             value={choice}
             onChange={(e) => {
               setChoice(Number(e.target.value));
@@ -136,8 +140,8 @@ function PersonalTools({ person }: { person: string }) {
             ))}
           </select>
         </label>
-        <details lang="bn" key={lesson.id}>
-          <summary>পাঠ ও অনুশীলন খুলুন</summary>
+        <details lang={locale} key={lesson.id}>
+          <summary>{text("Open lesson and exercise")}</summary>
           <p>{lesson.concept}</p>
           <p>{lesson.exercise}</p>
           <strong>{lesson.question}</strong>
@@ -161,8 +165,8 @@ function PersonalTools({ person }: { person: string }) {
           {answer !== null && (
             <p role="status">
               {answer === lesson.correct
-                ? "সঠিক উত্তর। পাঠ সম্পন্ন হয়েছে।"
-                : "পাঠটি দেখে আবার চেষ্টা করুন।"}
+                ? text("Correct. Lesson completed.")
+                : text("Review the lesson and try again.")}
             </p>
           )}
         </details>
@@ -206,8 +210,8 @@ export function ExecutiveDesk(p: Props) {
       <aside className="deskRail">
         <button
           type="button"
-          title={rail ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
+          title={text(rail ? "Expand sidebar" : "Collapse sidebar")}
+          aria-label={text(rail ? "Expand sidebar" : "Collapse sidebar")}
           aria-expanded={!rail}
           onClick={() => {
             setRail(!rail);
@@ -228,21 +232,21 @@ export function ExecutiveDesk(p: Props) {
           className="drawerToggle"
           onClick={() => drawer.current?.showModal()}
         >
-          Workspace menu
+          {text("Workspace menu")}
         </button>
         <dialog
-          aria-label="Workspace navigation"
+          aria-label={text("Workspace navigation")}
           ref={drawer}
           className="deskDrawer"
         >
           <button type="button" onClick={() => drawer.current?.close()}>
-            Close menu
+            {text("Close menu")}
           </button>
           {links}
         </dialog>
         <section id="overview" className="officeBanner">
           {p.photo ? (
-            <img src="/account/photo" alt="Your profile" />
+            <img src="/account/photo" alt={text("Your profile")} />
           ) : (
             <div className="officeMark" aria-hidden="true">
               {p.title.startsWith("Founder")
@@ -256,7 +260,7 @@ export function ExecutiveDesk(p: Props) {
             <p className="officeKicker">{text("Executive workspace")}</p>
             <h1>{p.title}</h1>
             {p.name && <p>{p.name}</p>}
-            <Link to="/account">Profile &amp; security →</Link>
+            <Link to="/account">{text("Profile & security")} →</Link>
           </div>
         </section>
         <div className="deskMetrics">
@@ -272,12 +276,12 @@ export function ExecutiveDesk(p: Props) {
           ))}
         </div>
         <section id="portfolio" className="deskPanel">
-          <p className="eyebrow">Organization portfolio</p>
+          <p className="eyebrow">{text("Organization portfolio")}</p>
           <h2>{text("Management & intelligence")}</h2>
           {p.organizations.length ? (
             <>
               <label>
-                Organization
+                {text("Organization")}
                 <select
                   value={org}
                   onChange={(e) =>
@@ -296,46 +300,48 @@ export function ExecutiveDesk(p: Props) {
               </label>
               <div className="deskLinks">
                 <Link to={"/executive/reports/" + org}>
-                  Business intelligence &amp; exports
+                  {text("Business intelligence & exports")}
                 </Link>
                 <Link to={"/executive/fee-policies/" + org}>
-                  Financial policies
+                  {text("Financial policies")}
                 </Link>
                 {p.memberships.some((o) => o.id === org) && (
                   <Link to={"/organization/" + org}>
-                    Open assigned operations
+                    {text("Open assigned operations")}
                   </Link>
                 )}
                 {p.shortcuts.map((s) => (
                   <Link to={"/organization/" + org + "/" + s.path} key={s.path}>
-                    {s.label}
+                    {text(s.label)}
                   </Link>
                 ))}
               </div>
             </>
           ) : (
-            <p>No organizations available.</p>
+            <p>{text("No organizations available.")}</p>
           )}
           <div className="deskLinks">
-            <Link to="/workspace">All assigned workspaces</Link>
-            <Link to="/account/security">Security settings</Link>
-            <Link to="/account">Security activity</Link>
+            <Link to="/workspace">{text("All assigned workspaces")}</Link>
+            <Link to="/account/security">{text("Security settings")}</Link>
+            <Link to="/account">{text("Security activity")}</Link>
           </div>
         </section>
-        <section className="deskPanel" aria-label="Latest report">
+        <section className="deskPanel" aria-label={text("Latest report")}>
           <h2>{text("Operating overview")}</h2>
           {p.reportUnavailable ? (
-            <p role="status">The saved report is temporarily unavailable.</p>
+            <p role="status">
+              {text("The saved report is temporarily unavailable.")}
+            </p>
           ) : p.snapshot?.metrics ? (
             <>
               <p>
-                {p.snapshot.first_day} — {p.snapshot.last_day} UTC · Latest
-                saved report
+                {p.snapshot.first_day} — {p.snapshot.last_day} UTC ·{" "}
+                {text("Latest saved report")}
               </p>
               <dl className="reportGrid">
                 {counts.map(([key, label]) => (
                   <div key={key}>
-                    <dt>{label}</dt>
+                    <dt>{text(label)}</dt>
                     <dd>{p.snapshot!.metrics![key]}</dd>
                   </div>
                 ))}
@@ -343,17 +349,17 @@ export function ExecutiveDesk(p: Props) {
               <div className="reportBars">
                 {(p.snapshot.metrics.operating ?? []).map((row) => (
                   <div key={row.id + row.unit}>
-                    <b>{operatingMetrics[row.id][0]}</b>
+                    <b>{text(operatingMetrics[row.id][0])}</b>
                     <span>
                       {row.value === null
-                        ? "Unavailable"
+                        ? text("Unavailable")
                         : row.value + " " + row.unit}
                     </span>
                     {row.value !== null &&
                       row.unit === "%" &&
                       Number.isFinite(Number(row.value)) && (
                         <meter
-                          aria-label={operatingMetrics[row.id][0]}
+                          aria-label={text(operatingMetrics[row.id][0])}
                           min="0"
                           max="100"
                           value={Number(row.value)}
@@ -366,11 +372,12 @@ export function ExecutiveDesk(p: Props) {
                 (row) => row.id === "stage_late" && Number(row.value) > 0,
               ) && (
                 <p className="notice">
-                  Processing deadlines were missed in this reporting period.
-                  Review the case history and report dates.
+                  {text(
+                    "Processing deadlines were missed in this reporting period. Review the case history and report dates.",
+                  )}
                 </p>
               )}
-              <h3>Reconciled balances</h3>
+              <h3>{text("Reconciled balances")}</h3>
               {p.snapshot.metrics.ledger.length ? (
                 <ul>
                   {p.snapshot.metrics.ledger.map((row) => (
@@ -380,38 +387,41 @@ export function ExecutiveDesk(p: Props) {
                   ))}
                 </ul>
               ) : (
-                <p>No reconciled entries in this period.</p>
+                <p>{text("No reconciled entries in this period.")}</p>
               )}
               <Link
                 to={"/executive/reports/" + org + "?report=" + p.snapshot.id}
               >
-                Open this report and export
+                {text("Open this report and export")}
               </Link>
             </>
           ) : (
-            <p>No saved report for the selected organization.</p>
+            <p>{text("No saved report for the selected organization.")}</p>
           )}
         </section>
         {(p.demand || p.demandUnavailable) && (
           <section className="deskPanel">
             <h2>{text("Country and profession demand")}</h2>
             <p>
-              Employer-requested positions grouped by the country workflow and
-              advertised profession.
+              {text(
+                "Employer-requested positions grouped by the country workflow and advertised profession.",
+              )}
             </p>
             {p.demandUnavailable ? (
-              <p role="status">Demand records are temporarily unavailable.</p>
+              <p role="status">
+                {text("Demand records are temporarily unavailable.")}
+              </p>
             ) : p.demand?.length ? (
               <div className="scrollTable">
                 <table>
-                  <caption>Positions by decision</caption>
+                  <caption>{text("Positions by decision")}</caption>
                   <thead>
                     <tr>
-                      <th>Country workflow</th>
-                      <th>Profession</th>
-                      <th>Approved</th>
-                      <th>Awaiting review</th>
-                      <th>Declined</th>
+                      <th>{text("Country workflow")}</th>
+                      <th>{text("Profession")}</th>
+                      <th>{text("Approved")}</th>
+                      <th>{text("Awaiting review")}</th>
+                      <th>{text("Declined")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -428,11 +438,11 @@ export function ExecutiveDesk(p: Props) {
                 </table>
               </div>
             ) : (
-              <p>No employer demands recorded.</p>
+              <p>{text("No employer demands recorded.")}</p>
             )}
           </section>
         )}
-        <PersonalTools person={p.person} />
+        <PersonalTools key={p.person} person={p.person} />
         <section id="governance" className="deskPanel">
           {p.children}
         </section>

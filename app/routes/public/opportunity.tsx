@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   useLoaderData,
@@ -47,31 +48,27 @@ export async function action(args: ActionFunctionArgs) {
   return redirect("/track", { headers });
 }
 export default function Opportunity() {
+  const label = useLabel();
   const x = useLoaderData<typeof loader>();
   const [search] = useSearchParams();
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <p className="eyebrow">
-        {x.kind === "jobs" ? "Overseas opportunity" : "Corporate opportunity"}
+        {x.kind === "jobs" ? label("Overseas opportunity") : label("Corporate opportunity")}
       </p>
-      <Link className="back" to={{pathname:"/"+x.kind,search:search.toString()}}>← Back to results</Link>
+      <Link className="back" to={{pathname:"/"+x.kind,search:search.toString()}}>{label("← Back to results")}</Link>
       <h1>{x.title}</h1>
       <p>
         {x.organization} · {x.location}
       </p>
       <p className="lead">{x.summary}</p>
       <Form method="post">
-        <label>
-          Application statement
-          <textarea name="statement" minLength={10} maxLength={3000} required />
+        <label>{label("Application statement")}<textarea name="statement" minLength={10} maxLength={3000} required />
         </label>
-        <p>
-          A verified account is required. Use synthetic information in this
-          preview.
-        </p>
-        {result && <p role="alert">{result.error}</p>}
-        <button className="button">Submit application</button>
+        <p>{label("A verified account is required. Use synthetic information in this preview.")}</p>
+        {result && <p role="alert">{label(result.error)}</p>}
+        <button className="button">{label("Submit application")}</button>
       </Form>
     </section>
   );

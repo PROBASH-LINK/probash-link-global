@@ -24,7 +24,7 @@ export function MarketSearch({
           type="search"
           name="q"
           defaultValue={params.get("q") ?? ""}
-          placeholder="Role, location or agency"
+          placeholder={label("Role, location or agency")}
         />
       </label>
       {action === "/jobs" && (
@@ -32,7 +32,7 @@ export function MarketSearch({
           <label>
             {t("Destination", "গন্তব্য", "الوجهة")}
             <select name="country" defaultValue={params.get("country") ?? ""}>
-              <option value="">All destinations</option>
+              <option value="">{label("All destinations")}</option>
               {destinations.map((d) => (
                 <option key={d.id} value={d.id}>
                   {label(d.name)}
@@ -46,7 +46,7 @@ export function MarketSearch({
               name="profession"
               defaultValue={params.get("profession") ?? ""}
             >
-              <option value="">All professions</option>
+              <option value="">{label("All professions")}</option>
               {professions.map((p) => (
                 <option key={p.id} value={p.id}>
                   {label(p.name)}

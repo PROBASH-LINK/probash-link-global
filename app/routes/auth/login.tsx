@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   Link,
@@ -83,72 +84,55 @@ export async function action({ request }: ActionFunctionArgs) {
   return redirect(result.url, { headers });
 }
 export default function Login() {
+  const text = useLabel();
   const { available, google, reason } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <p className="eyebrow">Identity & access</p>
-      <h1>Secure login</h1>
-      <p className="lead">
-        Sign in to track applications and access the workspaces assigned to your
-        account.
-      </p>
-      {reason === "confirm_email" && <p role="status">Open the verification email for your account, then return to sign in.</p>}
+      <p className="eyebrow">{text("Identity & access")}</p>
+      <h1>{text("Secure login")}</h1>
+      <p className="lead">{text("Sign in to track applications and access the workspaces assigned to your account.")}</p>
+      {reason === "confirm_email" && <p role="status">{text("Open the verification email for your account, then return to sign in.")}</p>}
       {reason === "invite" && (
-        <p role="status">Continue with your invited email address to sign in.</p>
+        <p role="status">{text("Continue with your invited email address to sign in.")}</p>
       )}
       {reason === "invite_expired" && (
-        <p role="alert">The email link has expired. Request a fresh sign-in link.</p>
+        <p role="alert">{text("The email link has expired. Request a fresh sign-in link.")}</p>
       )}
       {reason === "oauth" && (
-        <p role="alert">
-          Google sign-in was interrupted. Return to this page to try again.
-        </p>
+        <p role="alert">{text("Google sign-in was interrupted. Return to this page to try again.")}</p>
       )}
       <Form method="post">
-        <button className="button" disabled={!google}>
-          Continue with Google
-        </button>
-        {available && !google && <p>Google sign-in is currently unavailable. Use email sign-in below.</p>}
+        <button className="button" disabled={!google}>{text("Continue with Google")}</button>
+        {available && !google && <p>{text("Google sign-in is currently unavailable. Use email sign-in below.")}</p>}
         {!available && (
-          <p className="notice">
-            Sign-in is unavailable until the isolated development identity
-            service is connected.
-          </p>
+          <p className="notice">{text("Sign-in is unavailable until the isolated development identity service is connected.")}</p>
         )}
-        {result && <p role="alert">{result.error}</p>}
+        {result && <p role="alert">{text(result.error)}</p>}
       </Form>
       {available && (
         <>
-          <h2>Email sign-in</h2>
+          <h2>{text("Email sign-in")}</h2>
           <Form method="post">
-            <label>
-              Email
-              <input
+            <label>{text("Email")}<input
                 type="email"
                 name="email"
                 autoComplete="username"
                 required
               />
             </label>
-            <label>
-              Password
-              <input
+            <label>{text("Password")}<input
                 type="password"
                 name="password"
                 autoComplete="current-password"
               />
             </label>
-            <button name="intent" value="password">
-              Sign in with password
-            </button>
-            <button name="intent" value="email_link">
-              Email a sign-in or recovery link
-            </button>
+            <button name="intent" value="password">{text("Sign in with password")}</button>
+            <button name="intent" value="email_link">{text("Email a sign-in or recovery link")}</button>
           </Form>
         </>
       )}
-      <Link to="/contact">Contact support →</Link>
+      <Link to="/contact">{text("Contact support")} →</Link>
     </section>
   );
 }

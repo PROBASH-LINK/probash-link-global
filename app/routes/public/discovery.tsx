@@ -33,6 +33,15 @@ import { useLabel } from "../../components/Language";
 export default function Discovery() {
   const label = useLabel();
   const { kind, item, rows, filter } = useLoaderData<typeof loader>();
+  const groups =
+    kind === "countries" && item
+      ? professions
+          .map((field) => ({
+            ...field,
+            count: rows.filter((row) => field.terms.test(row.title)).length,
+          }))
+          .filter((field) => field.count > 0)
+      : [];
   const title =
     kind === "countries" ? "Country directory" : "Profession directory";
   return (
@@ -68,6 +77,20 @@ export default function Discovery() {
                 "Official country statistics and authority reports are awaiting verified sources.",
               )}
             </p>
+          )}
+          {groups.length > 0 && (
+            <section aria-label={label("Openings by profession")}>
+              <h3>{label("Openings by profession")}</h3>
+              <ul className="countryBreakdown">
+                {groups.map((group) => (
+                  <li key={group.id}>
+                    <Link to={"/jobs?" + filter + "&profession=" + group.id}>
+                      {label(group.name)} <strong>{group.count}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {rows.length ? (
             <ul className="linklist">

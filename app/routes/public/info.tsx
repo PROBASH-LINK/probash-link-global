@@ -28,8 +28,9 @@ export function loader({ params, request }: LoaderFunctionArgs) {
   if (key === "work-permits" && country)
     return {
       ...pages[key],
+      destination: country.name,
       links: [
-        ["Browse openings in " + country.name, "/jobs" + query],
+        ["Browse openings in", "/jobs" + query],
         ["My employment cases", "/track/cases"],
       ],
     };
@@ -45,9 +46,7 @@ export default function Info() {
   const p = useLoaderData<typeof loader>();
   return (
     <section className="wrap page narrow">
-      <Link className="back" to="/services">
-        ← Service directory
-      </Link>
+      <Link className="back" to="/services">{label("← Service directory")}</Link>
       {"image" in p && typeof p.image === "string" && (
         <img
           className="serviceCover"
@@ -58,9 +57,9 @@ export default function Info() {
       <h1>{label(p.title)}</h1>
       <p className="lead">{label(p.intro)}</p>
       <div className="linklist">
-        {p.links.map(([label, to]) => (
+        {p.links.map(([name, to]) => (
           <Link to={to} key={to}>
-            {label} →
+            {label(name)}{name === "Browse openings in" && "destination" in p && typeof p.destination === "string" ? " " + label(p.destination) : ""} →
           </Link>
         ))}
       </div>

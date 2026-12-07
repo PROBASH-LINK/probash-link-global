@@ -65,7 +65,14 @@ test("hosted private files allow each owner and hide each peer's objects", { ski
   for (const owner of [a,b]) await owner.upload();
   for (const [owner, peer] of [[a,b],[b,a]]) {
     const own = await owner.sign(owner.path);
-    assert.ok(own.ok && typeof (await own.json()).signedURL === "string", "Owner signing failed");
+    assert.ok(own.ok, "Owner signing failed");
+    const { signedURL } = await own.json();
+    const url = ownerSignedUrl(signedURL, owner.path);
+    const signedRead = await fetch(url, {
+      credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10000),
+    }).catch(() => { throw new Error("Signed object download unavailable"); });
+    assert.ok(signedRead.ok, "Signed object download failed");
+    assert.ok(await signedRead.text() === owner.content, "Signed object content differs");
     assert.ok((await owner.list(owner.prefix,owner.name)).some(f => f.name === owner.name), "Own QA file is missing");
     assert.ok((await owner.list(peer.prefix,peer.name)).length === 0, "A peer object was listed");
     const ownRead = await owner.read(owner.path);
@@ -79,4 +86,27 @@ test("hosted private files allow each owner and hide each peer's objects", { ski
     const payload = await other.json();
     assert.ok(!payload.signedURL && !payload.signedUrl, "A peer URL was issued");
   }
+});
+
+function ownerSignedUrl(value, path) {
+  assert.ok(typeof value === "string" && value.length > 0, "Missing signed link");
+  const prefix = "/storage/v1/object/sign/global-private-applications/";
+  let url;
+  try {
+    url = new URL(value.startsWith("/object/") ? "/storage/v1" + value : value, project);
+  } catch { throw new Error("Invalid signed object link"); }
+  assert.ok(url.origin === project && !url.username && !url.password &&
+    url.pathname === prefix + path && !url.hash && url.searchParams.get("token"),
+    "Signed link must identify the designated dev object");
+  return url;
+}
+
+test("owner signed links resolve to the expected dev object for both Storage link formats", () => {
+  const path = "qa/app/synthetic.pdf";
+  const resource = "/object/sign/global-private-applications/" + path + "?token=synthetic";
+  const full = project + "/storage/v1" + resource;
+  assert.equal(ownerSignedUrl(resource, path).href, full);
+  assert.equal(ownerSignedUrl(full, path).href, full);
+  assert.throws(() => ownerSignedUrl(resource, "qa/other/synthetic.pdf"));
+  assert.throws(() => ownerSignedUrl("https://example.invalid/storage/v1" + resource, path));
 });

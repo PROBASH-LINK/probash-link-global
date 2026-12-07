@@ -25,3 +25,8 @@ it("exports operating units and unavailable values without turning missing denom
  metrics:{leads:0,successful:0,resolved:0,disputes:0,ledger:[],operating:[{id:"spend",unit:"USD",value:"42.50"},{id:"conversion",unit:"%",value:null}]}}]});
  const body=await (await loader(args)).text();expect(body).toContain("USD,,42.50");expect(body).toContain("(%),,,Unavailable");
 });
+
+it("does not export a different snapshot when the selected report is missing", async () => {
+  rpc.mockResolvedValue({data:[{id: org, metrics: {}}]});
+  await expect(loader(args)).rejects.toMatchObject({init:{status:404}});
+});

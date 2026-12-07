@@ -16,7 +16,7 @@ import {
 import "./styles/site.css";
 import "./styles/aurora.css";
 import { WorkspaceFrame } from "./components/WorkspaceFrame";
-import { Language } from "./components/Language";
+import { Language, translate } from "./components/Language";
 import {
   preferences,
   labels,
@@ -87,6 +87,8 @@ export default function App() {
   const [lang, setLang] = useState<Locale>(display?.lang ?? "en");
   const [theme, setTheme] = useState<Theme>(display?.theme ?? "auto");
   const l = labels[lang];
+  const t = (label: string) => translate(label, lang);
+  const explore = useRef<HTMLDetailsElement>(null);
   function changeLang(value: Locale) {
     setLang(value);
     document.documentElement.lang = value;
@@ -113,7 +115,11 @@ export default function App() {
     <Language.Provider value={lang}>
       <header
         onKeyDown={(event) => {
-          if (event.key === "Escape" && open) {
+          if (event.key !== "Escape") return;
+          if (explore.current?.open) {
+            explore.current.open = false;
+            explore.current.querySelector("summary")?.focus();
+          } else if (open) {
             setOpen(false);
             menuButton.current?.focus();
           }
@@ -139,9 +145,9 @@ export default function App() {
               value={theme}
               onChange={(e) => changeTheme(e.target.value as Theme)}
             >
-              <option value="auto">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
+              <option value="auto">{t("System")}</option>
+              <option value="light">{t("Light")}</option>
+              <option value="dark">{t("Dark")}</option>
             </select>
           </div>
         </div>
@@ -173,7 +179,14 @@ export default function App() {
                 {l[i]}
               </NavLink>
             ))}
-            <details className="explore">
+            <details
+              className="explore"
+              ref={explore}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                  event.currentTarget.open = false;
+              }}
+            >
               <summary>{l[5]}</summary>
               <div>
                 {exploreLinks.map(([name, to]) => (
@@ -198,11 +211,11 @@ export default function App() {
         <div className="wrap footer">
           <Brand />
           <div>
-            <Link to="/about">About</Link>
-            <Link to="/directory">Agency directory</Link>
-            <Link to="/countries">Countries</Link>
-            <Link to="/subscriptions">Subscriptions</Link>
-            <Link to="/complaints">Complaints</Link>
+            <Link to="/about">{t("About")}</Link>
+            <Link to="/directory">{l[10]}</Link>
+            <Link to="/countries">{l[8]}</Link>
+            <Link to="/subscriptions">{t("Subscriptions")}</Link>
+            <Link to="/complaints">{t("Complaints")}</Link>
             <Link to="/professions">{l[9]}</Link>
             <Link to="/verify">{l[13]}</Link>
             <Link to="/contact">{l[14]}</Link>

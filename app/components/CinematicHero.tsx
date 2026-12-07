@@ -3,10 +3,11 @@ import { Link } from "react-router";
 import { serviceImages } from "../config/discovery";
 import { services } from "../config/services";
 
-import { useText } from "./Language";
+import { useLabel, useText } from "./Language";
 const slides = services.filter((s) => serviceImages[s.slug]);
 export function CinematicHero() {
   const t = useText();
+  const label = useLabel();
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -32,7 +33,17 @@ export function CinematicHero() {
   }, [paused]);
   const current = slides[slide];
   return (
-    <section className="hero cinematic" aria-label="Recruitment and travel">
+    <section
+      className="hero cinematic"
+      aria-label={label("Recruitment and travel")}
+      onFocusCapture={(event) => {
+        if (
+          !event.currentTarget.contains(event.relatedTarget) &&
+          event.target.matches(":focus-visible")
+        )
+          setPaused(true);
+      }}
+    >
       <picture>
         <img
           key={current.slug}
@@ -73,7 +84,7 @@ export function CinematicHero() {
         <div className="slideControls">
           <button
             type="button"
-            aria-label="Previous scene"
+            aria-label={label("Previous scene")}
             onClick={() => {
               setPaused(true);
               setSlide((slide + slides.length - 1) % slides.length);
@@ -81,10 +92,10 @@ export function CinematicHero() {
           >
             ←
           </button>
-          <Link to={"/" + current.slug}>{current.name}</Link>
+          <Link to={"/" + current.slug}>{label(current.name)}</Link>
           <button
             type="button"
-            aria-label="Next scene"
+            aria-label={label("Next scene")}
             onClick={() => {
               setPaused(true);
               setSlide((slide + 1) % slides.length);
@@ -97,7 +108,7 @@ export function CinematicHero() {
             aria-pressed={paused}
             onClick={() => setPaused(!paused)}
           >
-            {paused ? "Play" : "Pause"}
+            {label(paused ? "Play" : "Pause")}
           </button>
         </div>
       </div>

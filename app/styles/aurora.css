@@ -561,3 +561,89 @@ summary {
   text-align: start;
   border-bottom: 1px solid var(--rule);
 }
+
+/* Keep long institution names, translated navigation and focus visible at narrow widths. */
+.agencyBanner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  margin-block: 1rem 1.5rem;
+  border-radius: 1.25rem;
+  color: #e8edf7;
+  background:
+    radial-gradient(ellipse at 95% 10%, #195366, transparent 58%), #0b1533;
+  border-inline-start: 4px solid #c6a568;
+}
+.agencyBanner h1 {
+  margin-block: 0.5rem 0;
+  overflow-wrap: anywhere;
+  line-height: 1.16;
+}
+.agencyBanner .officeKicker {
+  color: #82e6f3;
+}
+#navigation .explore[open] > summary {
+  color: var(--accent);
+}
+#navigation :is(summary, a):focus-visible,
+.slideControls :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+:lang(bn) :is(.hero h1, .profileBanner h1, .officeBanner h1),
+:lang(ar) :is(.hero h1, .profileBanner h1, .officeBanner h1) {
+  letter-spacing: normal;
+  line-height: 1.24;
+}
+.profileBanner h1,
+.officeBanner h1 {
+  overflow-wrap: anywhere;
+}
+.deskPanel :is(select, .quizOption) {
+  max-inline-size: 100%;
+}
+.quizOption {
+  white-space: normal;
+  text-align: start;
+}
+@media (max-width: 42rem) {
+  .slideControls {
+    column-gap: 0.45rem;
+  }
+  .slideControls button {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+.countryBreakdown {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0;
+}
+.countryBreakdown a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+.countryBreakdown strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.agencyBanner ~ .linklist a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.agencyBanner ~ .linklist small {
+  color: var(--muted);
+}

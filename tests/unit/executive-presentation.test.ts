@@ -50,3 +50,22 @@ it("separates approved and requested positions by workflow version and professio
   expect(records[0]).toMatchObject({ approved: 3, pending: 1, declined: 2 });
   expect(records[1]).toMatchObject({ approved: 4 });
 });
+
+it("keeps the same lesson identity and answer in all ten translated lessons", async () => {
+  const { curriculum } = await import("../../app/config/executive-curriculum");
+  const original = curriculum("bn");
+  for (const language of ["en", "ar"] as const) {
+    const translated = curriculum(language);
+    expect(translated.map((item) => [item.id, item.correct])).toEqual(
+      original.map((item) => [item.id, item.correct]),
+    );
+    for (const [i, item] of translated.entries()) {
+      expect(item.options).toHaveLength(3);
+      for (const key of ["title", "question", "concept", "exercise"] as const) {
+        expect(item[key].trim()).not.toBe("");
+        expect(item[key]).not.toBe(original[i][key]);
+      }
+      expect(item.options[item.correct]).toBeTruthy();
+    }
+  }
+});

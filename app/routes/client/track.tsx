@@ -41,46 +41,46 @@ export default function Track() {
   return (
     <section className="wrap page">
       <div className="workspaceMast">
-        <p>Client workspace</p>
+        <p>{label("Client workspace")}</p>
         <h1>{label("Application tracking")}</h1>
-        <span>{rows.length} applications and service requests</span>
+        <span>{rows.length} {label("applications and service requests")}</span>
       </div>
       {rows.length === 0 ? (
-        <p>No applications or service requests yet.</p>
+        <p>{label("No applications or service requests yet.")}</p>
       ) : (
         <ul className="linklist">
           {rows.map((r) => (
             <li key={r.id}>
               {r.kind === "application" && (
-                <Link to={"/track/documents/" + r.id}>Private documents</Link>
+                <Link to={"/track/documents/" + r.id}>{label("Private documents")}</Link>
               )}
               <b>{r.title}</b> ·{" "}
               {r.status === "shortlisted"
-                ? "Initial review: shortlisted"
-                : r.status}{" "}
+                ? label("Initial review: shortlisted")
+                : label(r.status)}{" "}
               · {new Date(r.created_at).toISOString().slice(0, 10)}
             </li>
           ))}
         </ul>
       )}
       <div className="clientLinks">
-        <Link to="/track/hiring">My career interviews and offers →</Link>
+        <Link to="/track/hiring">{label("My career interviews and offers")} →</Link>
         <br />
-        <Link to="/track/orders">My service orders →</Link>
+        <Link to="/track/orders">{label("My service orders")} →</Link>
         <br />
         {activation && (
-          <Link to="/recruitment/activation">My recruitment activation</Link>
+          <Link to="/recruitment/activation">{label("My recruitment activation")}</Link>
         )}
-        <Link to="/track/cases">My employment cases →</Link>
+        <Link to="/track/cases">{label("My employment cases")} →</Link>
         <br />
-        <Link to="/account">Profile &amp; security</Link>
+        <Link to="/account">{label("Profile & security")}</Link>
         <br />
-        <Link to="/workspace">Open assigned workspaces →</Link>
-        <Link to="/track/appeals">My appeals</Link>
-        <Link to="/complaints">Submit a complaint</Link>
+        <Link to="/workspace">{label("Open assigned workspaces")} →</Link>
+        <Link to="/track/appeals">{label("My appeals")}</Link>
+        <Link to="/complaints">{label("Submit a complaint")}</Link>
       </div>
       <Form method="post">
-        <button>Sign out</button>
+        <button>{label("Sign out")}</button>
       </Form>
     </section>
   );

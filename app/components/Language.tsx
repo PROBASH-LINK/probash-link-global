@@ -1,3 +1,5 @@
+import { publicLabels } from "../config/public-labels";
+import { workspaceLabels } from "../config/workspace-labels";
 import { createContext, useContext } from "react";
 import type { Locale } from "../config/presentation";
 export const Language = createContext<Locale>("en");
@@ -8,6 +10,8 @@ export function useText() {
 }
 
 const translations: Record<string, readonly [string, string]> = {
+  ...workspaceLabels,
+  ...publicLabels,
   "Service directory": ["সেবা তালিকা", "دليل الخدمات"],
   "How can we help?": ["কোন সেবাটি প্রয়োজন?", "كيف يمكننا مساعدتك؟"],
   "Explore destinations": ["গন্তব্য বেছে নিন", "استكشف الوجهات"],
@@ -215,6 +219,170 @@ const translations: Record<string, readonly [string, string]> = {
   "Search openings": ["নিয়োগ খুঁজুন", "ابحث عن وظائف"],
   "Work permit services": ["ওয়ার্ক পারমিট সেবা", "خدمات تصاريح العمل"],
   "Find an agency": ["এজেন্সি খুঁজুন", "ابحث عن وكالة"],
+  "Choose priorities for today on this device.": [
+    "আজকের অগ্রাধিকার এই ডিভাইসে বেছে নিন।",
+    "اختر أولويات اليوم على هذا الجهاز.",
+  ],
+  "Review pending decisions": [
+    "অপেক্ষমাণ সিদ্ধান্ত দেখুন",
+    "راجع القرارات المعلقة",
+  ],
+  "Review organization reports": [
+    "প্রতিষ্ঠানের প্রতিবেদন দেখুন",
+    "راجع تقارير المؤسسة",
+  ],
+  "Complete a learning exercise": [
+    "একটি অনুশীলন শেষ করুন",
+    "أكمل تمرينًا تعليميًا",
+  ],
+  "Personal executive academy": [
+    "নির্বাহীদের ব্যক্তিগত একাডেমি",
+    "الأكاديمية التنفيذية الشخصية",
+  ],
+  "Completed on this device": ["এই ডিভাইসে সম্পন্ন", "اكتملت على هذا الجهاز"],
+  Lesson: ["পাঠ", "الدرس"],
+  "Open lesson and exercise": ["পাঠ ও অনুশীলন খুলুন", "افتح الدرس والتمرين"],
+  "Correct. Lesson completed.": [
+    "সঠিক উত্তর। পাঠ সম্পন্ন হয়েছে।",
+    "إجابة صحيحة. اكتمل الدرس.",
+  ],
+  "Review the lesson and try again.": [
+    "পাঠটি দেখে আবার চেষ্টা করুন।",
+    "راجع الدرس وحاول مجددًا.",
+  ],
+  "Workspace menu": ["কর্মক্ষেত্রের মেনু", "قائمة مساحة العمل"],
+  "Workspace navigation": ["কর্মক্ষেত্রের নেভিগেশন", "التنقل في مساحة العمل"],
+  "Close menu": ["মেনু বন্ধ করুন", "أغلق القائمة"],
+  "Expand sidebar": ["পাশের মেনু বড় করুন", "وسّع القائمة الجانبية"],
+  "Collapse sidebar": ["পাশের মেনু ছোট করুন", "اطوِ القائمة الجانبية"],
+  "Your profile": ["আপনার প্রোফাইল", "ملفك الشخصي"],
+  "Profile & security": ["প্রোফাইল ও নিরাপত্তা", "الملف الشخصي والأمان"],
+  Organization: ["প্রতিষ্ঠান", "المؤسسة"],
+  "Business intelligence & exports": [
+    "ব্যবসায়িক বিশ্লেষণ ও রপ্তানি",
+    "تحليلات الأعمال والتصدير",
+  ],
+  "Financial policies": ["আর্থিক নীতিমালা", "السياسات المالية"],
+  "Open assigned operations": ["নির্ধারিত কার্যক্রম খুলুন", "افتح العمليات المسندة"],
+  "No organizations available.": [
+    "কোনো প্রতিষ্ঠান পাওয়া যায়নি।",
+    "لا توجد مؤسسات متاحة.",
+  ],
+  "All assigned workspaces": [
+    "আমার নির্ধারিত কর্মক্ষেত্র",
+    "جميع مساحات العمل المسندة",
+  ],
+  "Security settings": ["নিরাপত্তা সেটিংস", "إعدادات الأمان"],
+  "Security activity": ["নিরাপত্তা কার্যক্রম", "نشاط الأمان"],
+  "Latest report": ["সর্বশেষ প্রতিবেদন", "أحدث تقرير"],
+  "The saved report is temporarily unavailable.": [
+    "সংরক্ষিত প্রতিবেদনটি এখন পাওয়া যাচ্ছে না।",
+    "التقرير المحفوظ غير متاح مؤقتًا.",
+  ],
+  "Latest saved report": ["সর্বশেষ সংরক্ষিত প্রতিবেদন", "أحدث تقرير محفوظ"],
+  Unavailable: ["তথ্য পাওয়া যায়নি", "غير متاح"],
+  "Processing deadlines were missed in this reporting period. Review the case history and report dates.":
+    [
+      "এই সময়ে প্রসেসিংয়ের সময়সীমা অতিক্রান্ত হয়েছে। কেসের ইতিহাস ও প্রতিবেদনের তারিখ দেখুন।",
+      "فاتت مواعيد إنجاز خلال هذه الفترة. راجع سجل الحالات وتواريخ التقرير.",
+    ],
+  "Reconciled balances": ["মিলিয়ে দেখা স্থিতি", "الأرصدة المطابقة"],
+  "No reconciled entries in this period.": [
+    "এই সময়ে মিলিয়ে দেখা কোনো এন্ট্রি নেই।",
+    "لا توجد قيود مطابقة في هذه الفترة.",
+  ],
+  "Open this report and export": [
+    "প্রতিবেদন খুলুন ও রপ্তানি করুন",
+    "افتح التقرير وصدّره",
+  ],
+  "No saved report for the selected organization.": [
+    "নির্বাচিত প্রতিষ্ঠানের সংরক্ষিত প্রতিবেদন নেই।",
+    "لا يوجد تقرير محفوظ للمؤسسة المحددة.",
+  ],
+  "Employer-requested positions grouped by the country workflow and advertised profession.":
+    [
+      "দেশের প্রক্রিয়া ও বিজ্ঞাপিত পেশা অনুযায়ী নিয়োগকর্তার চাহিদাপত্রের পদসংখ্যা।",
+      "الوظائف المطلوبة من أصحاب العمل حسب مسار الدولة والمهنة المعلنة.",
+    ],
+  "Demand records are temporarily unavailable.": [
+    "চাহিদাপত্রের তথ্য এখন পাওয়া যাচ্ছে না।",
+    "سجلات الطلب على العمالة غير متاحة مؤقتًا.",
+  ],
+  "Positions by decision": ["সিদ্ধান্তভিত্তিক পদসংখ্যা", "الوظائف حسب القرار"],
+  "Country workflow": ["দেশভিত্তিক প্রক্রিয়া", "مسار الدولة"],
+  Profession: ["পেশা", "المهنة"],
+  Approved: ["অনুমোদিত", "معتمد"],
+  "Awaiting review": ["পর্যালোচনার অপেক্ষায়", "قيد المراجعة"],
+  Declined: ["প্রত্যাখ্যাত", "مرفوض"],
+  "No employer demands recorded.": [
+    "নিয়োগকর্তার চাহিদাপত্র নথিভুক্ত নেই।",
+    "لا توجد طلبات توظيف مسجلة.",
+  ],
+  "New CRM leads": ["নতুন সম্ভাব্য গ্রাহক", "عملاء محتملون جدد"],
+  "Successful employment closures": [
+    "সফল কর্মসংস্থানের নিষ্পত্তি",
+    "حالات توظيف ناجحة مغلقة",
+  ],
+  "Cases closed with a resolution": [
+    "প্রতিকারের মাধ্যমে নিষ্পত্তি",
+    "حالات مغلقة بتسوية",
+  ],
+  "Complaints raised": ["দাখিল করা অভিযোগ", "الشكاوى المقدمة"],
+  "Campaign leads": [
+    "প্রচারণা থেকে আসা সম্ভাব্য গ্রাহক",
+    "عملاء الحملات المحتملون",
+  ],
+  "Campaign lead conversion": ["প্রচারণার গ্রাহক রূপান্তর", "تحويل عملاء الحملات"],
+  "Recorded attendance": ["নথিভুক্ত উপস্থিতি", "الحضور المسجل"],
+  "Reviewed staff measures": ["পর্যালোচিত কর্মফল", "مقاييس الموظفين المراجعة"],
+  "Staff targets met": ["পূরণকৃত কর্মী লক্ষ্য", "أهداف الموظفين المحققة"],
+  "Training certificates issued": [
+    "ইস্যু করা প্রশিক্ষণ সনদ",
+    "شهادات التدريب الصادرة",
+  ],
+  "Recruitment cases opened": ["নতুন নিয়োগ কেস", "حالات التوظيف المفتوحة"],
+  "Processing deadlines missed": [
+    "অতিক্রান্ত প্রসেসিং সময়সীমা",
+    "مواعيد المعالجة الفائتة",
+  ],
+  "Approved overseas positions": [
+    "অনুমোদিত বিদেশি পদ",
+    "الوظائف الخارجية المعتمدة",
+  ],
+  "Recorded advertising spend": [
+    "নথিভুক্ত বিজ্ঞাপন ব্যয়",
+    "الإنفاق الإعلاني المسجل",
+  ],
+  "Saved reports": ["সংরক্ষিত প্রতিবেদন", "التقارير المحفوظة"],
+  "Organization report": ["প্রতিষ্ঠানের প্রতিবেদন", "تقرير المؤسسة"],
+  "Organization reference": ["প্রতিষ্ঠানের রেফারেন্স", "مرجع المؤسسة"],
+  "Snapshot taken": ["প্রতিবেদন সংরক্ষণের সময়", "وقت حفظ التقرير"],
+  "Operating indicators": ["কার্যক্রমের সূচক", "مؤشرات التشغيل"],
+  "Reconciled ledger": ["মিলিয়ে দেখা খতিয়ান", "دفتر القيود المطابقة"],
+  "All reports": ["সব প্রতিবেদন", "جميع التقارير"],
+  "Download report CSV": ["প্রতিবেদন CSV ডাউনলোড করুন", "نزّل التقرير بصيغة CSV"],
+  "First day (UTC)": ["শুরুর তারিখ (UTC)", "أول يوم (UTC)"],
+  "Last day (UTC)": ["শেষ তারিখ (UTC)", "آخر يوم (UTC)"],
+  "Save report": ["প্রতিবেদন সংরক্ষণ করুন", "احفظ التقرير"],
+  "No saved reports for this organization.": [
+    "এই প্রতিষ্ঠানের সংরক্ষিত প্রতিবেদন নেই।",
+    "لا توجد تقارير محفوظة لهذه المؤسسة.",
+  ],
+  "These indicators were not collected in this saved report.": [
+    "এই সংরক্ষিত প্রতিবেদনে সূচকগুলো সংগ্রহ করা হয়নি।",
+    "لم تُجمع هذه المؤشرات لهذا التقرير المحفوظ.",
+  ],
+  About: ["পরিচিতি", "نبذة عنا"],
+  Subscriptions: ["সাবস্ক্রিপশন", "الاشتراكات"],
+  Complaints: ["অভিযোগ", "الشكاوى"],
+  System: ["ডিভাইসের সেটিংস", "إعدادات الجهاز"],
+  Light: ["হালকা", "فاتح"],
+  Dark: ["গাঢ়", "داكن"],
+  "Previous scene": ["আগের দৃশ্য", "المشهد السابق"],
+  "Next scene": ["পরের দৃশ্য", "المشهد التالي"],
+  Pause: ["বিরতি", "إيقاف مؤقت"],
+  Play: ["চালু করুন", "تشغيل"],
+  "Recruitment and travel": ["নিয়োগ ও ভ্রমণ", "التوظيف والسفر"],
 };
 export function translate(label: string, lang: Locale) {
   return lang === "en"

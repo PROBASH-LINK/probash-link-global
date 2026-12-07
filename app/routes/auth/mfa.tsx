@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   Link,
@@ -78,48 +79,46 @@ export async function action({ request }: ActionFunctionArgs) {
   return redirect(next === "executive" ? "/executive" : "/auth/mfa", { headers });
 }
 export default function MFA() {
+  const text = useLabel();
   const current = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   const navigation = useNavigation();
   const verification = useFetcher<typeof action>();
   const setup = !current.verified && !current.factors.length ? r?.setup : null;
   const factors = setup
-    ? [{ id: setup.factor, name: "New authenticator" }]
+    ? [{ id: setup.factor, name: text("New authenticator") }]
     : current.factors;
   return (
     <section className="wrap page narrow">
-      <Link to="/workspace">← My workspaces</Link>
-      <h1>Authenticator verification</h1>
+      <Link to="/workspace">← {text("My workspaces")}</Link>
+      <h1>{text("Authenticator verification")}</h1>
       <p>
         {current.verified
-          ? "This session has passed MFA."
-          : "Executive approvals require an authenticator verification."}
+          ? text("This session has passed MFA.")
+          : text("Executive approvals require an authenticator verification.")}
       </p>
-      {current.verified && <Link to="/account">Continue to profile and account setup</Link>}
-      {verification.data ? <p role="status">{verification.data.message}</p> :
-        r && !current.verified && <p role="status">{r.message}</p>}
+      {current.verified && <Link to="/account">{text("Continue to profile and account setup")}</Link>}
+      {verification.data ? <p role="status">{text(verification.data.message)}</p> :
+        r && !current.verified && <p role="status">{text(r.message)}</p>}
       {setup && (
         <>
           {setup.qr && <img
             src={setup.qr}
-            alt="Scan with your authenticator app"
+            alt={text("Scan with your authenticator app")}
             width="220"
             height="220"
             style={{ backgroundColor: "white", padding: 12, maxWidth: "100%", height: "auto" }}
           />}
           <details>
-            <summary>Enter a setup key manually</summary>
-            <p>In your authenticator app, add a time-based key for your PROBASH LINK GLOBAL account.
-              Enter this private setup key there. Keep it to yourself.</p>
+            <summary>{text("Enter a setup key manually")}</summary>
+            <p>{text("In your authenticator app, add a time-based key for your PROBASH LINK GLOBAL account. Enter this private setup key there. Keep it to yourself.")}</p>
             <code style={{ overflowWrap: "anywhere" }}>{setup.secret}</code>
           </details>
         </>
       )}
       {current.verified ? null : factors.length ? (
         <verification.Form method="post">
-          <label>
-            Authenticator
-            <select name="factor">
+          <label>{text("Authenticator")}<select name="factor">
               {factors.map((f) => (
                 <option value={f.id} key={f.id}>
                   {f.name}
@@ -127,9 +126,7 @@ export default function MFA() {
               ))}
             </select>
           </label>
-          <label>
-            Six-digit code
-            <input
+          <label>{text("Six-digit code")}<input
               name="code"
               autoComplete="one-time-code"
               inputMode="numeric"
@@ -138,15 +135,11 @@ export default function MFA() {
               required
             />
           </label>
-          <button className="button" name="intent" value="verify" disabled={verification.state !== "idle"}>
-            Verify
-          </button>
+          <button className="button" name="intent" value="verify" disabled={verification.state !== "idle"}>{text("Verify")}</button>
         </verification.Form>
       ) : (
         <Form method="post">
-          <button className="button" name="intent" value="enroll" disabled={navigation.state !== "idle"}>
-            Set up authenticator
-          </button>
+          <button className="button" name="intent" value="enroll" disabled={navigation.state !== "idle"}>{text("Set up authenticator")}</button>
         </Form>
       )}
     </section>

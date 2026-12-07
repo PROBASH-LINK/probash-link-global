@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   Link,
@@ -187,66 +188,65 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
+  const ui = useLabel();
   const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page">
-      <div className="workspaceMast"><p>Operations</p>
+      <div className="workspaceMast"><p>{ui("Operations")}</p>
       <h1>
-        {scope.organizations.find((o) => o.id === org)?.name ?? "My workspaces"}
+        {scope.organizations.find((o) => o.id === org)?.name ?? ui("My workspaces")}
       </h1>
       </div>
       {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||"No operational permissions assigned"}</p>)}
       {access.unitName && <p>Assigned location · {access.unitName}</p>}
       <nav className="workspaceLinks" aria-label="Assigned workspaces">
-        <Link to="/employee/invitations">Staff invitations</Link>
-        <Link to="/organizations/register">Organization registration</Link>
-        <Link to="/account">Profile &amp; security</Link>
-        <Link to="/auth/mfa">Authenticator</Link>
-        <Link to="/track">My applications</Link>
+        <Link to="/employee/invitations">{ui("Staff invitations")}</Link>
+        <Link to="/organizations/register">{ui("Organization registration")}</Link>
+        <Link to="/account">{ui("Profile & security")}</Link>
+        <Link to="/auth/mfa">{ui("Authenticator")}</Link>
+        <Link to="/track">{ui("My applications")}</Link>
         {access.orders && (
-          <Link to={"/organization/" + org + "/orders"}>Provider orders</Link>
+          <Link to={"/organization/" + org + "/orders"}>{ui("Provider orders")}</Link>
         )}
         {access.cases && (
-          <Link to={"/organization/" + org + "/cases"}>Employment cases</Link>
+          <Link to={"/organization/" + org + "/cases"}>{ui("Employment cases")}</Link>
         )}
         {access.finance && (
-          <Link to={"/organization/" + org + "/finance"}>Finance ledger</Link>
+          <Link to={"/organization/" + org + "/finance"}>{ui("Finance ledger")}</Link>
         )}
         {access.processing && (
-          <Link to={"/organization/" + org + "/processing"}>
-            Processing & custody
-          </Link>
+          <Link to={"/organization/" + org + "/processing"}>{ui("Processing & custody")}</Link>
         )}
-        {canDelegate && <Link to={"/organization/" + org + "/delegation"}>Delegated permissions</Link>}
-        {access.placement && <Link to={"/organization/" + org + "/employees"}>Staff assignments</Link>}
-        {(access.structure || unitNames) && <Link to={"/organization/" + org + "/structure"}>Branches and departments</Link>}
-        {signAgreements && <Link to={"/organization/"+org+"/agreements"}>Agreements and partner settlements</Link>}
-        {retained && <Link to={"/organization/"+org+"/records"}>Retained records</Link>}
-        {subscriptions && <Link to={"/work/subscriptions?org="+org}>Subscription management</Link>}
-        {flights && <Link to={"/organization/" + org + "/departures"}>Departures and airport receiving</Link>}
-        {employerDemands && <Link to={"/organization/"+org+"/employer-demands"}>Overseas employer demand</Link>}
-        {brandDomains && <Link to={"/organization/"+org+"/brand-domains"}>Verified brand domains</Link>}
+        {canDelegate && <Link to={"/organization/" + org + "/delegation"}>{ui("Delegated permissions")}</Link>}
+        {access.placement && <Link to={"/organization/" + org + "/employees"}>{ui("Staff assignments")}</Link>}
+        {(access.structure || unitNames) && <Link to={"/organization/" + org + "/structure"}>{ui("Branches and departments")}</Link>}
+        {signAgreements && <Link to={"/organization/"+org+"/agreements"}>{ui("Agreements and partner settlements")}</Link>}
+        {retained && <Link to={"/organization/"+org+"/records"}>{ui("Retained records")}</Link>}
+        {subscriptions && <Link to={"/work/subscriptions?org="+org}>{ui("Subscription management")}</Link>}
+        {flights && <Link to={"/organization/" + org + "/departures"}>{ui("Departures and airport receiving")}</Link>}
+        {employerDemands && <Link to={"/organization/"+org+"/employer-demands"}>{ui("Overseas employer demand")}</Link>}
+        {brandDomains && <Link to={"/organization/"+org+"/brand-domains"}>{ui("Verified brand domains")}</Link>}
         {pilgrimRosters.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrims"}>Pilgrim roster · {p.title}</Link>)}
         {pilgrimageReviews.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrimage"}>Review pilgrimage package · {p.title}</Link>)}
-        {offboarding && <Link to={"/organization/"+org+"/offboarding"}>Employee offboarding</Link>}
-        {staffReviews && <Link to={"/organization/"+org+"/staff-reviews"}>Confidential staff reviews</Link>}
-        {personnelChanges && <Link to={"/organization/"+org+"/personnel-changes"}>Promotions and transfers</Link>}
-        {payroll && <Link to={"/organization/"+org+"/payroll"}>Gross payroll</Link>}
-        {employmentTerms && <Link to={"/organization/"+org+"/employment-terms"}>Employment terms and probation</Link>}
-        {employeeWork && <Link to={"/organization/"+org+"/employee-work"}>Employee tasks and performance</Link>}
-        {shiftRequests && <Link to={"/organization/"+org+"/shift-requests"}>Leave and overtime</Link>}
-        {timesheets && <Link to={"/organization/"+org+"/timesheets"}>Shifts and timesheets</Link>}
-        {attendance && <Link to={"/organization/" + org + "/attendance"}>My attendance</Link>}
-        {training && <Link to={"/organization/" + org + "/training"}>Staff training and readiness</Link>}
-        {activation && <Link to={"/recruitment/activation?org=" + org}>Recruitment activation</Link>}
-        {vacancies && <Link to={"/organization/" + org + "/requisitions"}>Corporate vacancy requests</Link>}
-        {access.hiring && <Link to={"/organization/" + org + "/hiring"}>Corporate hiring</Link>}
+        {offboarding && <Link to={"/organization/"+org+"/offboarding"}>{ui("Employee offboarding")}</Link>}
+        {staffReviews && <Link to={"/organization/"+org+"/staff-reviews"}>{ui("Confidential staff reviews")}</Link>}
+        {personnelChanges && <Link to={"/organization/"+org+"/personnel-changes"}>{ui("Promotions and transfers")}</Link>}
+        {payroll && <Link to={"/organization/"+org+"/payroll"}>{ui("Gross payroll")}</Link>}
+        {employmentTerms && <Link to={"/organization/"+org+"/employment-terms"}>{ui("Employment terms and probation")}</Link>}
+        {employeeWork && <Link to={"/organization/"+org+"/employee-work"}>{ui("Employee tasks and performance")}</Link>}
+        {shiftRequests && <Link to={"/organization/"+org+"/shift-requests"}>{ui("Leave and overtime")}</Link>}
+        {timesheets && <Link to={"/organization/"+org+"/timesheets"}>{ui("Shifts and timesheets")}</Link>}
+        {attendance && <Link to={"/organization/" + org + "/attendance"}>{ui("My attendance")}</Link>}
+        {training && <Link to={"/organization/" + org + "/training"}>{ui("Staff training and readiness")}</Link>}
+        {activation && <Link to={"/recruitment/activation?org=" + org}>{ui("Recruitment activation")}</Link>}
+        {vacancies && <Link to={"/organization/" + org + "/requisitions"}>{ui("Corporate vacancy requests")}</Link>}
+        {access.hiring && <Link to={"/organization/" + org + "/hiring"}>{ui("Corporate hiring")}</Link>}
         {access.crm && (
-          <Link to={"/organization/" + org + "/crm"}>Lead inbox</Link>
+          <Link to={"/organization/" + org + "/crm"}>{ui("Lead inbox")}</Link>
         )}
-        {scope.executive && <Link to="/executive">Executive approvals</Link>}
+        {scope.executive && <Link to="/executive">{ui("Executive approvals")}</Link>}
         {scope.organizations.map((o) => (
           <Link to={"/organization/" + o.id} key={o.id}>
             {o.name}
@@ -256,11 +256,11 @@ export default function Workspace() {
       {result && <p role="status">{result.message}</p>}
       {org && (
         <>
-          <h2>Application reviews</h2>
+          <h2>{ui("Application reviews")}</h2>
           {!reviewAccess ? (
-            <p>Review permission is required for this organization.</p>
+            <p>{ui("Review permission is required for this organization.")}</p>
           ) : reviews.length === 0 ? (
-            <p>No applications awaiting review.</p>
+            <p>{ui("No applications awaiting review.")}</p>
           ) : (
             reviews.map((r) => (
               <article className="card" key={r.id}>
@@ -272,18 +272,16 @@ export default function Workspace() {
                   <Form method="post">
                     <input type="hidden" name="application" value={r.id} />
                     <input type="hidden" name="previous" value={r.status} />
-                    <label>
-                      Decision
-                      <select name="decision">
+                    <label>{ui("Decision")}<select name="decision">
                         {r.status === "submitted" ? (
-                          <option value="under_review">Begin review</option>
+                          <option value="under_review">{ui("Begin review")}</option>
                         ) : (
-                          <option value="shortlisted">Shortlist</option>
+                          <option value="shortlisted">{ui("Shortlist")}</option>
                         )}
-                        <option value="rejected">Reject</option>
+                        <option value="rejected">{ui("Reject")}</option>
                       </select>
                     </label>
-                    <button className="button">Record decision</button>
+                    <button className="button">{ui("Record decision")}</button>
                   </Form>
                 )}
               </article>

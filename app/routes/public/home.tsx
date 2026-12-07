@@ -53,7 +53,7 @@ export default function Home() {
             <p className="eyebrow">{label("Service directory")}</p>
             <h2>{label("How can we help?")}</h2>
           </div>
-          <Link to="/services">All services →</Link>
+          <Link to="/services">{label("All services →")}</Link>
         </div>
         <div className="cards">
           {services.map((s, i) => (
@@ -78,29 +78,28 @@ export default function Home() {
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Explore destinations")}</h2>
-          <Link to="/countries">All countries →</Link>
+          <Link to="/countries">{label("All countries →")}</Link>
         </div>
         <PhotoDirectory kind="countries" />
       </section>
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Work & skills")}</h2>
-          <Link to="/professions">All professions →</Link>
+          <Link to="/professions">{label("All professions →")}</Link>
         </div>
         <PhotoDirectory kind="professions" />
       </section>
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Published opportunities")}</h2>
-          <Link to="/jobs">Overseas openings →</Link>
+          <Link to="/jobs">{label("Overseas openings →")}</Link>
         </div>
         {catalogue ? (
           <>
             <p>
-              Development catalogue ·{" "}
+              {label("Development catalogue ·")}{" "}
               {catalogue.listings.filter((x) => x.kind === "jobs").length}{" "}
-              overseas listings · {catalogue.organizations.length} directory
-              profiles
+              {label("overseas listings ·")} {catalogue.organizations.length} {label("directory profiles")}
             </p>
             <div className="cards">
               {catalogue.listings.slice(0, 3).map((x) => (
@@ -115,32 +114,29 @@ export default function Home() {
                 </Link>
               ))}
             </div>
-            {!catalogue.listings.length && <p>No published openings.</p>}
+            {!catalogue.listings.length && <p>{label("No published openings.")}</p>}
           </>
         ) : (
-          <p role="status">The catalogue is temporarily unavailable.</p>
+          <p role="status">{label("The catalogue is temporarily unavailable.")}</p>
         )}
       </section>
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Medical & departure")}</h2>
-          <Link to="/track/cases">My employment cases →</Link>
+          <Link to="/track/cases">{label("My employment cases →")}</Link>
         </div>
         <div className="cards">
           <Link className="card" to="/recruitment/activation">
-            <h3>Medical payment and activation</h3>
-            <p>
-              Review your assigned file and payment evidence in the secure
-              workspace.
-            </p>
+            <h3>{label("Medical payment and activation")}</h3>
+            <p>{label("Review your assigned file and payment evidence in the secure workspace.")}</p>
           </Link>
           <Link className="card" to="/track/cases">
-            <h3>Appointment and clearance</h3>
-            <p>Follow medical, visa and departure milestones on your case.</p>
+            <h3>{label("Appointment and clearance")}</h3>
+            <p>{label("Follow medical, visa and departure milestones on your case.")}</p>
           </Link>
           <Link className="card" to="/support">
-            <h3>Ask for assistance</h3>
-            <p>Request help with a missing appointment or case document.</p>
+            <h3>{label("Ask for assistance")}</h3>
+            <p>{label("Request help with a missing appointment or case document.")}</p>
           </Link>
         </div>
       </section>
@@ -150,46 +146,43 @@ export default function Home() {
           <h2>{label("From an opening to an application")}</h2>
           <ol className="steps">
             <li>
-              <b>Find an opportunity</b>
-              <p>Read the published role and responsible organization.</p>
+              <b>{label("Find an opportunity")}</b>
+              <p>{label("Read the published role and responsible organization.")}</p>
             </li>
             <li>
-              <b>Apply securely</b>
-              <p>Sign in with a verified account to submit your application.</p>
+              <b>{label("Apply securely")}</b>
+              <p>{label("Sign in with a verified account to submit your application.")}</p>
             </li>
             <li>
-              <b>Follow your progress</b>
-              <p>Use the tracking workspace to see your own submissions.</p>
+              <b>{label("Follow your progress")}</b>
+              <p>{label("Use the tracking workspace to see your own submissions.")}</p>
             </li>
           </ol>
           <div className="actions">
-            <Link to="/apply">Choose an application →</Link>
-            <Link to="/directory">Find an agency</Link>
-            <Link to="/verify">Check documents and receipts</Link>
-            <Link to="/contact">Contact support</Link>
+            <Link to="/apply">{label("Choose an application →")}</Link>
+            <Link to="/directory">{label("Find an agency")}</Link>
+            <Link to="/verify">{label("Check documents and receipts")}</Link>
+            <Link to="/contact">{label("Contact support")}</Link>
           </div>
         </div>
       </section>
       <section className="wrap section">
         <div className="heading">
           <h2>{label("Before you commit")}</h2>
-          <Link to="/support">Support centre →</Link>
+          <Link to="/support">{label("Support centre →")}</Link>
         </div>
         <div className="cards">
           <Link className="card" to="/directory">
-            <h3>Check the agency</h3>
-            <p>Find the organization responsible for the published opening.</p>
+            <h3>{label("Check the agency")}</h3>
+            <p>{label("Find the organization responsible for the published opening.")}</p>
           </Link>
           <Link className="card" to="/verify">
-            <h3>Check your documents</h3>
-            <p>
-              Compare a file checksum or look up a recorded receipt through your
-              account.
-            </p>
+            <h3>{label("Check your documents")}</h3>
+            <p>{label("Compare a file checksum or look up a recorded receipt through your account.")}</p>
           </Link>
           <Link className="card" to="/complaints">
-            <h3>Raise a concern</h3>
-            <p>Submit a confidential complaint and keep its reference.</p>
+            <h3>{label("Raise a concern")}</h3>
+            <p>{label("Submit a confidential complaint and keep its reference.")}</p>
           </Link>
         </div>
       </section>

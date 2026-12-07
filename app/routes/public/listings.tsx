@@ -31,12 +31,10 @@ export default function Listings() {
       <h1>{label(kind === "jobs" ? "Overseas jobs" : "Corporate careers")}</h1>
       <p className="lead">
         {kind === "jobs"
-          ? "Find opportunities through participating recruiting organizations."
-          : "Explore employment within PROBASH LINK and its partner organizations."}
+          ? label("Find opportunities through participating recruiting organizations.")
+          : label("Explore employment within PROBASH LINK and its partner organizations.")}
       </p>
-      <p className="notice">
-        Local development catalogue · Synthetic vacancies
-      </p>
+      <p className="notice">{label("Local development catalogue · Synthetic vacancies")}</p>
       <MarketSearch params={params} action={"/" + kind} />
       <div className="cards">
         {rows.map((x) => (

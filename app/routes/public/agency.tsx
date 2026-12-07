@@ -23,8 +23,12 @@ export default function Agency() {
       <Link className="back" to="/directory">
         ← {label("Agency directory")}
       </Link>
-      <p className="eyebrow">{label("Public organization profile")}</p>
-      <h1>{organization.name}</h1>
+      <div className="agencyBanner">
+        <p className="officeKicker">{label("Public organization profile")}</p>
+        <h1>
+          <bdi>{organization.name}</bdi>
+        </h1>
+      </div>
       <p>
         {label(
           "For registration documents or service terms, contact support and quote the organization name.",
@@ -36,7 +40,14 @@ export default function Agency() {
           {openings.map((o) => (
             <li key={o.id}>
               <Link to={"/" + o.kind + "/" + o.id}>
-                {o.title} · {o.location}
+                <span>
+                  <bdi>{o.title}</bdi> · <bdi>{o.location}</bdi>
+                </span>
+                <small>
+                  {label(
+                    o.kind === "jobs" ? "Overseas jobs" : "Corporate careers",
+                  )}
+                </small>
               </Link>
             </li>
           ))}

@@ -10,6 +10,7 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 import { z } from "zod";
+import { useLabel } from "../../components/Language";
 import { member, posted } from "../../.server/platform";
 
 import { counts, operatingMetrics, type Report } from "../../core/executive-report";
@@ -32,7 +33,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       headers,
     });
   const rows = result.data as Report[],
-    current = selected ? rows[0] : null;
+    current = selected ? rows.find(row => row.id === selected) : null;
+  if (selected && !current) throw data("Report unavailable.", {status: 404, headers});
   return data(
     {
       rows,
@@ -75,35 +77,36 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Reports() {
+  const text = useLabel();
   const { rows, current, org, attempt, today } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/executive">← Executive workspace</Link>
-      <h1>Organization report</h1>
-      <p>Organization reference · {org}</p>
+      <Link to="/executive">← {text("Executive workspace")}</Link>
+      <h1>{text("Organization report")}</h1>
+      <p>{text("Organization reference")} · {org}</p>
       {result && <p role="alert">{result.message}</p>}
       {current?.metrics ? (
         <article className="card">
           <h2>
             {current.first_day} to {current.last_day} UTC
           </h2>
-          <p>Snapshot taken {current.generated_at}</p>
+          <p>{text("Snapshot taken")} {current.generated_at}</p>
           <dl>
             {counts.map(([key, label, source]) => (
               <div key={key}>
-                <dt>{label}</dt>
+                <dt>{text(label)}</dt>
                 <dd>
                   {current.metrics![key]} · {source}
                 </dd>
               </div>
             ))}
           </dl>
-          <h3>Operating indicators</h3>
+          <h3>{text("Operating indicators")}</h3>
           {current.metrics.operating ? <dl>{current.metrics.operating.map(row=><div key={row.id+row.unit}>
-            <dt>{operatingMetrics[row.id][0]}</dt><dd>{row.value===null?"Unavailable":row.value+" "+row.unit} · {operatingMetrics[row.id][1]}</dd>
-          </div>)}</dl>:<p>These indicators were not collected in this saved report.</p>}
-          <h3>Reconciled ledger</h3>
+            <dt>{text(operatingMetrics[row.id][0])}</dt><dd>{row.value===null?text("Unavailable"):row.value+" "+row.unit} · {operatingMetrics[row.id][1]}</dd>
+          </div>)}</dl>:<p>{text("These indicators were not collected in this saved report.")}</p>}
+          <h3>{text("Reconciled ledger")}</h3>
           {current.metrics.ledger.length ? (
             current.metrics.ledger.map((row) => (
               <p key={row.currency + row.book}>
@@ -112,20 +115,16 @@ export default function Reports() {
               </p>
             ))
           ) : (
-            <p>No reconciled entries in this period.</p>
+            <p>{text("No reconciled entries in this period.")}</p>
           )}
-          <a href={"/executive/reports/" + org + "/" + current.id + "/csv"}>
-            Download report CSV
-          </a>{" "}
-          · <Link to={"/executive/reports/" + org}>All reports</Link>
+          <a href={"/executive/reports/" + org + "/" + current.id + "/csv"}>{text("Download report CSV")}</a>{" "}
+          · <Link to={"/executive/reports/" + org}>{text("All reports")}</Link>
         </article>
       ) : (
         <>
           <Form method="post">
             <input type="hidden" name="attempt" value={attempt} />
-            <label>
-              First day (UTC)
-              <input
+            <label>{text("First day (UTC)")}<input
                 type="date"
                 name="first"
                 max={today}
@@ -133,9 +132,7 @@ export default function Reports() {
                 required
               />
             </label>
-            <label>
-              Last day (UTC)
-              <input
+            <label>{text("Last day (UTC)")}<input
                 type="date"
                 name="last"
                 max={today}
@@ -143,9 +140,9 @@ export default function Reports() {
                 required
               />
             </label>
-            <button>Save report</button>
+            <button>{text("Save report")}</button>
           </Form>
-          <h2>Saved reports</h2>
+          <h2>{text("Saved reports")}</h2>
           {rows.length ? (
             <ul>
               {rows.map((row) => (
@@ -157,7 +154,7 @@ export default function Reports() {
               ))}
             </ul>
           ) : (
-            <p>No saved reports for this organization.</p>
+            <p>{text("No saved reports for this organization.")}</p>
           )}
         </>
       )}

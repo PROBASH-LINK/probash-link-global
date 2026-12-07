@@ -34,9 +34,9 @@ test("personal planning and learning stay with the current executive on the same
   await page
     .getByRole("checkbox", { name: "Review pending decisions", exact: true })
     .check();
-  await page.getByText("পাঠ ও অনুশীলন খুলুন").click();
-  await page.getByRole("button", { name: "মূল উৎসে সংখ্যাটি যাচাই করা" }).click();
-  await expect(page.getByRole("status")).toContainText("পাঠ সম্পন্ন");
+  await page.getByText("Open lesson and exercise").click();
+  await page.getByRole("button", { name: "Check the number against the source" }).click();
+  await expect(page.getByRole("status")).toContainText("Lesson completed");
   await page.reload();
   await expect(
     page.getByRole("checkbox", {

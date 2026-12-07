@@ -17,12 +17,10 @@ export default function Directory() {
     <section className="wrap page">
       <p className="eyebrow">{label("Organizations")}</p>
       <h1>{label("Agency directory")}</h1>
-      <Link to="/organizations/register">Register an organization →</Link>
-      <p>Organizations with a published directory profile appear here.</p>
+      <Link to="/organizations/register">{label("Register an organization →")}</Link>
+      <p>{label("Organizations with a published directory profile appear here.")}</p>
       <Form method="get" className="directoryFilter" key={term}>
-        <label>
-          Agency name
-          <input name="q" type="search" defaultValue={term} />
+        <label>{label("Agency name")}<input name="q" type="search" defaultValue={term} />
         </label>
         <button className="button">{label("Search agencies")}</button>
       </Form>

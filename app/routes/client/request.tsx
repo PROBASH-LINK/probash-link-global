@@ -1,3 +1,4 @@
+import { useLabel } from "../../components/Language";
 import {
   Form,
   useLoaderData,
@@ -53,23 +54,20 @@ export async function action({ request, params }: ActionFunctionArgs) {
   return redirect("/track", { headers });
 }
 export default function RequestForm() {
+  const ui = useLabel();
   const x = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <h1>{x.title}</h1>
+      <h1>{ui(x.title)}</h1>
       <Form method="post">
         <input type="hidden" name="key" value={x.key} />
-        <label>
-          Subject
-          <input name="title" defaultValue={x.subject} required minLength={4} maxLength={140} />
+        <label>{ui("Subject")}<input name="title" defaultValue={x.subject} required minLength={4} maxLength={140} />
         </label>
-        <label>
-          Description
-          <textarea name="detail" required minLength={10} maxLength={3000} />
+        <label>{ui("Description")}<textarea name="detail" required minLength={10} maxLength={3000} />
         </label>
-        {result && <p role="alert">{result.error}</p>}
-        <button className="button">Submit request</button>
+        {result && <p role="alert">{ui(result.error)}</p>}
+        <button className="button">{ui("Submit request")}</button>
       </Form>
     </section>
   );
