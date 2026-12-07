@@ -3452,3 +3452,15 @@ test("overseas demand publication binds employer approval, capacity, application
  await db.query("update public.country_stages set label='Changed after approval' where workflow_id=$1 and position=1",[flow]);
  await as(dmd);await denied(apply,[jobId],"23514");
 });
+
+test("assistant brief scopes CRM ownership, UTC task deadlines and audit to the caller",async()=>{
+ for(const f of ["023_assistant_availability","069_employee_work_reviews","083_scoped_assistant_brief"])await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+ await grant(tenant,reviewer,"M27","assistant.use");await grant(tenant,reviewer,"M09","crm.assigned");await grant(tenant,clientB,"M21","work.submit");
+ const read="select public.global_assistant_brief($1,$2) d";
+ await as(reviewer);await denied(read,[tenant,"own_deadlines"]);await denied(read,[secondTenant,"own_leads"]);
+ await grant(tenant,reviewer,"M21","work.submit");await db.query("reset role");
+ for(const who of [reviewer,clientB])await db.query("insert into global_private.employee_work(id,org_id,employee,assigner,kind,title,starts,due,source) values(gen_random_uuid(),$1,$2,$3,'task','QA daily task',(now() at time zone 'UTC')::date,(now() at time zone 'UTC')::date,'QA assignment')",[tenant,who,md]);
+ await as(reviewer);assert.deepEqual((await db.query(read,[tenant,"own_deadlines"])).rows[0].d.counts,{overdue:0,today:1,next_seven_days:0});
+ assert.deepEqual((await db.query(read,[tenant,"own_leads"])).rows[0].d.counts,{});await denied(read,[tenant,"unlisted"],"23514");
+ await db.query("reset role");assert.equal((await db.query("select count(*)::int n from public.activity_log where org_id=$1 and actor=$2 and event like 'assistant.read.%'",[tenant,reviewer])).rows[0].n,2);
+});

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LocalVoiceInput } from "./LocalVoiceInput";
 import { Form } from "react-router";
 
 function requestedAvailability(command: string) {
@@ -17,13 +18,20 @@ function requestedAvailability(command: string) {
 export function AvailabilityAssistant({ accepting }: { accepting: boolean }) {
   const [command, setCommand] = useState("");
   const requested = requestedAvailability(command);
+  const phrase = command.trim().toLowerCase().replace(/[.!।]+$/, "");
+  const brief = ["আমার লিড","my leads"].includes(phrase) ? "own_leads" : ["আমার সময়সীমা","my deadlines"].includes(phrase) ? "own_deadlines" : null;
   return <details>
     <summary>CRM assistant · লিড সহকারী</summary>
     <label>Command
       <input value={command} onChange={e => setCommand(e.target.value)} placeholder="লিড নেব / লিড বন্ধ" />
     </label>
-    <p>Use “accept leads” or “pause leads” to change your own availability.</p>
-    {command.trim() && (requested === null ? <p role="status">Command unavailable.</p>
+    <LocalVoiceInput onText={setCommand}/>
+    <p>আমার লিড · আমার সময়সীমা · লিড নেব · লিড বন্ধ</p>
+    <p>English commands: my leads, my deadlines, accept leads, pause leads.</p>
+    {command.trim() && (brief ? <Form method="post">
+      <input type="hidden" name="intent" value="assistant_brief"/><input type="hidden" name="tool" value={brief}/>
+      <button>নিশ্চিত করুন · {brief==="own_leads"?"আমার লিডের হিসাব":"আমার কাজের সময়সীমা"}</button>
+    </Form> : requested === null ? <p role="status">Command unavailable.</p>
       : requested === accepting ? <p role="status">Your availability already matches.</p>
       : <Form method="post">
         <input type="hidden" name="intent" value="assistant_availability" />

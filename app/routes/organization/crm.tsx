@@ -48,6 +48,7 @@ const command = z.discriminatedUnion("intent", [
     title: z.string().trim().min(4).max(140),
     consent: z.literal("yes"),
   }),
+  z.object({ intent:z.literal("assistant_brief"),tool:z.enum(["own_leads","own_deadlines"]) }),
   z.object({ intent: z.literal("assistant_availability"), previous: z.enum(["yes", "no"]), accepting: z.enum(["yes", "no"]) }),
   z.object({
     intent: z.literal("availability"),
@@ -76,6 +77,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const result = await client.rpc("global_assign_waiting_lead", {target, item:x.id});
     if (result.error) return data({message:"Assignment unavailable. Refresh your inbox."},{headers,status:409});
     return data({message:result.data ? "This enquiry has a handler." : "No eligible employee is accepting enquiries yet."},{headers});
+  }
+  if(x.intent==="assistant_brief"){
+    const r=await client.rpc("global_assistant_brief",{target,tool:x.tool});
+    if(r.error)return data({message:"এই প্রতিষ্ঠানে আপনার এই তথ্য দেখার অনুমতি বা সেবা পাওয়া যায়নি।"},{headers,status:r.error.code==="42501"?403:503});
+    const counts=Object.entries(r.data.counts as Record<string,number>);
+    const names:Record<string,string>={overdue:"মেয়াদ পেরিয়েছে",today:"আজ",next_seven_days:"পরবর্তী সাত দিন"};
+    const summary=counts.map(([label,total])=>(names[label]??label)+" "+total).join(" · ");
+    return data({message:r.data.day+" UTC · "+(summary || "আপনার নামে কোনো লিড নেই।")},{headers});
   }
   if (x.intent === "assistant_availability") {
     const wanted = x.accepting === "yes";

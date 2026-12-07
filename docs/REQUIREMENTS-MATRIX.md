@@ -67,9 +67,9 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 | M24 | 5 | 0 | 0 | 0 | 5 |
 | M25 | 2 | 1 | 0 | 1 | 4 |
 | M26 | 2 | 0 | 1 | 1 | 4 |
-| M27 | 3 | 0 | 1 | 1 | 5 |
+| M27 | 3 | 1 | 0 | 1 | 5 |
 | M28 | 2 | 1 | 0 | 1 | 4 |
-| Total | 118 | 3 | 5 | 23 | 149 |
+| Total | 118 | 4 | 4 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 118 verified, 3 partial, 5 pending and 23 externally blocked. Completion: 118/149 (79.2%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 118 verified, 4 partial, 4 pending and 23 externally blocked. Completion: 118/149 (79.2%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -233,7 +233,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M27-01 | VERIFIED | Require both CRM and assistant grants for confirmed own-availability changes. | 023 |
 | M27-02 | VERIFIED | Enforce a daily model allowance and audited confirmation before tool execution. | 029 |
 | M27-03 | VERIFIED | Serialize approved daily and cumulative cloud spending reservations. | 035 |
-| M27-04 | PENDING | Implement approved voice and additional scoped tools with confirmation and audit. | remaining assistant capabilities |
+| M27-04 | PARTIAL | Implement approved voice and additional scoped tools with confirmation and audit. | 083 own lead and task summaries with user confirmation, scope and audit. Chrome passed simulated Bangla local dictation and unsupported-language fallback. Real microphone and installed language acceptance outstanding. |
 | M27-05 | BLOCKED | Verify live model response and authorized execution within an approved budget. | paid AI disabled |
 | M28-01 | VERIFIED | Record actors and resource IDs for protected decisions and financial transitions. | 006, 047 and 051 |
 | M28-02 | VERIFIED | Restore a native database to an isolated recovery point and verify its recorded evidence. | native backup/restore checkpoint |
