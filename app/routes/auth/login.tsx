@@ -14,12 +14,25 @@ import { authConfigured, posted, session } from "../../.server/platform";
 import { signInDestination } from "../../.server/sign-in-destination";
 import { googleEnabled } from "../../.server/google-provider";
 
+export const headers = () => ({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+});
+
 export async function loader({ request }: LoaderFunctionArgs) {
-  return {
+  const reason = new URL(request.url).searchParams.get("reason");
+  const { client, headers } = session(request);
+  if (reason === null && client) {
+    const { data: { user }, error } = await client.auth.getUser();
+    if (!error && user) {
+      return redirect(await signInDestination(client, user, headers, "/account", request), { headers });
+    }
+  }
+  return data({
     available: authConfigured(),
     google: await googleEnabled(),
-    reason: new URL(request.url).searchParams.get("reason"),
-  };
+    reason,
+  }, { headers });
 }
 export async function action({ request }: ActionFunctionArgs) {
   const form = await posted(request);
@@ -91,7 +104,7 @@ export default function Login() {
   return (
     <section className="wrap page narrow">
       <p className="eyebrow">{text("Identity & access")}</p>
-      <h1>{text("Secure login")}</h1>
+      <h1>{text(reason === "reauth" ? "Sign in again" : "Secure login")}</h1>
       <p className="lead">{text("Sign in to track applications and access the workspaces assigned to your account.")}</p>
       {reason === "confirm_email" && <p role="status">{text("Open the verification email for your account, then return to sign in.")}</p>}
       {reason === "invite" && (

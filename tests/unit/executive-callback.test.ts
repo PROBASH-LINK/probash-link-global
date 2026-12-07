@@ -1,10 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { loader as callback } from "../../app/routes/auth/callback";
-import { action as login } from "../../app/routes/auth/login";
+import { action as login, headers as loginHeaders, loader as loginPage } from "../../app/routes/auth/login";
 import { action as mfa, headers as mfaHeaders, loader as mfaStatus } from "../../app/routes/auth/mfa";
 
 const h = vi.hoisted(() => ({
   exchange: vi.fn(),
+  getUser: vi.fn(),
+  google: vi.fn(),
   password: vi.fn(),
   rpc: vi.fn(),
   level: vi.fn(),
@@ -12,13 +14,18 @@ const h = vi.hoisted(() => ({
   list: vi.fn(),
   enroll: vi.fn(),
 }));
+vi.mock("../../app/.server/google-provider", () => ({ googleEnabled: h.google }));
 vi.mock("../../app/.server/platform", async (original) => {
   const real = await original<typeof import("../../app/.server/platform")>();
   const session = () => ({
-    headers: new Headers({ "Set-Cookie": "fixture=synthetic; HttpOnly" }),
+    headers: new Headers({
+      "Set-Cookie": "fixture=synthetic; HttpOnly",
+      "Cache-Control": "private, no-store",
+    }),
     client: {
       rpc: h.rpc,
       auth: {
+        getUser: h.getUser,
         exchangeCodeForSession: h.exchange,
         signInWithPassword: h.password,
         mfa: {
@@ -55,6 +62,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   h.rpc.mockResolvedValue({ data: { office: "platform_executive" } });
   h.level.mockResolvedValue({ data: { currentLevel: "aal2" } });
+  h.google.mockResolvedValue(false);
 });
 it("returns the session cookies with the assigned executive's OAuth redirect", async () => {
   h.exchange.mockResolvedValue({ data: { user }, error: null });
@@ -134,3 +142,43 @@ it("keeps existing factors and omits setup keys from status and failed challenge
   expect(failure.init?.status).toBe(403);
   expect(failure.data.setup).toBeNull();
 });
+
+
+it("resumes a verified executive from the ordinary login entry and forwards refreshed cookies", async () => {
+  h.getUser.mockResolvedValue({ data: { user }, error: null });
+  const result = await loginPage(args("/login"));
+  if (!(result instanceof Response)) throw new Error("Expected the existing workspace");
+  expect(result.headers.get("Location")).toBe("/executive");
+  expect(result.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(result.headers.get("Set-Cookie")).toContain("HttpOnly");
+  expect(h.google).not.toHaveBeenCalled();
+});
+
+it("routes an existing executive with AAL1 to the existing authenticator challenge", async () => {
+  h.getUser.mockResolvedValue({ data: { user }, error: null });
+  h.level.mockResolvedValue({ data: { currentLevel: "aal1" } });
+  const result = await loginPage(args("/login"));
+  if (!(result instanceof Response)) throw new Error("Expected an MFA return path");
+  expect(result.headers.get("Location")).toBe("/auth/mfa?next=executive");
+});
+
+it("shows sign-in when the identity service rejects the current session", async () => {
+  h.getUser.mockResolvedValue({ data: { user: null }, error: { code: "session_not_found" } });
+  const result = await loginPage(args("/login"));
+  if (result instanceof Response) throw new Error("Rejected session must reach sign-in");
+  expect(result.data.reason).toBeNull();
+  expect(loginHeaders()["Cache-Control"]).toBe("private, no-store");
+  expect(h.rpc).not.toHaveBeenCalled();
+  expect(h.google).toHaveBeenCalledOnce();
+});
+
+it.each(["reauth", "invite", "invite_expired", "confirm_email", "oauth"])(
+  "keeps the explicit %s authentication flow available",
+  async (reason) => {
+    h.getUser.mockResolvedValue({ data: { user }, error: null });
+    const result = await loginPage(args("/login?reason=" + reason));
+    if (result instanceof Response) throw new Error("Expected the requested sign-in flow");
+    expect(result.data.reason).toBe(reason);
+    expect(h.getUser).not.toHaveBeenCalled();
+  },
+);

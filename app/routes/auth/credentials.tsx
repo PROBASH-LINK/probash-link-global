@@ -121,7 +121,7 @@ export default function Credentials() {
           <p>
             <LocalText value={"For a credential change, sign in again and verify your authenticator within ten minutes."} />
           </p>
-          <Link to="/login"><LocalText value={"Sign in again"} /></Link> ·{" "}
+          <Link to="/login?reason=reauth"><LocalText value={"Sign in again"} /></Link> ·{" "}
           <Link to="/auth/mfa"><LocalText value={"Verify authenticator"} /></Link>
         </>
       ) : (
