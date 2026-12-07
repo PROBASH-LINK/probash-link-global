@@ -5,6 +5,7 @@ import {
   data,
   useLoaderData,
   useActionData,
+  useParams,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
@@ -12,6 +13,11 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { member, posted, readBody } from "../../.server/platform";
 import { ownOrigin } from "../../.server/release-origin";
+export const headers = () => ({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+});
+
 const bucket = "global-private-applications";
 const pageSize = 25;
 const storedName = z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(pdf|png|jpg)$/);
@@ -178,6 +184,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 export default function Documents() {
   const operationalLabel = useLabel();
+  const { id: application } = useParams();
   const { files, page, hasNext, versions = [], versioning, previous } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   const latest = new Map<string,Version>();
@@ -242,6 +249,9 @@ export default function Documents() {
           <strong><LocalText value={"Version"} /> {v.revision} · {v.name===current.name?operationalLabel("Current"):operationalLabel("Superseded")}</strong>
           <p>{v.note} <LocalText value={"· Recorded"} /> <time dateTime={v.recorded}>{v.recorded}</time></p>
           <Form method="post"><input name="name" value={v.name} type="hidden" /><button><LocalText value={"Download version"} /> {v.revision}</button></Form>
+          <Link to="/verify" state={{ application, file: v.name }}>
+            <LocalText value={"Compare this version’s checksum"} /> · {v.revision}
+          </Link>
         </li>)}</ol></article>)}</section>}
       {(page > 1 || hasNext) && (
         <nav className="workspaceLinks" aria-label={operationalLabel("Document pages")}>

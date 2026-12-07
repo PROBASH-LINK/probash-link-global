@@ -1,21 +1,30 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   data,
   Form,
   Link,
   useActionData,
+  useLocation,
   type ActionFunctionArgs,
 } from "react-router";
 import { preferences } from "../../config/presentation";
 import { translate, useLabel } from "../../components/Language";
 import { member, posted } from "../../.server/platform";
 import type { Invoice } from "../../components/MarketplaceInvoice";
-const documentInput = z.object({
+export const headers = () => ({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+});
+
+const documentReference = z.object({
   application: z.uuid(),
   file: z
     .string()
     .regex(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(pdf|png|jpg)$/),
+});
+const documentInput = documentReference.extend({
   checksum: z.string().regex(/^[0-9a-f]{64}$/i),
 });
 export async function action({ request }: ActionFunctionArgs) {
@@ -120,6 +129,8 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Verify() {
   const label = useLabel();
   const result = useActionData<typeof action>();
+  const location = useLocation();
+  const reference = documentReference.safeParse(location.state);
   return (
     <section className="wrap page narrow">
       <p className="eyebrow">{label("Client records")}</p>
@@ -135,22 +146,7 @@ export default function Verify() {
         <button className="button">{label("Check reference")}</button>
       </Form>
       <h2>{label("Document version")}</h2>
-      <Form method="post">
-        <input type="hidden" name="kind" value="document" />
-        <label>
-          {label("Application ID")}
-          <input name="application" required />
-        </label>
-        <label>
-          {label("Stored filename")}
-          <input name="file" required />
-        </label>
-        <label>
-          {label("File SHA-256 checksum")}
-          <input name="checksum" minLength={64} maxLength={64} required />
-        </label>
-        <button className="button">{label("Compare checksum")}</button>
-      </Form>
+      <DocumentComparison key={location.key} reference={reference.data} />
       {result && <p role="status">{label(result.message ?? "")}</p>}
       <div className="actions">
         <Link to="/track">{label("My application documents")}</Link>
@@ -159,5 +155,73 @@ export default function Verify() {
         </Link>
       </div>
     </section>
+  );
+}
+
+
+function DocumentComparison({ reference }: { reference?: z.infer<typeof documentReference> }) {
+  const label = useLabel();
+  const operation = useRef(0);
+  const [checksum, setChecksum] = useState("");
+  const [status, setStatus] = useState("");
+  const [reading, setReading] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  async function calculateChecksum(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    const request = ++operation.current;
+    setReading(false);
+    setStatus("");
+    if (!file) return;
+
+    setChecksum("");
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setStatus("Choose a non-empty file of up to 5 MB.");
+      return;
+    }
+
+    setReading(true);
+    try {
+      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      if (operation.current === request) {
+        setChecksum(Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""));
+        setStatus("Checksum calculated on this device.");
+      }
+    } catch {
+      if (operation.current === request) setStatus("Could not calculate the checksum. Enter it manually.");
+    } finally {
+      if (operation.current === request) setReading(false);
+    }
+  }
+
+  return (
+    <Form method="post">
+      <input type="hidden" name="kind" value="document" />
+      <label>
+        {label("Application ID")}
+        <input name="application" defaultValue={reference?.application} required />
+      </label>
+      <label>
+        {label("Stored filename")}
+        <input name="file" defaultValue={reference?.file} required />
+      </label>
+      <label>
+        {label("Select a file to calculate its checksum on this device")}
+        <input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={!ready} onChange={calculateChecksum} />
+      </label>
+      <label>
+        {label("File SHA-256 checksum")}
+        <input name="checksum" minLength={64} maxLength={64} value={checksum} required
+          onChange={(event) => {
+            operation.current++;
+            setReading(false);
+            setStatus("");
+            setChecksum(event.target.value);
+          }} />
+      </label>
+      <span role="status">{label(reading ? "Calculating checksum…" : status)}</span>
+      <button className="button" disabled={reading}>{label("Compare checksum")}</button>
+    </Form>
   );
 }

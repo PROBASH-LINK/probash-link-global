@@ -1,4 +1,10 @@
 export const publicLabels: Record<string, readonly [string, string]> = {
+  "Compare this version’s checksum": ["এই সংস্করণের চেকসম মেলান", "قارن بصمة هذه النسخة"],
+  "Select a file to calculate its checksum on this device": ["এই ডিভাইসে চেকসম গণনা করতে একটি ফাইল বাছুন", "اختر ملفًا لحساب بصمته على هذا الجهاز"],
+  "Choose a non-empty file of up to 5 MB.": ["খালি নয় এমন সর্বোচ্চ ৫ এমবির একটি ফাইল বাছুন।", "اختر ملفًا غير فارغ بحجم لا يتجاوز 5 ميجابايت."],
+  "Calculating checksum…": ["চেকসম গণনা হচ্ছে…", "جارٍ حساب بصمة الملف…"],
+  "Checksum calculated on this device.": ["এই ডিভাইসেই চেকসম গণনা হয়েছে।", "تم حساب بصمة الملف على هذا الجهاز."],
+  "Could not calculate the checksum. Enter it manually.": ["চেকসম গণনা করা যায়নি। নিজে লিখুন।", "تعذّر حساب بصمة الملف. أدخلها يدويًا."],
   "Home": ["হোম", "الرئيسية"],
   "Maintenance": ["রক্ষণাবেক্ষণ", "الصيانة"],
   "Work": ["কাজ", "العمل"],
