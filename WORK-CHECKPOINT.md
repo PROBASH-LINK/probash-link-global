@@ -583,3 +583,11 @@ The consolidated release approvals and designated owners are in [the requirement
 - No new acceptance IDs closed. Total remains 133/165 verified (80.6%), eight partial and 24 blocked. See the consolidated responsibility and dependency tables in docs/REQUIREMENTS-MATRIX.md.
 
 - Seventeen distinct affected Chrome cases passed, including eight axe scans, five viewport widths, all eight decoded Work Permit cards, dropdown keyboard behavior and the legacy link-to-guide-to-filter journey. The two new axe scans passed after correcting the guide banner label contrast. TypeScript, ESLint and the final production build passed. Unrelated working changes in AGENTS.md and eslint.config.js were kept out of this checkpoint.
+
+
+## Targeted blocker resolution after 3b2ee67
+
+- Merged the V3.6 update into the standing project rules in documentation-only commit 5a6c6b2. Preserved the existing unrelated ESLint configuration diff.
+- Restored Original's maintenance profession and its provenance-matched construction photograph. Added a country selector to Work Permits, role-specific descriptions to the eight guides, and preparation or next-step selection on Original bookmarks. Four targeted Chrome checks passed, covering image loading, selection, redirects and two accessibility scans. TypeScript and affected ESLint passed. Reused the existing VS Code server.
+- Reused existing fixture evidence. M12-04/D08 need two verified ordinary GLOBAL dev sessions and applications to demonstrate hosted isolation using synthetic files. M26-04/D11 can use authorized synthetic source records in a designated dev tenant with an existing verified executive session and independent finance comparison. Local fixture results do not establish either hosted outcome. The release checklist names the web gates, separate provider activation and Android distribution inputs.
+- Matrix remains 133/165 verified (80.6%), eight partial and 24 blocked. No requirement ID closed.

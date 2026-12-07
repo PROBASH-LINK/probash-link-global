@@ -160,7 +160,7 @@ test("the Arabic public journey includes guidance, support and application instr
 
 
 test("V1 photo directories and agency search work through published routes", async ({ page }) => {
-  for (const [route, count] of [["countries", 11], ["professions", 6]] as const) {
+  for (const [route, count] of [["countries", 11], ["professions", 7]] as const) {
     await page.goto("/" + route);
     const images = page.locator(".photoTile img");
     await expect(images).toHaveCount(count);
@@ -194,6 +194,10 @@ test("Original public bookmarks reach GLOBAL routes and work filters", async ({ 
   await page.goto("/work-permits?country=saudi-arabia");
   const photos = page.locator(".workPermitGuide .photoTile img");
   await expect(photos).toHaveCount(8);
+  await page.getByRole("combobox", { name: "Choose a destination" }).selectOption("qatar");
+  await page.getByRole("button", { name: "Show work guides" }).click();
+  await expect(page).toHaveURL(/country=qatar$/);
+  await expect(page.locator(".workPermitBanner").getByRole("link", { name: "Qatar" })).toBeVisible();
   for (const photo of await photos.all()) {
     await photo.scrollIntoViewIfNeeded();
     await photo.evaluate((element: HTMLImageElement) => element.decode());
@@ -202,6 +206,7 @@ test("Original public bookmarks reach GLOBAL routes and work filters", async ({ 
   await expect(page).toHaveURL(/\/work-permits\/coffee-shop-worker\?country=saudi-arabia/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coffee shop worker");
   await expect(page.locator(".workPermitBanner img")).toHaveAttribute("src", "/images/v1-work-cafe.webp");
+  await expect(page.locator(".workPermitNotes")).toContainText("Coffee preparation, counter service");
   await page.getByRole("link", { name: "Preparation", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Preparation" })).toBeVisible();
   await expect(page.locator("main form")).toHaveCount(0);

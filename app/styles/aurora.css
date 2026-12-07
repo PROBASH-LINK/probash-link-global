@@ -850,3 +850,14 @@ summary {
   padding: .55rem .8rem;
 }
 @media (max-width: 640px) { .marketTrust { grid-template-columns: 1fr; } }
+
+
+.page form.permitCountryFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .65rem 1rem;
+  max-width: none;
+  margin-block: 1rem;
+}
+.permitCountryFilter label { flex: 1 1 13rem; }

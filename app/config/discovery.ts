@@ -49,6 +49,7 @@ export const professions = [
   },
   { id: "electrical", name: "Electrical", image: "work-technician", terms: /\b(electrical|electrician|electricians)\b/i },
   { id: "logistics", name: "Logistics", image: "work-logistics", terms: /\b(logistics|warehouse|freight|dispatcher)\b/i },
+  { id: "maintenance", name: "Maintenance", image: "v1-work-construction", terms: /\b(maintenance|equipment repair|plant fitter)\b|রক্ষণাবেক্ষণ|صيانة/iu },
   { id: "support", name: "Service & support", image: "work-support", terms: /\b(support|customer service|helpdesk)\b/i },
 ];
 export function publishedMatches(rows: Listing[], params: URLSearchParams) {

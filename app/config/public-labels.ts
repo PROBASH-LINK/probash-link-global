@@ -1,5 +1,6 @@
 export const publicLabels: Record<string, readonly [string, string]> = {
   "Home": ["হোম", "الرئيسية"],
+  "Maintenance": ["রক্ষণাবেক্ষণ", "الصيانة"],
   "Work": ["কাজ", "العمل"],
   "Agencies": ["এজেন্সি", "الوكالات"],
   "How it works": ["যেভাবে কাজ করে", "طريقة العمل"],

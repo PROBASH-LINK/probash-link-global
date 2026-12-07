@@ -22,7 +22,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     const topic = workTopics.find(({ id }) => source[1].endsWith("-" + id));
     const country = topic && destinations.find(({ id }) => source[1] === id + "-" + topic.id);
     if (topic && country) {
-      throw redirect("/work-permits/" + topic.id + "?" + new URLSearchParams({ country: country.id }));
+      const selection = new URLSearchParams({ country: country.id });
+      const tab = new URL(request.url).searchParams.get("tab");
+      if (tab === "preparation" || tab === "next") selection.set("tab", tab);
+      throw redirect("/work-permits/" + topic.id + "?" + selection);
     }
   }
   const listing = (await catalog(request)).listings.find(
