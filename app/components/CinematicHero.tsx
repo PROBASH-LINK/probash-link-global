@@ -1,0 +1,106 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { serviceImages } from "../config/discovery";
+import { services } from "../config/services";
+
+import { useText } from "./Language";
+const slides = services.filter((s) => serviceImages[s.slug]);
+export function CinematicHero() {
+  const t = useText();
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    function sync() {
+      window.clearInterval(timer);
+      if (!motion.matches && document.visibilityState === "visible")
+        timer = window.setInterval(
+          () => setSlide((n) => (n + 1) % slides.length),
+          6500,
+        );
+    }
+    sync();
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [paused]);
+  const current = slides[slide];
+  return (
+    <section className="hero cinematic" aria-label="Recruitment and travel">
+      <picture>
+        <img
+          key={current.slug}
+          fetchPriority="high"
+          src={"/images/" + serviceImages[current.slug] + ".webp"}
+          alt=""
+        />
+      </picture>
+      <div className="wrap heroText">
+        <p className="eyebrow">
+          <i />
+          {t(
+            "International recruitment & travel",
+            "আন্তর্জাতিক নিয়োগ ও ভ্রমণ",
+            "التوظيف الدولي والسفر",
+          )}
+        </p>
+        <h1>
+          {t("Your future", "আপনার ভবিষ্যৎ", "مستقبلك")}
+          <br />
+          <em>{t("beyond borders.", "সীমানার ওপারে।", "عبر الحدود.")}</em>
+        </h1>
+        <p className="intro">
+          {t(
+            "Explore overseas work, plan your journey and follow your application.",
+            "বিদেশে কাজ খুঁজুন, ভ্রমণের পরিকল্পনা করুন ও আবেদনের অগ্রগতি দেখুন।",
+            "اكتشف فرص العمل في الخارج وخطط لرحلتك وتابع طلبك.",
+          )}
+        </p>
+        <div className="actions">
+          <Link className="button" to="/apply">
+            {t("Start an application", "আবেদন শুরু করুন", "ابدأ طلبك")} ↗
+          </Link>
+          <Link className="glass" to="/track">
+            {t("Track application", "আবেদন অনুসরণ করুন", "تتبع الطلب")} →
+          </Link>
+        </div>
+        <div className="slideControls">
+          <button
+            type="button"
+            aria-label="Previous scene"
+            onClick={() => {
+              setPaused(true);
+              setSlide((slide + slides.length - 1) % slides.length);
+            }}
+          >
+            ←
+          </button>
+          <Link to={"/" + current.slug}>{current.name}</Link>
+          <button
+            type="button"
+            aria-label="Next scene"
+            onClick={() => {
+              setPaused(true);
+              setSlide((slide + 1) % slides.length);
+            }}
+          >
+            →
+          </button>
+          <button
+            type="button"
+            aria-pressed={paused}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? "Play" : "Pause"}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

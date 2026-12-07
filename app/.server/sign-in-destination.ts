@@ -1,3 +1,4 @@
+import { takeApplicationReturn } from "./application-return";
 import { data } from "react-router";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
@@ -6,6 +7,7 @@ export async function signInDestination(
   user: User,
   headers: Headers,
   fallback: "/track" | "/account",
+  request?: Request,
 ) {
   if (!user.email_confirmed_at) return "/login?reason=confirm_email";
   const account = await client.rpc("global_my_account");
@@ -15,8 +17,9 @@ export async function signInDestination(
       headers,
     });
   const office = account.data?.office;
+  const application=request?takeApplicationReturn(request,headers):null;
   if (office !== "platform_founder" && office !== "platform_executive")
-    return user.invited_at ? "/account?onboarding=invite" : fallback;
+    return user.invited_at ? "/account?onboarding=invite" : application??fallback;
   const level = await client.auth.mfa.getAuthenticatorAssuranceLevel();
   if (level.error)
     throw data("Unable to verify session assurance.", { status: 503, headers });

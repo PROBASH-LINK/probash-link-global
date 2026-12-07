@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { Pool } from "pg";
 import type { Catalog } from "../config/services";
 import { data, redirect } from "react-router";
+import { saveApplicationReturn } from "./application-return";
 import { ownOrigin } from "../core/validation/forms";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -62,7 +63,7 @@ export async function member(request: Request) {
     data: { user },
     error,
   } = await client.auth.getUser();
-  if (error || !user) throw redirect("/login", { headers });
+  if (error || !user) {saveApplicationReturn(request,headers);throw redirect("/login", { headers });}
   if (!user.email_confirmed_at) throw redirect("/login?reason=confirm_email", { headers });
   return { client, headers, user };
 }

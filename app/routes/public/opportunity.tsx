@@ -1,6 +1,8 @@
 import {
   Form,
   useLoaderData,
+  useSearchParams,
+  Link,
   useActionData,
   data,
   redirect,
@@ -46,12 +48,14 @@ export async function action(args: ActionFunctionArgs) {
 }
 export default function Opportunity() {
   const x = useLoaderData<typeof loader>();
+  const [search] = useSearchParams();
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <p className="eyebrow">
         {x.kind === "jobs" ? "Overseas opportunity" : "Corporate opportunity"}
       </p>
+      <Link className="back" to={{pathname:"/"+x.kind,search:search.toString()}}>← Back to results</Link>
       <h1>{x.title}</h1>
       <p>
         {x.organization} · {x.location}

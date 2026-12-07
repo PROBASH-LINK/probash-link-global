@@ -1,4 +1,7 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { useSearchParams } from "react-router";
+import { MarketSearch } from "../../components/MarketDiscovery";
+import { publishedMatches } from "../../config/discovery";
 import { catalog } from "../../.server/platform";
 export async function loader({ request }: LoaderFunctionArgs) {
   const kind = new URL(request.url).pathname.startsWith("/jobs")
@@ -16,12 +19,16 @@ export const meta = ({ data }: { data?: { kind: string } }) => [
       " | PROBASH LINK",
   },
 ];
+import { useLabel } from "../../components/Language";
 export default function Listings() {
-  const { kind, rows } = useLoaderData<typeof loader>();
+  const label = useLabel();
+  const { kind, rows: published } = useLoaderData<typeof loader>();
+  const [params] = useSearchParams();
+  const rows = publishedMatches(published, params);
   return (
     <section className="wrap page">
-      <p className="eyebrow">Opportunity directory</p>
-      <h1>{kind === "jobs" ? "Overseas jobs" : "Corporate careers"}</h1>
+      <p className="eyebrow">{label("Opportunity directory")}</p>
+      <h1>{label(kind === "jobs" ? "Overseas jobs" : "Corporate careers")}</h1>
       <p className="lead">
         {kind === "jobs"
           ? "Find opportunities through participating recruiting organizations."
@@ -30,17 +37,25 @@ export default function Listings() {
       <p className="notice">
         Local development catalogue · Synthetic vacancies
       </p>
+      <MarketSearch params={params} action={"/" + kind} />
       <div className="cards">
         {rows.map((x) => (
-          <Link to={"/" + kind + "/" + x.id} key={x.id} className="card">
+          <Link
+            to={{
+              pathname: "/" + kind + "/" + x.id,
+              search: params.toString(),
+            }}
+            key={x.id}
+            className="card"
+          >
             <small>{x.location}</small>
             <h2>{x.title}</h2>
             <p>{x.organization}</p>
-            <b>View opportunity →</b>
+            <b>{label("View opportunity →")}</b>
           </Link>
         ))}
       </div>
-      {!rows.length && <p>No published vacancies.</p>}
+      {!rows.length && <p>{label("No published vacancies.")}</p>}
     </section>
   );
 }

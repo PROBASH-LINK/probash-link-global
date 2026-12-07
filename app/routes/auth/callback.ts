@@ -9,5 +9,5 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!client || !code) return redirect("/login?reason=oauth", { headers });
   const { data: result, error } = await client.auth.exchangeCodeForSession(code);
   if (error || !result.user) return redirect("/login?reason=oauth", { headers });
-  return redirect(await signInDestination(client, result.user, headers, "/track"), { headers });
+  return redirect(await signInDestination(client, result.user, headers, "/track",request), { headers });
 }

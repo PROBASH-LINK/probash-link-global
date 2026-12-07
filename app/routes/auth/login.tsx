@@ -53,7 +53,7 @@ export async function action({ request }: ActionFunctionArgs) {
             { error: result.error?.code === "email_not_confirmed" ? "Open the verification email, then sign in again." : "Unable to sign in with those details." },
             { status: 403, headers },
           )
-        : redirect(await signInDestination(client, result.data.user, headers, "/account"), { headers });
+        : redirect(await signInDestination(client, result.data.user, headers, "/account",request), { headers });
     }
     await client.auth.signInWithOtp({
       email,

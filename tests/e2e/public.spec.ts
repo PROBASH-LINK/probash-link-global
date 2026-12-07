@@ -12,6 +12,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await page.screenshot({
       path: "test-results/home-" + width + ".png",
       fullPage: true,
+      caret: "initial",
     });
     expect(
       await page.evaluate(

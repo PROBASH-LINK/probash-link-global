@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { member, posted } from "../../.server/platform";
 import { serviceInput } from "../../core/validation/forms";
 import { services } from "../../config/services";
+import {destinations} from "../../config/discovery";
 function category(value?: string) {
   const id = value ?? "complaint";
   const title =
@@ -23,7 +24,9 @@ function category(value?: string) {
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const x = category(params.category);
   const { headers } = await member(request);
-  return data({ ...x, key: randomUUID() }, { headers });
+  const country=destinations.find(d=>d.id===new URL(request.url).searchParams.get("country"));
+  const subject=country&&["travel","ticketing"].includes(x.id)?x.title+" · "+country.name:"";
+  return data({ ...x, subject, key: randomUUID() }, { headers });
 }
 export async function action({ request, params }: ActionFunctionArgs) {
   const x = category(params.category);
@@ -59,7 +62,7 @@ export default function RequestForm() {
         <input type="hidden" name="key" value={x.key} />
         <label>
           Subject
-          <input name="title" required minLength={4} maxLength={140} />
+          <input name="title" defaultValue={x.subject} required minLength={4} maxLength={140} />
         </label>
         <label>
           Description

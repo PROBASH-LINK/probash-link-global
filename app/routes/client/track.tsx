@@ -19,8 +19,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const { data: rows, error } = await client.rpc("global_tracking");
   if (error) throw data("Tracking unavailable", { status: 503, headers });
-  const active = await client.rpc("global_activation_available", { target: null });
-  return data({ rows: rows as Entry[], activation: active.data === true }, { headers });
+  const active = await client.rpc("global_activation_available", {
+    target: null,
+  });
+  return data(
+    { rows: rows as Entry[], activation: active.data === true },
+    { headers },
+  );
 }
 export async function action({ request }: ActionFunctionArgs) {
   await posted(request);
@@ -29,12 +34,17 @@ export async function action({ request }: ActionFunctionArgs) {
   if (error) throw data("Unable to sign out", { status: 503, headers });
   return redirect("/login", { headers });
 }
+import { useLabel } from "../../components/Language";
 export default function Track() {
+  const label = useLabel();
   const { rows, activation } = useLoaderData<typeof loader>();
   return (
     <section className="wrap page">
-      <p className="eyebrow">Client workspace</p>
-      <h1>Application tracking</h1>
+      <div className="workspaceMast">
+        <p>Client workspace</p>
+        <h1>{label("Application tracking")}</h1>
+        <span>{rows.length} applications and service requests</span>
+      </div>
       {rows.length === 0 ? (
         <p>No applications or service requests yet.</p>
       ) : (
@@ -44,22 +54,31 @@ export default function Track() {
               {r.kind === "application" && (
                 <Link to={"/track/documents/" + r.id}>Private documents</Link>
               )}
-              <b>{r.title}</b> · {r.status === "shortlisted" ? "Initial review: shortlisted" : r.status} ·{" "}
-              {new Date(r.created_at).toISOString().slice(0, 10)}
+              <b>{r.title}</b> ·{" "}
+              {r.status === "shortlisted"
+                ? "Initial review: shortlisted"
+                : r.status}{" "}
+              · {new Date(r.created_at).toISOString().slice(0, 10)}
             </li>
           ))}
         </ul>
       )}
-      <Link to="/track/hiring">My career interviews and offers →</Link>
-      <br />
-      <Link to="/track/orders">My service orders →</Link>
-      <br />
-      {activation && <Link to="/recruitment/activation">My recruitment activation</Link>}
-      <Link to="/track/cases">My employment cases →</Link>
-      <br />
-      <Link to="/account">Profile &amp; security</Link>
-      <br />
-      <Link to="/workspace">Open assigned workspaces →</Link>
+      <div className="clientLinks">
+        <Link to="/track/hiring">My career interviews and offers →</Link>
+        <br />
+        <Link to="/track/orders">My service orders →</Link>
+        <br />
+        {activation && (
+          <Link to="/recruitment/activation">My recruitment activation</Link>
+        )}
+        <Link to="/track/cases">My employment cases →</Link>
+        <br />
+        <Link to="/account">Profile &amp; security</Link>
+        <br />
+        <Link to="/workspace">Open assigned workspaces →</Link>
+        <Link to="/track/appeals">My appeals</Link>
+        <Link to="/complaints">Submit a complaint</Link>
+      </div>
       <Form method="post">
         <button>Sign out</button>
       </Form>

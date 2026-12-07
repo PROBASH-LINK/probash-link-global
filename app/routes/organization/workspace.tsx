@@ -192,10 +192,11 @@ export default function Workspace() {
   const result = useActionData<typeof action>();
   return (
     <section className="wrap page">
-      <p className="eyebrow">Operations</p>
+      <div className="workspaceMast"><p>Operations</p>
       <h1>
         {scope.organizations.find((o) => o.id === org)?.name ?? "My workspaces"}
       </h1>
+      </div>
       {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||"No operational permissions assigned"}</p>)}
       {access.unitName && <p>Assigned location · {access.unitName}</p>}
       <nav className="workspaceLinks" aria-label="Assigned workspaces">

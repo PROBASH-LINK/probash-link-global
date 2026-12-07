@@ -239,3 +239,47 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M28-02 | VERIFIED | Restore a native database to an isolated recovery point and verify its recorded evidence. | native backup/restore checkpoint |
 | M28-03 | PARTIAL | Resolve hosted advisor findings and document each accepted compliance control. | At 082 the dev advisor showed 0 errors, 257 warnings and 120 suggestions. At 086 the hosted catalog confirmed four anonymous privileged RPCs, 259 available to signed-in callers and zero unpinned search paths among them. 257 of 259 signed-in routines reference caller identity directly or via helpers; the other two are public brand and subscription reads. The checkpoint records controls and limits of this check. Individual compliance disposition remains open. |
 | M28-04 | BLOCKED | Rehearse independent hosted Auth and private Storage recovery using an authorized backup. | authorized backup and recovery destination |
+
+## Original V1 integration acceptance
+
+The business inventory above keeps its original identifiers and evidence. The sixteen entries below group the additional design and navigation criteria by verifiable user journey.
+
+| ID | Status | Acceptance criterion | Evidence or outstanding step |
+| --- | --- | --- | --- |
+| D01 | VERIFIED | Browse four original cinematic scenes and operate pause and navigation with reduced motion support. | Original image files, CinematicHero and public Chrome checks. |
+| D02 | VERIFIED | Reach search, services, support and account access through the public header and footer on narrow and wide screens. | Public Chrome navigation and keyboard tests. |
+| D03 | VERIFIED | Browse countries, professions, published opportunities, service categories and the application guide from home. | MarketDiscovery and local homepage preview. |
+| D04 | VERIFIED | Open a country report with published listings or an explicit unavailable state and carry country selection into a service. | Country report and service path browser tests. |
+| D05 | VERIFIED | Follow a profession into filtered jobs, distinguish corporate careers and retain search on return from details. | Discovery and opportunity routes and browser suite. |
+| D06 | VERIFIED | Search the published agency directory and open an organization by its unique identifier with scoped published openings. | Directory and agency routes; ambiguous agency names suppress opening attribution. |
+| D07 | VERIFIED | Find the six service categories and retain the selected country through the safe private application handoff. | Service routes, Chrome and application-return unit tests. |
+| D08 | PARTIAL | Verify a private document digest and a customer receipt without disclosing another owner's records. | Scoped document and receipt tests passed. Hosted two-owner proof remains M12-04. |
+| D09 | VERIFIED | Open the updated Founder desk in the actual Founder session and navigate from its mobile drawer. | Local Chrome displayed Founder & Managing Director, overview, governance, planner and learning. Mobile drawer opened and closed at 390px. |
+| D10 | PARTIAL | Open the updated Deputy desk in the actual Co-Founder session. | Both role renderings passed. The connected Chrome account returned the Founder office. Capture the distinct Deputy office on the revised route. |
+| D11 | PARTIAL | Read portfolio reports and authorized demand by country workflow and advertised profession. | Snapshot, empty-state and demand aggregation coverage. A populated independent executive report remains M26-04. |
+| D12 | VERIFIED | Use the daily planner and read the ten original personal academy lessons with separate local preferences per identity. | Executive learning Chrome test; local planner and learning controls were present in the authenticated Founder preview. |
+| D13 | PARTIAL | Reach entitled organization, staff, partner, representative and client actions through the shared workspace. | Existing authorized workspace and application tracking opened in Chrome. Separate scoped cases remain M04-05, M11-05, M17-04 and M21-08. |
+| D14 | PARTIAL | Select English, Bangla or Arabic, preserve preference and display Arabic right-to-left throughout approved flows. | Shared navigation, hero, discovery and principal desk labels localized. Some underlying operational forms and academy content still use one language. |
+| D15 | VERIFIED | Use light and dark presentation, a keyboard-accessible mobile drawer and public content across 320 to 1440px. | Responsive Chrome coverage at 320, 390, 768, 1024 and 1440px plus the live Founder mobile check. |
+| D16 | VERIFIED | Reach the working account, tracking, complaints, support and verification entry points from shared navigation. | Application, tracking, public navigation and access-control tests. |
+
+Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design integration: 11 verified, 5 partial, 0 blocked or pending out of 16. Combined: 131 verified, 10 partial, 24 blocked, 0 pending out of 165 (79.4% verified). Release approval remains separate.
+
+## Consolidated approvals and acceptance inputs
+
+| Requirements | Responsible owner | Input and next action |
+| --- | --- | --- |
+| M01-05 | Auth administrator and QA mailbox owners | Complete the secure email change and confirm both deliveries. |
+| M02-04, M02-05 | Both executives and governance owner | Sign the emergency procedure and name independent verifiers. Authorize a specific dev proposal and exercise the two separate approvals. |
+| M03-06, M05-10, M10-04, M14-04, M25-04 | Organizations, commercial owner and counterparties | Supply signed agreements or agreed test terms and have the designated parties verify enrollment, activation and bilateral acceptance. |
+| M04-05, M11-05, M12-04, M21-08, M22-05, D08, D13 | Dev QA tenant administrators | Provide separately scoped synthetic accounts and applications. Verify both directions of private file isolation, distinct employee/representative grants and complaint separation. |
+| M05-09, M20-08 | Legal and finance owners | Approve retention classes, chart of accounts and settlement policy; verify relevant records and exports against them. |
+| M08-06, M09-06, M13-04, M15-04, M16-03, M23-07 | Advertising, messaging, medical, authority and ticketing partners | Authorize designated test channels, recipients, data and accounts. Confirm provider delivery, outcomes, country evidence, bookings and supplier settlement. |
+| M17-04, M18-04 | Employer, traveler and overseas representative | Assign separate test participants and provide contract evidence. Exercise receiving, handover and actual employment verification. |
+| M25-03 | Organization domain administrator | Provide an approved DNS hostname and HTTPS route; verify correct branding and withdrawal. |
+| M26-04, D11 | Finance/report owner and executive QA | Identify an authorized populated report and compare its values and export to source evidence. |
+| M27-04, M27-05 | Device owner and AI budget owner | Verify microphone dictation on a supported device. Paid AI stays disabled while authorized spending is zero. |
+| M28-03 | Security and compliance owners | Review individual privileged-routine findings and record control evidence and disposition; metadata-only screening does not establish every execution branch. |
+| M28-04 | Backup owner and independent recovery operator | Provide an authorized backup manifest and isolated destination. Rehearse Auth and object restoration, compare digests and retest two-tenant access. |
+| D10, D14 | Co-Founder and product localization team | Present the already authenticated Deputy tab. Finish remaining operational translations and review language-specific content. |
+| Release | Project and production owners | Review the checks, residual risks and acceptance evidence before authorizing any push, merge or deployment. |

@@ -64,6 +64,7 @@ export const pages: Record<
   string,
   { title: string; intro: string; links: [string, string][] }
 > = {
+  "work-permits": {title:"Work permits",intro:"Review the published opening and its responsible agency. Your assigned case workspace holds individual clearance records.",links:[["Explore overseas jobs","/jobs"],["My employment cases","/track/cases"]]},
   about: {
     title: "About PROBASH LINK",
     intro:

@@ -1,17 +1,36 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { pages, services } from "../../config/services";
-export function loader({ params }: LoaderFunctionArgs) {
+import { destinations, serviceImages } from "../../config/discovery";
+export function loader({ params, request }: LoaderFunctionArgs) {
+  const country = destinations.find(
+    (d) => d.id === new URL(request.url).searchParams.get("country"),
+  );
+  const query = country ? "?country=" + country.id : "";
   const key = params.page ?? "";
   const service = services.find((s) => s.slug === key);
   if (service)
     return {
+      image: serviceImages[service.slug],
       title: service.name,
       intro: service.description,
       links: [
         [
           service.slug === "recruitment" ? "Browse opportunities" : "Continue",
-          service.to,
+          service.to +
+            (service.slug === "travel" ||
+            service.slug === "ticketing" ||
+            service.slug === "recruitment"
+              ? query
+              : ""),
         ],
+      ],
+    };
+  if (key === "work-permits" && country)
+    return {
+      ...pages[key],
+      links: [
+        ["Browse openings in " + country.name, "/jobs" + query],
+        ["My employment cases", "/track/cases"],
       ],
     };
   if (Object.hasOwn(pages, key)) return pages[key];
@@ -20,15 +39,24 @@ export function loader({ params }: LoaderFunctionArgs) {
 export const meta = ({ data }: { data?: { title: string } }) => [
   { title: (data?.title ?? "Page") + " | PROBASH LINK" },
 ];
+import { useLabel } from "../../components/Language";
 export default function Info() {
+  const label = useLabel();
   const p = useLoaderData<typeof loader>();
   return (
     <section className="wrap page narrow">
       <Link className="back" to="/services">
         ← Service directory
       </Link>
-      <h1>{p.title}</h1>
-      <p className="lead">{p.intro}</p>
+      {"image" in p && typeof p.image === "string" && (
+        <img
+          className="serviceCover"
+          src={"/images/" + p.image + ".webp"}
+          alt=""
+        />
+      )}
+      <h1>{label(p.title)}</h1>
+      <p className="lead">{label(p.intro)}</p>
       <div className="linklist">
         {p.links.map(([label, to]) => (
           <Link to={to} key={to}>

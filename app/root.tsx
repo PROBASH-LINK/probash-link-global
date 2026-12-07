@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Links,
   Meta,
@@ -14,15 +14,32 @@ import {
   isRouteErrorResponse,
 } from "react-router";
 import "./styles/site.css";
+import "./styles/aurora.css";
+import { WorkspaceFrame } from "./components/WorkspaceFrame";
+import { Language } from "./components/Language";
+import {
+  preferences,
+  labels,
+  type Locale,
+  type Theme,
+} from "./config/presentation";
 import { publicBrand } from "./.server/brand-domain";
 export async function loader({ request }: LoaderFunctionArgs) {
-  return { brand: await publicBrand(request) };
+  return {
+    brand: await publicBrand(request),
+    ...preferences(request.headers.get("Cookie") ?? ""),
+  };
 }
 export const meta = () => [{ title: "PROBASH LINK GLOBAL" }];
 export const links = () => [{ rel: "icon", href: "/logos/logo-symbol.png" }];
 export function Layout({ children }: { children: React.ReactNode }) {
+  const display = useRouteLoaderData<typeof loader>("root");
   return (
-    <html lang="en">
+    <html
+      lang={display?.lang ?? "en"}
+      dir={display?.lang === "ar" ? "rtl" : "ltr"}
+      data-theme={display?.theme ?? "auto"}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -54,17 +71,46 @@ export function Brand() {
     <Link to="/" className="brand">
       <img src="/logos/logo-symbol.png" width="44" height="44" alt="" />
       <span>
-        {brand ?? "PROBASH LINK"}<small>{brand ? "PROBASH LINK GLOBAL" : "G L O B A L"}</small>
+        {brand ?? "PROBASH LINK"}
+        <small>{brand ? "PROBASH LINK GLOBAL" : "G L O B A L"}</small>
       </span>
     </Link>
   );
 }
 export default function App() {
   const [open, setOpen] = useState(false);
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  useEffect(() => setPreferencesReady(true), []);
   const menuButton = useRef<HTMLButtonElement>(null);
   const navigation = useNavigation();
+  const display = useRouteLoaderData<typeof loader>("root");
+  const [lang, setLang] = useState<Locale>(display?.lang ?? "en");
+  const [theme, setTheme] = useState<Theme>(display?.theme ?? "auto");
+  const l = labels[lang];
+  function changeLang(value: Locale) {
+    setLang(value);
+    document.documentElement.lang = value;
+    document.documentElement.dir = value === "ar" ? "rtl" : "ltr";
+    document.cookie =
+      "plg_lang=" + value + "; Path=/; SameSite=Lax; Max-Age=31536000";
+  }
+  function changeTheme(value: Theme) {
+    setTheme(value);
+    document.documentElement.dataset.theme = value;
+    document.cookie =
+      "plg_theme=" + value + "; Path=/; SameSite=Lax; Max-Age=31536000";
+  }
+  const exploreLinks = [
+    [l[8], "/countries"],
+    [l[9], "/professions"],
+    [l[10], "/directory"],
+    [l[11], "/work-permits"],
+    [l[12], "/track"],
+    [l[13], "/verify"],
+  ];
+
   return (
-    <>
+    <Language.Provider value={lang}>
       <header
         onKeyDown={(event) => {
           if (event.key === "Escape" && open) {
@@ -73,6 +119,32 @@ export default function App() {
           }
         }}
       >
+        <div className="utility">
+          <div className="wrap utilityInner">
+            <Link to="/track">{l[12]}</Link>
+            <Link to="/contact">{l[14]}</Link>
+            <select
+              aria-label="Navigation language"
+              disabled={!preferencesReady}
+              value={lang}
+              onChange={(e) => changeLang(e.target.value as Locale)}
+            >
+              <option value="en">English</option>
+              <option value="bn">বাংলা</option>
+              <option value="ar">العربية</option>
+            </select>
+            <select
+              aria-label="Appearance"
+              disabled={!preferencesReady}
+              value={theme}
+              onChange={(e) => changeTheme(e.target.value as Theme)}
+            >
+              <option value="auto">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+        </div>
         <div className="wrap nav">
           <Brand />
           <button
@@ -82,27 +154,45 @@ export default function App() {
             aria-controls="navigation"
             onClick={() => setOpen(!open)}
           >
-            Menu
+            {l[7]}
           </button>
           <nav
             id="navigation"
             aria-label="Main"
             className={open ? "open" : ""}
-            onClick={() => setOpen(false)}
+            onClick={(e) => {
+              if (e.target instanceof Element && e.target.closest("a")) {
+                setOpen(false);
+                const panel = e.target.closest("details");
+                if (panel) panel.open = false;
+              }
+            }}
           >
-            {nav.map(([name, to]) => (
+            {nav.map(([, to], i) => (
               <NavLink key={to} to={to}>
-                {name}
+                {l[i]}
               </NavLink>
             ))}
+            <details className="explore">
+              <summary>{l[5]}</summary>
+              <div>
+                {exploreLinks.map(([name, to]) => (
+                  <Link key={to} to={to}>
+                    {name}
+                  </Link>
+                ))}
+              </div>
+            </details>
             <Link className="login" to="/login">
-              Secure login <span aria-hidden="true">↗</span>
+              {l[6]} <span aria-hidden="true">↗</span>
             </Link>
           </nav>
         </div>
       </header>
       <main id="content" aria-busy={navigation.state !== "idle"}>
-        <Outlet />
+        <WorkspaceFrame>
+          <Outlet />
+        </WorkspaceFrame>
       </main>
       <footer>
         <div className="wrap footer">
@@ -113,11 +203,13 @@ export default function App() {
             <Link to="/countries">Countries</Link>
             <Link to="/subscriptions">Subscriptions</Link>
             <Link to="/complaints">Complaints</Link>
-            <Link to="/contact">Contact</Link>
+            <Link to="/professions">{l[9]}</Link>
+            <Link to="/verify">{l[13]}</Link>
+            <Link to="/contact">{l[14]}</Link>
           </div>
         </div>
       </footer>
-    </>
+    </Language.Provider>
   );
 }
 export function ErrorBoundary() {
