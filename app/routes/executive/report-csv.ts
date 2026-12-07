@@ -1,7 +1,7 @@
 import { data, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member } from "../../.server/platform";
-import { counts, type Report } from "../../core/executive-report";
+import { counts, operatingMetrics, type Report } from "../../core/executive-report";
 
 function csvField(value: string | number | undefined) {
   let field = String(value ?? "");
@@ -53,6 +53,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       "",
       "",
       current.metrics![k],
+    ]),
+    ...(current.metrics.operating ?? []).map(row=>[
+      ...dimensions, operatingMetrics[row.id][0], operatingMetrics[row.id][1]+" ("+row.unit+")",
+      row.id==="spend" && row.value!==null ? row.unit : "", "", row.value ?? "Unavailable",
     ]),
     ...current.metrics.ledger.map((row) => [
       ...dimensions,

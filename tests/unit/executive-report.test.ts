@@ -19,3 +19,9 @@ it("denies CSV download when database scope or assurance fails",async()=>{
   rpc.mockResolvedValue({error:{code:"42501"}});
   await expect(loader(args)).rejects.toMatchObject({init:{status:403}});
 });
+
+it("exports operating units and unavailable values without turning missing denominators into zero",async()=>{
+ rpc.mockResolvedValue({data:[{id:report,first_day:"2026-01-01",last_day:"2026-01-02",generated_at:"2026-01-03T00:00Z",
+ metrics:{leads:0,successful:0,resolved:0,disputes:0,ledger:[],operating:[{id:"spend",unit:"USD",value:"42.50"},{id:"conversion",unit:"%",value:null}]}}]});
+ const body=await (await loader(args)).text();expect(body).toContain("USD,,42.50");expect(body).toContain("(%),,,Unavailable");
+});

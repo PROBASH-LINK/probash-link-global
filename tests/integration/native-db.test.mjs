@@ -3464,3 +3464,25 @@ test("assistant brief scopes CRM ownership, UTC task deadlines and audit to the 
  assert.deepEqual((await db.query(read,[tenant,"own_leads"])).rows[0].d.counts,{});await denied(read,[tenant,"unlisted"],"23514");
  await db.query("reset role");assert.equal((await db.query("select count(*)::int n from public.activity_log where org_id=$1 and actor=$2 and event like 'assistant.read.%'",[tenant,reviewer])).rows[0].n,2);
 });
+
+test("operating report stores UTC overlap, missing denominators and currency provenance without peer data",async()=>{
+ const profile=(await db.query("select to_regclass('global_private.account_profiles') name")).rows[0].name;
+ for(const f of [...(profile?[]:["014_account_identity"]),"030_staff_training","037_executive_reports","041_employee_attendance",
+  "018_central_crm","038_waiting_crm_leads","060_marketplace_invoices","063_campaign_attribution","067_shifts_timesheets","069_employee_work_reviews","070_training_certificates",
+  "082_employer_demand_publication","084_report_operating_metrics"])
+  await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+ const day="2026-02-01",attempt=randomUUID(),campaign=randomUUID(),receipt=randomUUID();
+ await grant(tenant,clientA,"M21","work.submit");await grant(secondTenant,clientB,"M21","work.submit");
+ await db.query("insert into global_private.attendance_intervals(id,org_id,employee,started_at,ended_at) values(gen_random_uuid(),$1,$2,'2026-01-31T23:30Z','2026-02-01T01:30Z'),(gen_random_uuid(),$3,$4,'2026-02-01T01:30Z','2026-02-01T03:30Z')",[tenant,clientA,secondTenant,clientB]);
+ await db.query("insert into global_private.campaign_policies(id,sponsor,code,revision,destination,channel,mandate,maker) values($1,$2,'QA',1,$2,'web','QA mandate',$3)",[campaign,tenant,reviewer]);
+ await db.query("insert into global_private.campaign_spend values($1,$2,$3,'USD',42.50,'QA spend receipt',$4)",[receipt,campaign,tenant,reviewer]);
+ await db.query("insert into public.activity_log(actor,org_id,event,resource,recorded_at) values($1,$2,'campaign.spend_recorded',$3,'2026-02-01T00:00Z')",[reviewer,tenant,receipt]);
+ const save="select public.global_create_executive_report($1,$2,$2,$3)",read="select public.global_executive_reports($1,$2) d";
+ await as(reviewer,"aal2");await denied(save,[tenant,day,attempt]);await as(md,"aal2");await db.query(save,[tenant,day,attempt]);
+ const snapshot=(await db.query(read,[tenant,attempt])).rows[0].d[0].metrics.operating;
+ const lookup=Object.fromEntries(snapshot.map(x=>[x.id,x]));assert.equal(lookup.attendance.value,"1.50");assert.equal(lookup.performance.value,null);
+ assert.equal(lookup.campaign_leads.value,"0");assert.equal(lookup.conversion.value,null);
+ assert.deepEqual(lookup.spend,{id:"spend",unit:"USD",value:"42.50"});await denied(read,[secondTenant,attempt]);
+ await db.query("reset role");await db.query("update global_private.campaign_spend set amount=90 where id=$1",[receipt]);
+ await as(dmd,"aal2");assert.deepEqual((await db.query(read,[tenant,attempt])).rows[0].d[0].metrics.operating,snapshot);
+});

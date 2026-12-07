@@ -12,7 +12,7 @@ import {
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
-import { counts, type Report } from "../../core/executive-report";
+import { counts, operatingMetrics, type Report } from "../../core/executive-report";
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const url = new URL(request.url),
@@ -99,6 +99,10 @@ export default function Reports() {
               </div>
             ))}
           </dl>
+          <h3>Operating indicators</h3>
+          {current.metrics.operating ? <dl>{current.metrics.operating.map(row=><div key={row.id+row.unit}>
+            <dt>{operatingMetrics[row.id][0]}</dt><dd>{row.value===null?"Unavailable":row.value+" "+row.unit} · {operatingMetrics[row.id][1]}</dd>
+          </div>)}</dl>:<p>These indicators were not collected in this saved report.</p>}
           <h3>Reconciled ledger</h3>
           {current.metrics.ledger.length ? (
             current.metrics.ledger.map((row) => (

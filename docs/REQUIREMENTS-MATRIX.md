@@ -66,10 +66,10 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 | M23 | 6 | 0 | 0 | 1 | 7 |
 | M24 | 5 | 0 | 0 | 0 | 5 |
 | M25 | 2 | 1 | 0 | 1 | 4 |
-| M26 | 2 | 0 | 1 | 1 | 4 |
+| M26 | 3 | 0 | 0 | 1 | 4 |
 | M27 | 3 | 1 | 0 | 1 | 5 |
 | M28 | 2 | 1 | 0 | 1 | 4 |
-| Total | 118 | 4 | 4 | 23 | 149 |
+| Total | 119 | 4 | 3 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 118 verified, 4 partial, 4 pending and 23 externally blocked. Completion: 118/149 (79.2%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 119 verified, 4 partial, 3 pending and 23 externally blocked. Completion: 119/149 (79.9%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -228,7 +228,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M25-04 | BLOCKED | Verify real client and provider acceptance with agreed QA terms. | counterparty sessions |
 | M26-01 | VERIFIED | Save a tenant-scoped UTC-period executive snapshot and retain book and currency provenance. | 037 |
 | M26-02 | VERIFIED | Limit report export to the authorized executive scope. | 037 |
-| M26-03 | PENDING | Define remaining KPIs with provenance, date boundaries and visible unavailable inputs. | remaining metrics |
+| M26-03 | VERIFIED | Define remaining KPIs with provenance, date boundaries and visible unavailable inputs. | 084 period-aware CRM conversion, demand, deadlines, sponsor spend by currency, corrected attendance, staff measures and certificates with source descriptions, unavailable denominators, stable snapshots and matching CSV. Native and hosted checks passed. |
 | M26-04 | BLOCKED | Verify a populated executive report against designated authorized real-account records. | QA report fixture |
 | M27-01 | VERIFIED | Require both CRM and assistant grants for confirmed own-availability changes. | 023 |
 | M27-02 | VERIFIED | Enforce a daily model allowance and audited confirmation before tool execution. | 029 |
