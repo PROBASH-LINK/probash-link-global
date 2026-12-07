@@ -134,3 +134,25 @@ D08 now has browser evidence for locally calculated document checksums, prefille
 - D08 and M12-04 still require two independently verified, ordinary GLOBAL dev QA sessions and two synthetic application IDs. The connected browser and verifier configuration did not supply them. Use separate profiles or isolated sessions, bind each QA application to its own tenant and test file, then verify owner checksums and signed bytes plus peer denials in both directions. Keep session material private.
 - M27-04 now lets the operator explicitly install or retry a downloadable on-device language pack. Real Chrome reported en-US downloadable and bn-BD unavailable, and returned false when asked to install en-US with user activation. On a supported Chrome device, bring a local language pack to ready, then grant one-time microphone access and speak a synthetic phrase such as “My deadlines”. Verify that it fills the command and shows confirmation before any action. The two focused Chrome regression cases passed with TypeScript and affected ESLint. Physical dictation is still pending.
 - Verified acceptance remains 133/165 (80.61%).
+
+## Original organizations and disposable QA records
+
+The five actual organizations in scope are AL ISLAH INTERNATIONAL, S.R.P. International Ltd., Thawabet Recruiting Agency, Mahmuda Global and AYMAN TOURS & TRAVELS. Reuse the [known legal names, Original assets and source hashes](reference-inventory/README.md#original-public-agency-record-recovery). The authorized dev lookup found no existing candidate or pending or verified registration by known name, code or RL. The separate Development Training Agency row is not a mapping for any of the five. It remains a development fixture outside this alignment.
+
+| Organization | Verified-account registration draft | Confirm before submission |
+| --- | --- | --- |
+| AL ISLAH INTERNATIONAL | `/organizations/register?original=alislah` | Current legal name and RL-1628 evidence |
+| S.R.P. International Ltd. | `/organizations/register?original=srp` | Current legal name and RL-33 evidence |
+| Thawabet Recruiting Agency | `/organizations/register?original=thawabet` | Current legal name and RL-1439 evidence |
+| Mahmuda Global | `/organizations/register?original=mahmuda` | Legal registration country, reference and provider category |
+| AYMAN TOURS & TRAVELS | `/organizations/register?original=ayman` | Legal registration country, reference and travel-provider category |
+
+Each designated ordinary owner signs in and confirms their legal fields. Reuse a verified GLOBAL record if the owner identifies one under an unrelated legacy code. The existing registration desk records independent legal verification and a separate two-executive activation decision against the signed operational agreement. Activation creates no staff access or public listing. After activation, assign approved staff through the bounded invitation flow, approved branches and departments through the structure desk, and actual workflow access through existing permission and entitlement gates. Publish only the confirmed logo, office and licence fields through the existing controls.
+
+For live verification, keep the two independent ordinary applicant sessions for Alpha and Bravo. Use separately authorized staff and receiving representative sessions with their real organization's named department or assignment for workspace acceptance. The onboarding representatives may cover an approved staff scenario where the exact permission and separate-session criteria are met.
+
+### Alpha and Bravo cleanup after security acceptance
+
+- Keep both organizations inactive and unlisted, their jobs unpublished and their memberships and entitlements empty. Real operational portfolios and executive reports use active organizations. Use Alpha and Bravo only for approved isolated security testing.
+- Complete D08 and M12-04 first. Record the evidence without session tokens or signed URLs. Run the [read-only cleanup inventory](../tests/integration/hosted-storage-qa-cleanup-check.sql) against the verified dev project. Confirm the exact staged records and review approved synthetic object keys, dependencies and retained audit evidence before authorizing removal.
+- After HIRU approves the exact object list, use authorized Storage tooling for those synthetic objects. Keep audit records and leave the inactive QA records in place when retention or dependencies require it. Any record or account deletion requires its own scoped approval. Stop if the inventory shows non-fixture data or an unexpected dependency.

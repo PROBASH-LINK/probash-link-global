@@ -537,6 +537,7 @@ export const operationLabels: Record<string, readonly [string, string]> = {
   "Apply approved change": ["অনুমোদিত পরিবর্তন কার্যকর করুন","طبّق التغيير المعتمد"],
   "← Agency directory": ["← সংস্থার তালিকা","← دليل الوكالات"],
   "Submit the legal identity for independent review. Account assignment and operational activation require separate authorization.": ["স্বতন্ত্র পর্যালোচনার জন্য প্রতিষ্ঠানের আইনি পরিচয় জমা দিন। অ্যাকাউন্ট বরাদ্দ ও কার্যক্রম চালুর জন্য পৃথক অনুমোদন প্রয়োজন।","قدّم الهوية القانونية للمراجعة المستقلة. يتطلب إسناد الحساب والتفعيل التشغيلي تفويضين منفصلين."],
+  "Original reference. Confirm the current legal and registration details before submitting.": ["Original-এর তথ্য। জমা দেওয়ার আগে বর্তমান আইনি ও নিবন্ধনের তথ্য নিশ্চিত করুন।","بيانات مرجعية من النظام الأصلي. تحقّق من البيانات القانونية والتسجيلية الحالية قبل الإرسال."],
   "Legal name": ["আইনি নাম","الاسم القانوني"],
   "Country code": ["দেশের কোড","رمز الدولة"],
   "Licence reference": ["লাইসেন্সের রেফারেন্স","مرجع الترخيص"],

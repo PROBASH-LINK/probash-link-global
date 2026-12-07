@@ -11,6 +11,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
+import { originalOrganization } from "../../config/original-organizations";
 type Registry = {
   reviewer: boolean;
   rows: {
@@ -31,8 +32,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const r = await client.rpc("global_org_registry");
   if (r.error) throw data("Registry unavailable", { status: 503, headers });
   const activation = await client.rpc("global_org_activation_desk");
+  const original = originalOrganization(new URL(request.url).searchParams.get("original"));
   return data({ key: randomUUID(), registry: r.data as Registry,
-    activations: (activation.data ?? []) as Activation[], activationUnavailable: Boolean(activation.error) }, { headers });
+    activations: (activation.data ?? []) as Activation[], activationUnavailable: Boolean(activation.error),
+    original: original && {
+      slug: original.slug, legalName: original.legalName, country: original.country, registration: original.registration,
+    } }, { headers });
 }
 const command = z.discriminatedUnion("intent", [
   z.object({ intent:z.literal("activation"), registration:z.uuid(), proposal:z.uuid(), operation:z.enum(["propose","approved","declined"]), evidence:z.string().trim().min(4).max(180) }),
@@ -90,7 +95,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 export default function Register() {
   const operationalLabel = useLabel();
-  const { key, registry, activations, activationUnavailable } = useLoaderData<typeof loader>(),
+  const { key, registry, activations, activationUnavailable, original } = useLoaderData<typeof loader>(),
     r = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
@@ -101,17 +106,21 @@ export default function Register() {
         <LocalText value={"Submit the legal identity for independent review. Account assignment and operational activation require separate authorization."} />
       </p>
       {r && <p role="status">{operationalLabel(r.message ?? "")}</p>}
-      <Form method="post">
+      {original && <p>
+        <LocalText value={"Original reference. Confirm the current legal and registration details before submitting."} />
+      </p>}
+      <Form key={original?.slug ?? "general"} method="post">
         <input type="hidden" name="intent" value="submit" />
         <input type="hidden" name="attempt" value={key} />
         <label>
           <LocalText value={"Legal name"} />
-          <input name="legal" required minLength={3} maxLength={160} />
+          <input name="legal" defaultValue={original?.legalName} required minLength={3} maxLength={160} />
         </label>
         <label>
           <LocalText value={"Country code"} />
           <input
             name="nation"
+            defaultValue={original?.country}
             minLength={2}
             maxLength={2}
             pattern="[A-Za-z]{2}"
@@ -120,7 +129,7 @@ export default function Register() {
         </label>
         <label>
           <LocalText value={"Licence reference"} />
-          <input name="licence_ref" minLength={3} maxLength={80} required />
+          <input name="licence_ref" defaultValue={original?.registration} minLength={3} maxLength={80} required />
         </label>
         <button className="button"><LocalText value={"Submit for review"} /></button>
       </Form>

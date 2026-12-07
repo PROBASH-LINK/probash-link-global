@@ -1,20 +1,14 @@
 import { redirect, type LoaderFunctionArgs } from "react-router";
 import { catalog } from "../../.server/platform";
-
-const originalAgencyNames: Record<string, string[]> = {
-  alislah: ["AL ISLAH INTERNATIONAL"],
-  srp: ["SRP INTERNATIONAL", "S.R.P. INTERNATIONAL LTD."],
-  thawabet: ["THAWABET RECRUITING AGENCY"],
-  mahmuda: ["MAHMUDA GLOBAL"],
-  ayman: ["FLY AYMAN", "FLYAYMAN", "AYMAN TOURS & TRAVELS"],
-};
+import { originalOrganization } from "../../config/original-organizations";
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   if (!params.id) return redirect("/directory" + url.search);
   const { organizations } = await catalog(request);
-  const alias = Object.hasOwn(originalAgencyNames, params.id)
-    ? originalAgencyNames[params.id]
+  const original = originalOrganization(params.id);
+  const alias = original
+    ? [original.legalName.toUpperCase(), ...original.aliases]
     : [];
   const matches = organizations.filter((organization) =>
     organization.id === params.id || alias.includes(organization.name.trim().toUpperCase()),
