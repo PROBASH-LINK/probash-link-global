@@ -3422,3 +3422,33 @@ test("domain claims require independent MFA and resolve only active approved org
   await db.query("reset role");await db.query("update public.entitlements set starts_at=now()-interval '2 days',ends_at=now()-interval '1 day' where org_id=$1 and module='M25'",[tenant]);
   await db.query("set local role anon");assert.deepEqual((await db.query(lookup,[host])).rows[0].d,[]);
 });
+
+test("overseas demand publication binds employer approval, capacity, applications and case stages to the approved workflow",async()=>{
+ for(const f of ["028_managed_saudi_activation","082_employer_demand_publication"])await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+ await grant(tenant,reviewer,"M10","demand.manage");await grant(tenant,reviewer,"M10","demand.verify");await grant(tenant,md,"M10","demand.verify");
+ await grant(tenant,reviewer,"M19","case.manage");await grant(secondTenant,clientB,"M10","demand.verify");
+ const [flow,alt,jobId,sa]=Array.from({length:4},()=>randomUUID());
+ for(const [id,country] of [[flow,"QA"],[alt,"SA"]]){
+  await db.query("insert into public.country_workflows values($1,$2,'QA demand version',true)",[id,country]);
+  await db.query("insert into public.country_stages values($1,1,'employment_verified','Employment','M18'),($1,2,'contract_verified','Contract','M18'),($1,3,'financial_reconciliation','Finance','M20')",[id]);
+ }
+ const make="select public.global_demand_request($1,$2,'QA Employer','QA demand letter',$3,1,'QA Vacancy','QA Location','QA demand for a verified overseas vacancy',current_date+10)";
+ const approve="select public.global_demand_decide($1,$2,'publish','QA independent employer confirmation')";
+ const apply="select public.global_apply($1,'Synthetic applicant statement') id";
+ await as(reviewer,"aal2");await db.query(make,[tenant,jobId,flow]);await db.query(make,[tenant,sa,alt]);await denied(approve,[tenant,jobId]);
+ await as(clientA);await denied(apply,[jobId],"P0002");await as(clientB,"aal2");await denied(approve,[secondTenant,jobId]);await as(md,"aal2");
+ await denied(approve,[tenant,sa],"23514");await db.query(approve,[tenant,jobId]);await db.query(approve,[tenant,jobId]);
+ await as(clientA);const a=(await db.query(apply,[jobId])).rows[0].id;await as(clientB);const b=(await db.query(apply,[jobId])).rows[0].id;
+ const open="select public.global_case_open($1,$2,$3,$4,now()+interval '3 days') id";
+ await as(reviewer);
+ for(const item of [a,b]){
+  await db.query("select public.global_review($1,$2,'submitted','under_review')",[tenant,item]);
+  await db.query("select public.global_review($1,$2,'under_review','shortlisted')",[tenant,item]);
+ }
+ await denied(open,[tenant,a,alt,reviewer],"23514");const c=(await db.query(open,[tenant,a,flow,reviewer])).rows[0].id;
+ await denied(open,[tenant,b,flow,reviewer],"23514");
+ await db.query("reset role");assert.equal((await db.query("select count(*)::int n from public.case_stages where case_id=$1",[c])).rows[0].n,3);
+ await denied("update public.case_stages set code='inapplicable' where case_id=$1 and position=1",[c],"23514");
+ await db.query("update public.country_stages set label='Changed after approval' where workflow_id=$1 and position=1",[flow]);
+ await as(dmd);await denied(apply,[jobId],"23514");
+});

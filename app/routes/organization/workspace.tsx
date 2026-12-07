@@ -38,6 +38,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let personnelChanges = false;
   let staffReviews = false;
   let offboarding = false;
+  let employerDemands=false;
   let brandDomains=false;
   let pilgrimRosters: {id:string;title:string}[] = [];
   let pilgrimageReviews: {id:string;title:string}[] = [];
@@ -65,7 +66,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -86,6 +87,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_pilgrimage_review_queue", { target: params.org }),
       client.rpc("global_pilgrim_work_queue", { target: params.org }),
       client.rpc("global_brand_access", { target: params.org }),
+      client.rpc("global_demand_access", { target: params.org }),
     ]);
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
@@ -100,6 +102,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     staffReviews = staffReviewAccess.data === true;
     offboarding = exitAccess.data === true;
     pilgrimageReviews = packageQueue.data ?? [];
+    employerDemands = demandQueue.data === true;
     brandDomains = brandQueue.data === true;
     pilgrimRosters = rosterQueue.data ?? [];
     attendance = attendanceAccess.data === true;
@@ -134,6 +137,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       staffReviews,
       offboarding,
       pilgrimageReviews,
+      employerDemands,
       brandDomains,
       pilgrimRosters,
       activation,
@@ -175,7 +179,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, flights, subscriptions, retained, signAgreements, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -212,6 +216,7 @@ export default function Workspace() {
         {retained && <Link to={"/organization/"+org+"/records"}>Retained records</Link>}
         {subscriptions && <Link to={"/work/subscriptions?org="+org}>Subscription management</Link>}
         {flights && <Link to={"/organization/" + org + "/departures"}>Departures and airport receiving</Link>}
+        {employerDemands && <Link to={"/organization/"+org+"/employer-demands"}>Overseas employer demand</Link>}
         {brandDomains && <Link to={"/organization/"+org+"/brand-domains"}>Verified brand domains</Link>}
         {pilgrimRosters.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrims"}>Pilgrim roster · {p.title}</Link>)}
         {pilgrimageReviews.map(p=><Link key={p.id} to={"/organization/"+org+"/orders/"+p.id+"/pilgrimage"}>Review pilgrimage package · {p.title}</Link>)}

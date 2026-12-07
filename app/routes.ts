@@ -46,6 +46,7 @@ export default [
   route("organization/:org/assessments", "routes/organization/assessments.tsx"),
   route("organization/:org/cases", "routes/organization/cases.tsx"),
   route("organization/:org/cases/:item/clearance/:step", "routes/organization/clearance-evidence.tsx"),
+  route("organization/:org/employer-demands", "routes/organization/employer-demands.tsx"),
   route("organization/:org/requisitions", "routes/organization/requisitions.tsx"),
   route("organization/:org/hiring", "routes/organization/hiring.tsx", { id: "corporateHiring" }),
   route("track/hiring", "routes/organization/hiring.tsx", { id: "myHiring" }),

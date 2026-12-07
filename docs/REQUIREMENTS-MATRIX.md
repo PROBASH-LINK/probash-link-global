@@ -50,7 +50,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 | M07 | 4 | 0 | 0 | 0 | 4 |
 | M08 | 5 | 0 | 0 | 1 | 6 |
 | M09 | 5 | 0 | 0 | 1 | 6 |
-| M10 | 2 | 1 | 0 | 1 | 4 |
+| M10 | 3 | 0 | 0 | 1 | 4 |
 | M11 | 4 | 0 | 0 | 1 | 5 |
 | M12 | 3 | 0 | 0 | 1 | 4 |
 | M13 | 3 | 0 | 0 | 1 | 4 |
@@ -68,8 +68,8 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 | M25 | 2 | 1 | 0 | 1 | 4 |
 | M26 | 2 | 0 | 1 | 1 | 4 |
 | M27 | 3 | 0 | 1 | 1 | 5 |
-| M28 | 2 | 0 | 1 | 1 | 4 |
-| Total | 117 | 3 | 6 | 23 | 149 |
+| M28 | 2 | 1 | 0 | 1 | 4 |
+| Total | 118 | 3 | 5 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 117 verified, 3 partial, 6 pending and 23 externally blocked. Completion: 117/149 (78.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 118 verified, 3 partial, 5 pending and 23 externally blocked. Completion: 118/149 (79.2%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M09-06 | BLOCKED | Confirm official WhatsApp delivery with authorized test recipients. | provider authorization |
 | M10-01 | VERIFIED | Prevent unpublished corporate vacancies from receiving applications. | 027 |
 | M10-02 | VERIFIED | Activate the managed Saudi file only after separate financial reviews and one MFA executive decision. | 028 |
-| M10-03 | PARTIAL | Publish approved employer demand with a versioned country workflow and reject an inapplicable stage. | case templates exist; demand administration pending |
+| M10-03 | VERIFIED | Publish approved employer demand with a versioned country workflow and reject an inapplicable stage. | 082 private demand evidence, independent approval, drafts hidden, published application, one case per position and exact workflow/stages. Native and hosted guards verified. |
 | M10-04 | BLOCKED | Validate contract enrollment against a signed employer agreement. | counterparty documentation |
 | M11-01 | VERIFIED | Show a verified applicant only their own chronological case history. | 040 |
 | M11-02 | VERIFIED | Distinguish planned flight from actual payment and departure events. | 040 |
@@ -237,5 +237,5 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M27-05 | BLOCKED | Verify live model response and authorized execution within an approved budget. | paid AI disabled |
 | M28-01 | VERIFIED | Record actors and resource IDs for protected decisions and financial transitions. | 006, 047 and 051 |
 | M28-02 | VERIFIED | Restore a native database to an isolated recovery point and verify its recorded evidence. | native backup/restore checkpoint |
-| M28-03 | PENDING | Resolve hosted advisor findings and document each accepted compliance control. | hosted security and compliance |
+| M28-03 | PARTIAL | Resolve hosted advisor findings and document each accepted compliance control. | Dev Security Advisor showed 0 errors, 257 warnings and 120 suggestions after 082. Public/signed-in SECURITY DEFINER warnings remain under review. No blanket exemptions. |
 | M28-04 | BLOCKED | Rehearse independent hosted Auth and private Storage recovery using an authorized backup. | authorized backup and recovery destination |
