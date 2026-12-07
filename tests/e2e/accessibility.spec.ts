@@ -4,6 +4,8 @@ for (const path of [
   "/",
   "/services",
   "/jobs",
+  "/work-permits?country=saudi-arabia",
+  "/work-permits/coffee-shop-worker?country=saudi-arabia",
   "/careers",
   "/contact",
   "/login",

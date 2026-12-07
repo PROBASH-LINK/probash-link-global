@@ -33,15 +33,6 @@ export function loader({ params, request }: LoaderFunctionArgs) {
         ],
       ],
     };
-  if (key === "work-permits" && country)
-    return {
-      ...pages[key],
-      destination: country.name,
-      links: [
-        ["Browse openings in", "/jobs" + query],
-        ["My employment cases", "/track/cases"],
-      ],
-    };
   if (Object.hasOwn(pages, key)) return pages[key];
   throw new Response(null, { status: 404 });
 }
@@ -67,7 +58,7 @@ export default function Info() {
       <div className="linklist">
         {p.links.map(([name, to]) => (
           <Link to={to} key={to}>
-            {label(name)}{name === "Browse openings in" && "destination" in p && typeof p.destination === "string" ? " " + label(p.destination) : ""} →
+            {label(name)} →
           </Link>
         ))}
       </div>

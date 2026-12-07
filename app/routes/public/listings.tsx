@@ -51,7 +51,12 @@ export default function Listings() {
         <section aria-labelledby="work-topics-title" className="workTopics">
           <h2 id="work-topics-title">{t("Types of work", "কাজের ধরন", "أنواع العمل")}</h2>
           <WorkTopics params={params} />
-          {topic && <p>{t("Published openings for", "প্রকাশিত চাকরির ধরন", "الوظائف المنشورة لفئة")} <strong>{t(topic.title[0], topic.title[1], topic.title[2])}</strong></p>}
+          {topic && <p>
+            {t("Published openings for", "প্রকাশিত চাকরির ধরন", "الوظائف المنشورة لفئة")} <strong>{t(topic.title[0], topic.title[1], topic.title[2])}</strong>
+            {" · "}<Link to={{ pathname: "/work-permits/" + topic.id, search: params.toString() }}>
+              {t("Read the work guide", "কাজের নির্দেশিকা", "دليل هذا العمل")}
+            </Link>
+          </p>}
         </section>
       )}
       <div className="cards">

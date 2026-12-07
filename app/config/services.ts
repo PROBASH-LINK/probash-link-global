@@ -64,17 +64,16 @@ export const pages: Record<
   string,
   { title: string; intro: string; links: [string, string][] }
 > = {
-  "work-permits": {title:"Work permits",intro:"Review the published opening and its responsible agency. Your assigned case workspace holds individual clearance records.",links:[["Explore overseas jobs","/jobs"],["My employment cases","/track/cases"]]},
   "how-it-works": {
     title: "How it works", intro: "Compare destinations and work information. Get to know the agencies before taking your next step.",
     links: [["Explore overseas jobs", "/jobs"], ["Agency directory", "/directory"], ["Track an application", "/track"]],
   },
   privacy: {
-    title: "Privacy", intro: "Find a published opening, check its agency and terms, then apply and track your application.",
+    title: "Privacy", intro: "Share identity documents only in your private application workspace. Use support for questions about an existing record.",
     links: [["Track an application", "/track"], ["Contact support", "/contact"]],
   },
   terms: {
-    title: "Service terms", intro: "Share identity documents only in your private application workspace. Use support for questions about an existing record.",
+    title: "Service terms", intro: "Review the agency, written terms and total cost before you apply or pay.",
     links: [["Agency directory", "/directory"], ["Contact support", "/contact"]],
   },
   about: {

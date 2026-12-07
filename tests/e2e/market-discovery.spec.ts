@@ -191,7 +191,21 @@ test("Original public bookmarks reach GLOBAL routes and work filters", async ({ 
   await page.locator(".sceneSelectors").getByRole("button", { name: /Hajj & Umrah/ }).click();
   await expect(page.locator(".cinematic picture img")).toHaveAttribute("src", "/images/hero-hajj-umrah.webp");
   await expect(page.locator('a.floatingContact')).toHaveAttribute("href", "/contact");
+  await page.goto("/work-permits?country=saudi-arabia");
+  const photos = page.locator(".workPermitGuide .photoTile img");
+  await expect(photos).toHaveCount(8);
+  for (const photo of await photos.all()) {
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate((element: HTMLImageElement) => element.decode());
+  }
   await page.goto("/jobs/info-saudi-arabia-coffee-shop-worker~alislah");
+  await expect(page).toHaveURL(/\/work-permits\/coffee-shop-worker\?country=saudi-arabia/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coffee shop worker");
+  await expect(page.locator(".workPermitBanner img")).toHaveAttribute("src", "/images/v1-work-cafe.webp");
+  await page.getByRole("link", { name: "Preparation", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Preparation" })).toBeVisible();
+  await expect(page.locator("main form")).toHaveCount(0);
+  await page.getByRole("link", { name: "Browse opportunities", exact: true }).click();
   await expect(page).toHaveURL(/country=saudi-arabia&work=coffee-shop-worker/);
   await expect(page.locator('.jobCategories a[aria-current]').filter({ hasText: "Coffee shop worker" })).toBeVisible();
   await expect(page.locator('main a[href^="/jobs/"]')).toHaveCount(0);

@@ -572,3 +572,14 @@ The consolidated release approvals and designated owners are in [the requirement
 - No acceptance IDs closed. The matrix remains 133/165 verified (80.6%), eight partial and 24 blocked. Remaining inputs include independent role and Storage sessions, authorized reports and counterparty evidence, policy and recovery sign-offs, provider tests, a verified DNS hostname and release destinations.
 
 - The existing VS Code server passed 14 affected Chrome tests, including six accessibility scans, five viewport widths, mobile focus and the scoped workspace fixture. TypeScript, ESLint and the production build passed from VS Code Integrated PowerShell.
+
+
+## Work Permit and public parity after 8a96070
+
+- Compared Original V1 source and assets with its live public reference and the GLOBAL preview. No listener was available on localhost:3000. The Original checkout stayed read-only.
+- Added the country-aware Work Permit catalogue and eight informational guides. Older informational job URLs reach the relevant guide. From there the selected country and work type carry through to the GLOBAL vacancy filter. Applications remain attached to published vacancies. Four original WebP transfers matched SHA-256. Added the grouped services menu and the homepage policy links.
+- Corrected the crossed privacy and service-terms introductions. Current public guidance is available. Official agency data, authority data, final legal text, the GLOBAL sender and a signed GLOBAL Android download require the inputs listed in the matrix.
+- Recovered the 5175 preview after the old Vite process returned HTTP 500 while holding the new route in its module state. Stopped the identified process in its own VS Code Integrated PowerShell and started npm run dev from the same terminal. Chrome displayed the Saudi catalogue and coffee-shop preparation guide with its loaded artwork and footer.
+- No new acceptance IDs closed. Total remains 133/165 verified (80.6%), eight partial and 24 blocked. See the consolidated responsibility and dependency tables in docs/REQUIREMENTS-MATRIX.md.
+
+- Seventeen distinct affected Chrome cases passed, including eight axe scans, five viewport widths, all eight decoded Work Permit cards, dropdown keyboard behavior and the legacy link-to-guide-to-filter journey. The two new axe scans passed after correcting the guide banner label contrast. TypeScript, ESLint and the final production build passed. Unrelated working changes in AGENTS.md and eslint.config.js were kept out of this checkpoint.

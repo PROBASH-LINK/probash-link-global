@@ -205,6 +205,17 @@ export default function Home() {
           </Link>
         </div>
       </section>
+      <section className="wrap section marketTrust" aria-labelledby="public-terms-title">
+        <div>
+          <h2 id="public-terms-title">{t("Clarity before commitment", "পরিচয়, শর্ত ও তথ্য যাচাই করুন", "الوضوح قبل الالتزام")}</h2>
+          <p>{label("Review the agency, written terms and total cost before you apply or pay.")}</p>
+        </div>
+        <div className="marketTrustLinks">
+          <Link to="/terms">{label("Service terms")} ↗</Link>
+          <Link to="/privacy">{label("Privacy")} ↗</Link>
+          <Link to="/support">{label("Support")} ↗</Link>
+        </div>
+      </section>
     </>
   );
 }

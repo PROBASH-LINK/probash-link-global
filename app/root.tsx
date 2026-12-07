@@ -75,6 +75,7 @@ const marketSections: Record<string, string> = {
   countries: "Country directory",
   professions: "Profession directory",
   directory: "Agency directory",
+  "work-permits": "Work permits",
 };
 
 export function Brand() {
@@ -233,9 +234,25 @@ export default function App() {
               if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
             }}>
               <summary>{lang === "bn" ? "সেবা ও অংশীদার" : lang === "ar" ? "الخدمات والشركاء" : "Services and partners"}</summary>
-              <div>
-                {services.map((service) => <Link key={service.slug} to={"/" + service.slug}>{t(service.name)}</Link>)}
-                <Link to="/directory">{l[10]}</Link>
+              <div className="serviceMenuGrid">
+                <section>
+                  <strong>{t("Work")}</strong>
+                  <Link to="/recruitment">{t("Overseas recruitment")}</Link>
+                  <Link to="/work-permits">{l[11]}</Link>
+                  <Link to="/countries">{l[8]}</Link>
+                </section>
+                <section>
+                  <strong>{t("Travel & tours")}</strong>
+                  {services.filter((service) => ["travel", "ticketing", "pilgrimage"].includes(service.slug)).map((service) => (
+                    <Link key={service.slug} to={"/" + service.slug}>{t(service.name)}</Link>
+                  ))}
+                </section>
+                <section>
+                  <strong>{l[3]}</strong>
+                  <Link to="/directory">{l[10]}</Link>
+                  <Link to="/partnership">{t("Business partnerships")}</Link>
+                  <Link to="/digital">{t("Digital services")}</Link>
+                </section>
               </div>
             </details>}
             <Link className="navApply" to="/apply">{t("Apply now")}</Link>

@@ -5,6 +5,7 @@ export const publicLabels: Record<string, readonly [string, string]> = {
   "How it works": ["যেভাবে কাজ করে", "طريقة العمل"],
   "Apply now": ["আবেদন করুন", "قدّم الآن"],
   "Support and policies": ["সহায়তা ও নীতিমালা", "الدعم والسياسات"],
+  "Review the agency, written terms and total cost before you apply or pay.": ["আবেদন বা অর্থ প্রদানের আগে এজেন্সি, লিখিত শর্ত ও মোট খরচ যাচাই করুন।", "راجع الوكالة والشروط المكتوبة والتكلفة الإجمالية قبل التقديم أو الدفع."],
   "Privacy": ["গোপনীয়তা", "الخصوصية"],
   "Service terms": ["সেবার শর্ত", "شروط الخدمة"],
   "Compare destinations and work information. Get to know the agencies before taking your next step.": ["দেশ ও কাজের তথ্য তুলনা করুন। পরবর্তী পদক্ষেপের আগে এজেন্সির পরিচয় জেনে নিন।", "قارن الوجهات وفرص العمل وتعرّف على الوكالات قبل خطوتك التالية."],

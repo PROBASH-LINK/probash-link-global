@@ -115,22 +115,24 @@ export function PhotoDirectory({
 }
 
 
-export function WorkTopics({ params = new URLSearchParams(), featured = false }: {
+export function WorkTopics({ params = new URLSearchParams(), featured = false, guides = false }: {
   params?: URLSearchParams;
   featured?: boolean;
+  guides?: boolean;
 }) {
   const t = useText();
+  const photo = featured || guides;
   return (
-    <div className={featured ? "photoDirectory" : "jobCategories"}>
+    <div className={photo ? "photoDirectory" : "jobCategories"}>
       {(featured ? workTopics.slice(0, 3) : workTopics).map(({ id, image, title: [en, bn, ar] }) => {
         const next = new URLSearchParams(params);
         const active = next.get("work") === id;
-        if (active) next.delete("work");
+        if (active || guides) next.delete("work");
         else next.set("work", id);
         return (
-          <Link className={featured ? "photoTile" : undefined} to={{ pathname: "/jobs", search: next.toString() }}
+          <Link className={photo ? "photoTile" : undefined} to={{ pathname: guides ? "/work-permits/" + id : "/jobs", search: next.toString() }}
             key={id} aria-current={active || undefined}>
-            {featured && <img loading="lazy" src={"/images/" + image + ".webp"} alt="" width="400" height="265" />}
+            {photo && <img loading="lazy" src={"/images/" + image + ".webp"} alt="" width="400" height="265" />}
             <strong>{t(en, bn, ar)}</strong>
           </Link>
         );

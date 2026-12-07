@@ -2,6 +2,8 @@ import { index, route, type RouteConfig } from "@react-router/dev/routes";
 export default [
   index("routes/public/home.tsx"),
   route("services", "routes/public/services.tsx"),
+  route("work-permits", "routes/public/work-permits.tsx", { id: "workPermits" }),
+  route("work-permits/:topic", "routes/public/work-permits.tsx", { id: "workPermitGuide" }),
   route("executive/order-disputes", "routes/executive/order-disputes.tsx"),
   route("employment/:item/cancellation", "routes/organization/case-cancellation.tsx"),
   route("work/custody-recovery", "routes/processing-office/custody-recovery.tsx"),

@@ -793,3 +793,60 @@ summary {
 .workspaceGroup .workspaceLinks a { text-decoration: none; }
 .workspaceGroup .workspaceLinks a:hover,
 .workspaceGroup .workspaceLinks a:focus-visible { text-decoration: underline; }
+
+
+.workPermitBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .82fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #567483;
+  border-radius: 1.15rem;
+  background: #092c43;
+  color: #edf8ff;
+}
+.workPermitBanner img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: .75rem; }
+.workPermitBanner a, .workPermitKicker { color: #9aeafa; }
+.workPermitKicker { font-size: .8rem; font-weight: 750; }
+.workPermitBanner h1 { color: inherit; margin-block: .5rem; }
+.workPermitTabs { flex-wrap: wrap; margin-block: 1.35rem .75rem; gap: .5rem; }
+.workPermitTabs a { padding: .6rem .85rem; border-radius: .55rem; border: 1px solid var(--glass-edge); }
+.workPermitTabs a[aria-current] { color: #fff; background: #10435b; }
+.workPermitNotes { padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--glass-edge); border-radius: .85rem; }
+.workPermitNotes h2 { margin-block-start: 0; }
+.workPermitGuide > .actions { margin-block: 1.2rem; }
+@media (max-width: 700px) {
+  .workPermitBanner { grid-template-columns: 1fr; }
+}
+
+
+.servicesMenu[open] .serviceMenuGrid { display: grid; gap: 1rem; }
+.serviceMenuGrid strong { display: block; padding: .35rem .5rem; color: var(--muted); }
+@media (min-width: 851px) {
+  .servicesMenu > .serviceMenuGrid {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    width: min(37rem, 65vw);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.marketTrust {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, .52fr);
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--glass-edge);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.marketTrustLinks { display: grid; gap: .5rem; }
+.marketTrustLinks a {
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: .5rem;
+  padding: .55rem .8rem;
+}
+@media (max-width: 640px) { .marketTrust { grid-template-columns: 1fr; } }
