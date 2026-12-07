@@ -9,9 +9,15 @@ import {
   NavLink,
   useNavigation,
   useRouteError,
+  useRouteLoaderData,
+  type LoaderFunctionArgs,
   isRouteErrorResponse,
 } from "react-router";
 import "./styles/site.css";
+import { publicBrand } from "./.server/brand-domain";
+export async function loader({ request }: LoaderFunctionArgs) {
+  return { brand: await publicBrand(request) };
+}
 export const meta = () => [{ title: "PROBASH LINK GLOBAL" }];
 export const links = () => [{ rel: "icon", href: "/logos/logo-symbol.png" }];
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -43,11 +49,12 @@ const nav = [
   ["Support", "/support"],
 ];
 export function Brand() {
+  const brand = useRouteLoaderData<typeof loader>("root")?.brand;
   return (
     <Link to="/" className="brand">
       <img src="/logos/logo-symbol.png" width="44" height="44" alt="" />
       <span>
-        PROBASH LINK<small>G L O B A L</small>
+        {brand ?? "PROBASH LINK"}<small>{brand ? "PROBASH LINK GLOBAL" : "G L O B A L"}</small>
       </span>
     </Link>
   );

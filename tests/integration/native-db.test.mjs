@@ -3403,3 +3403,22 @@ test("pilgrimage closure requires return, field evidence, cleared itinerary and 
   await db.query("select public.global_finance_enter($1,null,$2,'QA post-close refund',$3)",[tenant,second,randomUUID()]);
   const result=(await db.query(desk,[tenant])).rows[0].d[0];assert.equal(result.status,"completed");assert.equal(result.settled,false);
 });
+
+test("domain claims require independent MFA and resolve only active approved organization branding",async()=>{
+  await db.query((await readFile("supabase/migrations/202612040081_verified_brand_domains.sql","utf8")).trim().slice(6,-7));
+  await grant(tenant,reviewer,"M25","brand.manage");await grant(tenant,reviewer,"M25","brand.verify");await grant(tenant,md,"M25","brand.verify");
+  await grant(secondTenant,clientA,"M25","brand.manage");await grant(secondTenant,clientB,"M25","brand.verify");
+  const id=randomUUID(),other=randomUUID(),host="pilgrims.example.org";
+  const req="select public.global_brand_request($1,$2,$3,$4)",decide="select public.global_brand_review($1,$2,$3,'QA approval receipt')";
+  const lookup="select public.global_brand_lookup($1) d";
+  await as(reviewer);await denied(req,[tenant,id,host,"QA Agency"]);await as(reviewer,"aal2");await db.query(req,[tenant,id,host,"QA Agency"]);
+  await denied(decide,[tenant,id,"published"]);await as(clientB,"aal2");await denied(decide,[secondTenant,id,"published"]);
+  await as(md,"aal2");await db.query(decide,[tenant,id,"published"]);await as(clientA,"aal2");await db.query(req,[secondTenant,other,host,"QA Second Agency"]);
+  await as(clientB,"aal2");await db.query(decide,[secondTenant,other,"published"]);
+  await db.query("reset role");await db.query("set local role anon");await denied("select * from global_private.brand_requests");
+  assert.equal((await db.query(lookup,[host])).rows[0].d.length,2);assert.deepEqual((await db.query(lookup,["sub."+host])).rows[0].d,[]);
+  await as(clientB,"aal2");await db.query(decide,[secondTenant,other,"withdraw"]);await as(clientA);
+  assert.deepEqual((await db.query(lookup,[host])).rows[0].d.map(x=>x.label),["QA Agency"]);
+  await db.query("reset role");await db.query("update public.entitlements set starts_at=now()-interval '2 days',ends_at=now()-interval '1 day' where org_id=$1 and module='M25'",[tenant]);
+  await db.query("set local role anon");assert.deepEqual((await db.query(lookup,[host])).rows[0].d,[]);
+});
