@@ -14,6 +14,11 @@ import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 
 import { counts, operatingMetrics, type Report } from "../../core/executive-report";
+
+export const headers = () => ({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+});
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const url = new URL(request.url),
@@ -49,16 +54,22 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 export async function action({ request, params }: ActionFunctionArgs) {
   const fields = await posted(request),
     { client, headers } = await member(request);
+  const organization = z.uuid().safeParse(params.org);
+  if (!organization.success)
+    return data({ message: "Unknown report." }, { status: 404, headers });
+
   const v = z
     .object({ first: z.iso.date(), last: z.iso.date(), attempt: z.uuid() })
     .safeParse(fields);
-  if (!v.success)
+  const today = new Date().toISOString().slice(0, 10);
+  if (!v.success || v.data.first > v.data.last || v.data.last > today ||
+    Date.parse(v.data.last) - Date.parse(v.data.first) > 365 * 86_400_000)
     return data(
       { message: "Choose a valid UTC date range." },
       { status: 400, headers },
     );
   const result = await client.rpc("global_create_executive_report", {
-    target: params.org,
+    target: organization.data,
     first_day: v.data.first,
     last_day: v.data.last,
     attempt: v.data.attempt,
@@ -72,7 +83,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       { status: result.error.code === "42501" ? 403 : 400, headers },
     );
   return redirect(
-    "/executive/reports/" + params.org + "?report=" + result.data,
+    "/executive/reports/" + organization.data + "?report=" + result.data,
     { headers },
   );
 }
@@ -82,7 +93,7 @@ export default function Reports() {
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
-      <Link to="/executive">← {text("Executive workspace")}</Link>
+      <Link to={"/executive?org=" + org + "#operating-overview"}>← {text("Executive workspace")}</Link>
       <h1>{text("Organization report")}</h1>
       <p>{text("Organization reference")} · {org}</p>
       {result && <p role="alert">{text(result.message ?? "")}</p>}

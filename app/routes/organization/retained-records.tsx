@@ -3,6 +3,11 @@ import { data, Form, Link, useLoaderData, type LoaderFunctionArgs } from "react-
 import { z } from "zod";
 import { member } from "../../.server/platform";
 
+export const headers = () => ({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+});
+
 type Rights = { contracts:boolean; journals:boolean; export:boolean };
 type ArchiveRow = {id:string; label?:string; version?:string; amount:string; currency:string; state?:string; start_at?:string; end_at?:string;
   agreement_ref?:string; decision_ref?:string; reference?:string; book?:string; debit?:string; credit?:string; posted_at?:string; reconciled_at?:string; reversal?:boolean};
@@ -25,8 +30,8 @@ export default function RetainedRecords(){
   const operationalLabel = useLabel();
   const {access,org,category,page,hasNext,records}=useLoaderData<typeof loader>();
   return <section className="wrap page narrow"><Link to="/workspace"><LocalText value={"My workspaces"} /></Link><h1><LocalText value={"Retained records"} /></h1>
-    <nav className="workspaceLinks" aria-label={operationalLabel("Record categories")}>{access.contracts && <Link to="?category=contracts"><LocalText value={"Subscription agreements"} /></Link>}
-      {access.journals && <Link to="?category=journals"><LocalText value={"Posted accounting journals"} /></Link>}</nav>
+    <nav className="workspaceLinks" aria-label={operationalLabel("Record categories")}>{access.contracts && <Link to="?category=contracts" aria-current={category === "contracts" ? "page" : undefined}><LocalText value={"Subscription agreements"} /></Link>}
+      {access.journals && <Link to="?category=journals" aria-current={category === "journals" ? "page" : undefined}><LocalText value={"Posted accounting journals"} /></Link>}</nav>
     <h2>{category==="contracts"?operationalLabel("Subscription agreements"):operationalLabel("Posted accounting journals")}</h2>
     {!records.length && <p><LocalText value={"No records on this page."} /></p>}
     {records.map(r=><article className="card" key={r.id}><h3>{r.label ?? r.reference}</h3>
@@ -38,7 +43,7 @@ export default function RetainedRecords(){
       {access.export && <Form method="post" reloadDocument action={"/organization/"+org+"/records/export"}>
         <input type="hidden" name="category" value={category}/><input type="hidden" name="id" value={r.id}/><button><LocalText value={"Download record (JSON)"} /></button>
       </Form>}</article>)}
-    <nav aria-label={operationalLabel("Record pages")}>{page>1 && <Link to={"?category="+category+"&page="+(page-1)}><LocalText value={"Previous page"} /></Link>}
+    <nav className="workspaceLinks" aria-label={operationalLabel("Record pages")}>{page>1 && <Link to={"?category="+category+"&page="+(page-1)}><LocalText value={"Previous page"} /></Link>}
       {hasNext && <Link to={"?category="+category+"&page="+(page+1)}><LocalText value={"Next page"} /></Link>}</nav>
   </section>;
 }

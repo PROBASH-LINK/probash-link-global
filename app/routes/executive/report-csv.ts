@@ -58,13 +58,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       ...dimensions, operatingMetrics[row.id][0], operatingMetrics[row.id][1]+" ("+row.unit+")",
       row.id==="spend" && row.value!==null ? row.unit : "", "", row.value ?? "Unavailable",
     ]),
-    ...current.metrics.ledger.map((row) => [
-      ...dimensions,
-      "Reconciled net",
-      "Reconciled ledger entries",
-      row.currency,
-      row.book,
-      row.net,
+    ...current.metrics.ledger.flatMap((row) => [
+      [...dimensions, "Reconciled net", "Reconciled ledger entries", row.currency, row.book, row.net],
+      [...dimensions, "Reconciled entry count", "Reconciled ledger entries", row.currency, row.book, row.entries],
     ]),
   ];
   headers.set("X-Content-Type-Options", "nosniff");

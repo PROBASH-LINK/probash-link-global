@@ -2,7 +2,7 @@
 
 | Gate | Evidence or action |
 | --- | --- |
-| Local candidate | Review the committed diff from 765a7bd on release/v3.5-rc. Use WORK-CHECKPOINT.md for the exact verified results. |
+| Local candidate | Review the latest local commit on `release/v3.5-rc` against the `04c9261` continuation baseline. The integrated results below and WORK-CHECKPOINT.md record the exact verification. |
 | Product acceptance | Use the existing [requirements matrix](REQUIREMENTS-MATRIX.md) for every open ID, owner and acceptance criterion. Record independent report, device, recovery and two-tenant evidence there. |
 | GitHub | Owner will supply the exact GLOBAL repository and approve the target branch. Confirm repository ownership and protected review rules before any push. |
 | Vercel | Owner will supply the team, project and exact HTTPS preview origin. Keep automatic Git deployments disabled. Project root is the repository root, Node 24, React Router SSR and npm run build. |
@@ -66,3 +66,61 @@ For the local report, select 1 February 2026 as both dates. The start is inclusi
 | SAR | recruitment | 1 | 10.00 |
 
 Exclude the peer's BDT 900.00, the BDT 500.00 reconciled at the next UTC midnight and the unreconciled SAR 200.00. Finance records the approved tenant, UTC interval, snapshot ID, independent source receipts, observed screen and CSV figures, any discrepancy, and the acceptance decision. Local fixture runs leave the independent hosted decision open.
+
+## Consolidated master release review after 04c9261
+
+**Verified 133 of 165 requirements (80.61%).** The remaining 32 are eight partial and 24 externally blocked. The 28 module gates below include four verified at synthetic dev acceptance and 24 partial. Module gates and individual requirement totals measure different outcomes. D01–D14 contribute 11 verified and three partial items. The [requirements matrix](REQUIREMENTS-MATRIX.md) identifies the criteria and owners for each open item.
+
+| Module | Gate status | Verified items | Remaining IDs |
+| --- | --- | ---: | --- |
+| M01 Identity, Authentication & Security | Partial | 4/5 | M01-05 |
+| M02 Executive Governance & Dual Approval | Partial | 3/5 | M02-04, M02-05 |
+| M03 Organization, Branch & Department | Partial | 5/6 | M03-06 |
+| M04 User, Role, Permission & Delegation | Partial | 4/5 | M04-05 |
+| M05 Subscription, Licensing & Entitlements | Partial | 8/10 | M05-09, M05-10 |
+| M06 Business Partners & Digital Agreements | Verified in synthetic dev | 3/3 | — |
+| M07 Service Marketplace & Orders | Verified in synthetic dev | 4/4 | — |
+| M08 Marketing, Advertising & Lead Distribution | Partial | 5/6 | M08-06 |
+| M09 CRM, WhatsApp & Communication | Partial | 5/6 | M09-06 |
+| M10 Employer, Job Demand & Recruitment | Partial | 3/4 | M10-04 |
+| M11 Candidate, Client Portal & Tracking | Partial | 4/5 | M11-05 |
+| M12 Passport, Documents & Custody | Partial | 3/4 | M12-04 |
+| M13 Medical, Takamol & Skill Training | Partial | 3/4 | M13-04 |
+| M14 Processing Office & Inter-Agency Operations | Partial | 3/4 | M14-04 |
+| M15 Visa, MOFA, Tasheer & Clearance | Partial | 3/4 | M15-04 |
+| M16 BMET, Ticket & Departure | Partial | 2/3 | M16-03 |
+| M17 Overseas Representatives & Airport Receiving | Partial | 3/4 | M17-04 |
+| M18 Company Handover, Iqama & Employment | Partial | 3/4 | M18-04 |
+| M19 Post-Arrival Support & Case Closure | Verified in synthetic dev | 3/3 | — |
+| M20 Finance, Payments, Commission & Settlement | Partial | 7/8 | M20-08 |
+| M21 Human Capital Management, Talent Acquisition & HRMS | Partial | 17/18 | M21-08 |
+| M22 Complaints, Compensation & Disputes | Partial | 4/5 | M22-05 |
+| M23 Travel, Tours & Air Ticketing | Partial | 6/7 | M23-07 |
+| M24 Hajj & Umrah Management | Verified in synthetic dev | 5/5 | — |
+| M25 Branding, Website & Digital Services | Partial | 2/4 | M25-03, M25-04 |
+| M26 Executive Reporting & Business Intelligence | Partial | 3/4 | M26-04 |
+| M27 AI Assistant, Automation & Integrations | Partial | 3/5 | M27-04, M27-05 |
+| M28 Audit, Compliance, Backup & Recovery | Partial | 2/4 | M28-03, M28-04 |
+
+### Workspace evidence
+
+| Approved workspace | Evidence and remaining acceptance |
+| --- | --- |
+| Founder and Managing Director | Real Founder office and mobile drawer previously verified in its own session. The latest release check reused HIRU’s DMD session. |
+| Co-Founder and Deputy Managing Director | Connected Chrome verified the retained session, executive report and retained record access. The report return preserved the organization and operating overview. A populated independent Finance report remains M26-04. |
+| Organization, branch and administration | Authorized organization workspace and scoped role/placement controls have native and browser fixture evidence. Independent hosted grant and revocation sessions remain M04-05. |
+| HR and employees | Synthetic hiring, placement, attendance, payroll, staff review and offboarding evidence. Separately scoped employee acceptance remains M21-08. |
+| Finance and Accounts | Synthetic separate posting, reconciliation, reversal, payroll journals and ledger/report evidence. Approved chart, classifications and settlement policy remain M20-08. |
+| Marketing and CRM | Native lead routing and attribution with scope and consent. Official advertising and WhatsApp acceptance remain M08-06 and M09-06. |
+| Recruitment and applicant/client | Synthetic publication, application, review, approved medical payment activation and owner-only history. Separate applicant/representative acceptance and private Storage proof remain M11-05 and M12-04. |
+| Processing office and providers | Synthetic contract assignment, custody, independently checked assessments and required clearance outcomes. Actual provider, independent counterparty and authority acceptance remain M13-04, M14-04 and M15-04. |
+| Overseas representatives and employers | Synthetic authorized receiving and contract-based employment checks. Separate representative, traveler and employer acceptance remains M17-04 and M18-04. |
+| Service partners, travel and pilgrimage | Synthetic agreements, service orders and pilgrimage gates pass. Live supplier issuance and digital client/provider acceptance remain M23-07 and M25-04. |
+| Complaint investigators | Synthetic private intake, reviewer separation, appeals and case closure controls. Distinct hosted complainant and investigator sessions remain M22-05. |
+
+### Workflow and release verification
+
+- Reused the verified country and contract-bound stages from intake, employer demand and applicant review through payment, medical/Takamol, custody, visa and clearance, BMET and departure, assigned airport receiving, employment checks and final reconciliation. The final native batch exercised 13 independent rollback scenarios on the isolated loopback PostgreSQL database. It covered lead ownership, employer demand, medical/payment approval, assessment, scoped custody history, departure and receiving, terms and joining, complaint/closure gates, ticket reconciliation, retained records, payroll journaling, operating reports and issuer-scoped grants. One continuous hosted case with the approved counterparties remains outstanding.
+- The saved executive report now retains its selected organization on return, validates the UTC date window before requesting a snapshot, and exports both net amounts and reconciled entry counts by currency and book. Mobile retained-record pagination stays visible. A real DMD session reached the report and archive. The report list was empty in that organization, so populated reconciliation used the independent dated synthetic fixture.
+- TypeScript and ESLint passed. The local gate passed 112 Vitest cases, four focused Chrome scenarios and 13 native PostgreSQL scenarios. The local Vercel-preset SSR production build passed. The running VS Code preview served the browser checks.
+- **Release decision:** Local candidate checks passed. Hosted acceptance, authorized recovery evidence, legal and Finance policies, and exact destination approval remain prerequisites for publication. Review [Targeted web release gates](#targeted-web-release-gates) and [Controlled QA approval and evidence](#controlled-qa-approval-and-evidence) for the minimum owner inputs. Keep unavailable providers and paid inference disabled. The local build created no deployment or domain cutover.
