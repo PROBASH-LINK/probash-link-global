@@ -455,3 +455,8 @@ The native PostgreSQL journey passed, including cross-client denial, separated c
 - A manager with only unit.rename can edit the name of their assigned active department or branch and its departments. An employee transfer changes that scope immediately. Archiving, organization identity and status, registered legal details, membership and permission grants remain governed by their existing workflows.
 - Targeted native PostgreSQL 1/1, TypeScript and affected ESLint passed. The browser session reset before submitting 085. Dev is confirmed through 084 only. Source SHA-256 AE29081E2450E69138A2AA265B69ACBD98AC590C8C16DEA3846F21F09CA9FC9F.
 - 119 verified, 5 partial, 2 pending and 23 blocked out of 149. Next is bounded organization-role administration alongside the hosted 085 verification. Emergency recovery requires the independent legal authority referenced by the permission matrix.
+
+## Scoped organization role assignments and hosted field controls
+- Applied 085 and 086 together on dev sbrgxhsbpvtatayizjbg. The SQL Editor returned two PLG86_COMPLETE rows after access checks against anonymous RPC execution, direct table access and RLS.
+- Staff can receive a time-limited organization role with individually bounded capabilities. Issuers can revoke their original grants without revoking an independently reissued grant. Verified the affected native integration test, TypeScript and affected ESLint. Separate hosted QA sessions remain outstanding.
+- M03-05 verified and M04-05 partial. 120 of 149 individually tracked criteria verified.

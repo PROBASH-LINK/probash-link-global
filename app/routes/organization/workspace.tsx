@@ -38,6 +38,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let personnelChanges = false;
   let staffReviews = false;
   let offboarding = false;
+  let ownRoles:{id:string;base:string;state:string;effective:string[]}[]=[];
   let unitNames=false;
   let employerDemands=false;
   let brandDomains=false;
@@ -67,7 +68,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue, roles] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -90,6 +91,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_brand_access", { target: params.org }),
       client.rpc("global_demand_access", { target: params.org }),
       client.rpc("global_unit_name_access", { target: params.org }),
+      client.rpc("global_role_receipts", { target: params.org }),
     ]);
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
@@ -104,6 +106,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     staffReviews = staffReviewAccess.data === true;
     offboarding = exitAccess.data === true;
     pilgrimageReviews = packageQueue.data ?? [];
+    ownRoles = (roles.data??[]).filter((r:{mine:boolean;state:string})=>r.mine && r.state==="assigned");
     unitNames = fieldQueue.data === true;
     employerDemands = demandQueue.data === true;
     brandDomains = brandQueue.data === true;
@@ -140,6 +143,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       staffReviews,
       offboarding,
       pilgrimageReviews,
+      ownRoles,
       unitNames,
       employerDemands,
       brandDomains,
@@ -183,7 +187,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Workspace() {
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, flights, subscriptions, retained, signAgreements, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, access } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -192,6 +196,7 @@ export default function Workspace() {
       <h1>
         {scope.organizations.find((o) => o.id === org)?.name ?? "My workspaces"}
       </h1>
+      {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||"No operational permissions assigned"}</p>)}
       {access.unitName && <p>Assigned location · {access.unitName}</p>}
       <nav className="workspaceLinks" aria-label="Assigned workspaces">
         <Link to="/employee/invitations">Staff invitations</Link>

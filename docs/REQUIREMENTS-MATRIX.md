@@ -43,8 +43,8 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 |---|---:|---:|---:|---:|---:|
 | M01 | 4 | 0 | 0 | 1 | 5 |
 | M02 | 3 | 0 | 1 | 1 | 5 |
-| M03 | 4 | 1 | 0 | 1 | 6 |
-| M04 | 4 | 0 | 1 | 0 | 5 |
+| M03 | 5 | 0 | 0 | 1 | 6 |
+| M04 | 4 | 1 | 0 | 0 | 5 |
 | M05 | 8 | 1 | 0 | 1 | 10 |
 | M06 | 3 | 0 | 0 | 0 | 3 |
 | M07 | 4 | 0 | 0 | 0 | 4 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 | M26 | 3 | 0 | 0 | 1 | 4 |
 | M27 | 3 | 1 | 0 | 1 | 5 |
 | M28 | 2 | 1 | 0 | 1 | 4 |
-| Total | 119 | 5 | 2 | 23 | 149 |
+| Total | 120 | 5 | 1 | 23 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 119 verified, 5 partial, 2 pending and 23 externally blocked. Completion: 119/149 (79.9%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 120 verified, 5 partial, 1 pending and 23 externally blocked. Completion: 120/149 (80.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -104,13 +104,13 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M03-02 | VERIFIED | Activate an eligible organization only after two current executives approve the same dated request. | 045 |
 | M03-03 | VERIFIED | Refuse archival of a branch with active departments. | 016 |
 | M03-04 | VERIFIED | Save employee placement only in an active organization, branch and department. | 017 |
-| M03-05 | PARTIAL | Deny changes to each restricted organizational field according to the approved scope. | 085 local MFA-scoped unit names and revision checks. Registration, licence, status, grants and other branches remained protected. Hosted application pending. |
+| M03-05 | VERIFIED | Deny changes to each restricted organizational field according to the approved scope. | 085 MFA-scoped unit renaming and revision checks passed in native PostgreSQL. Dev receipt PLG86_COMPLETE confirmed this migration and its restricted grants. |
 | M03-06 | BLOCKED | Validate actual registration and service agreement evidence with authorized counterparties. | signed dev acceptance record |
 | M04-01 | VERIFIED | Accept a staff invitation only for the intended verified identity. | staff invitation binds only |
 | M04-02 | VERIFIED | Refuse activation after invitation or issuer revocation. | revoked invitation cannot be accepted |
 | M04-03 | VERIFIED | Bound delegated capabilities by issuer scope and expiry. | 026 |
 | M04-04 | VERIFIED | Compute visible workspace actions from effective membership and grant. | 017 and 026 |
-| M04-05 | PENDING | Administer the remaining approved roles and verify each grant/revocation from a separate session. | remaining role administration |
+| M04-05 | PARTIAL | Administer the remaining approved roles and verify each grant/revocation from a separate session. | 086 seven bounded organization roles, issuer-specific grants and revocation passed in native PostgreSQL with separate synthetic identities. Hosted receipt PLG86_COMPLETE. Independent hosted QA sessions still required. |
 | M05-01 | VERIFIED | Publish a versioned module package through independent approval. | 034 |
 | M05-02 | VERIFIED | Prevent a second trial for the same organization and plan. | 034 |
 | M05-03 | VERIFIED | Activate a paid renewal only with finance evidence and independent executive approval. | 034 |

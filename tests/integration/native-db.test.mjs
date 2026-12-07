@@ -3505,3 +3505,25 @@ test("field-only managers can change assigned unit names but cannot alter regist
  await as(clientB,"aal2");await denied(desk,[tenant]);await db.query("reset role");await db.query("update public.memberships set unit_id=$1 where org_id=$2 and person_id=$3",[other,tenant,reviewer]);
  await as(reviewer,"aal2");await denied(rename,[tenant,dept,2,"QA after transfer"]);assert.deepEqual(new Set((await db.query(desk,[tenant])).rows[0].d.map(x=>x.id)),new Set([other,otherDept]));
 });
+
+test("organization roles apply only the issuer's bounded capabilities and revoke only their original grants",async()=>{
+ await rehearseStaffPlacement();
+ for(const f of ["023_assistant_availability","026_delegated_scopes","086_bounded_organization_roles"])await db.query((await readFile("supabase/migrations/202612040"+f+".sql","utf8")).trim().slice(6,-7));
+ await grant(tenant,reviewer,"M04","staff.delegate");await grant(tenant,reviewer,"M09","crm.assigned");await grant(tenant,reviewer,"M27","assistant.use");
+ await grant(tenant,clientA,"M04","membership.only");await grant(secondTenant,clientB,"M04","staff.delegate");
+ const rid=randomUUID(),expiry=new Date(Date.now()+86400000),issue="select public.global_role_assign($1,$2,$3,$4,$5,$6,'QA authorization')",
+ revoke="select public.global_role_revoke($1,$2,'QA end assignment')",read="select public.global_role_receipts($1) d";
+ const args=[tenant,clientA,rid,"Manager",["crm.assigned","assistant.use"],expiry];
+ await as(reviewer);await denied(issue,args);await as(reviewer,"aal2");await denied(issue,[tenant,md,randomUUID(),"Manager",[],expiry]);
+ await denied(issue,[tenant,clientA,randomUUID(),"platform_founder",[],expiry],"23514");
+ await denied(issue,[tenant,clientA,randomUUID(),"Staff",["assistant.use","finance.approve"],expiry]);
+ await db.query(issue,args);await db.query(issue,args);
+ await as(clientA);assert.equal((await db.query("select public.global_assistant_access($1) v",[tenant])).rows[0].v,true);
+ assert.deepEqual((await db.query(read,[tenant])).rows[0].d[0].effective,["assistant.use","crm.assigned"]);
+ await as(clientB,"aal2");await denied(revoke,[tenant,rid]);assert.deepEqual((await db.query(read,[tenant])).rows[0].d,[]);
+ await as(reviewer,"aal2");await db.query("select public.global_revoke_scope($1,$2,'crm.assigned')",[tenant,clientA]);
+ await db.query("select public.global_delegate_scope($1,$2,'crm.assigned',$3)",[tenant,clientA,expiry]);await db.query(revoke,[tenant,rid]);await db.query(revoke,[tenant,rid]);
+ await as(clientA);const receipt=(await db.query(read,[tenant])).rows[0].d[0];assert.equal(receipt.state,"revoked");assert.deepEqual(receipt.effective,[]);
+ assert.equal((await db.query("select public.global_assistant_access($1) v",[tenant])).rows[0].v,false);
+ assert.equal((await db.query("select global_private.allowed($1,'M09','crm.assigned') v",[tenant])).rows[0].v,true);
+});
