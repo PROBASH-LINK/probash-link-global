@@ -35,14 +35,14 @@ Baseline as of 04 December 2026. Approval comes from the execution lock in [MAST
 
 Update an individual gate only after an actual route, server, authorization, database test and relevant browser journey are recorded for that slice. A module with a verified subset remains Partial. Blocked requires a named dependency. Missing or Needs Verification describes a reference gap and does not authorize a guessed rule.
 
-## Completion reconciliation · 05 December 2026
+## Completion reconciliation
 
 The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, AC-19 and AC-24 meet the stated synthetic dev workflow checks. The other 24 domain gates are partial. The outcome and remaining-work columns identify the open scope for each gate. These gates aggregate individual business requirements. The individual acceptance register below now supplies a separate denominator and evidence boundaries. The domain count is not a percentage of implementation effort.
 
 | Module | Verified | Partial | Pending | Externally blocked | Identified |
 |---|---:|---:|---:|---:|---:|
 | M01 | 4 | 0 | 0 | 1 | 5 |
-| M02 | 3 | 0 | 1 | 1 | 5 |
+| M02 | 3 | 0 | 0 | 2 | 5 |
 | M03 | 5 | 0 | 0 | 1 | 6 |
 | M04 | 4 | 1 | 0 | 0 | 5 |
 | M05 | 8 | 1 | 0 | 1 | 10 |
@@ -69,7 +69,7 @@ The matrix has 28 domain acceptance gates (AC-01 through AC-28). AC-06, AC-07, A
 | M26 | 3 | 0 | 0 | 1 | 4 |
 | M27 | 3 | 1 | 0 | 1 | 5 |
 | M28 | 2 | 1 | 0 | 1 | 4 |
-| Total | 120 | 5 | 1 | 23 | 149 |
+| Total | 120 | 5 | 0 | 24 | 149 |
 
 ## Shared requirements
 
@@ -86,7 +86,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 
 ## Individual acceptance register
 
-149 individually identified criteria: 120 verified, 5 partial, 1 pending and 23 externally blocked. Completion: 120/149 (80.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
+149 individually identified criteria: 120 verified, 5 partial, 0 pending and 24 externally blocked. Completion: 120/149 (80.5%). Scope is the identified criteria below. Domain and shared release gates remain separate. Each ID inherits its module's AC specification. Baseline evidence is in [the checkpoint](../WORK-CHECKPOINT.md) and [the workflow tests](../tests/integration/native-db.test.mjs). Migration numbers identify tested implementations. VERIFIED applies to the stated evidence boundary.
 
 | Requirement ID | Status | Measurable acceptance criterion | Evidence or remaining dependency |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M02-01 | VERIFIED | Bind two distinct verified Auth UUIDs to protected offices once. | 014 |
 | M02-02 | VERIFIED | Deny the proposer and expired proposals, and execute the independently approved change once. | independent verified executive activates once |
 | M02-03 | VERIFIED | An executive cannot overwrite the other protected identity through account settings. | 014 |
-| M02-04 | PENDING | Recover a protected office through the authorized emergency procedure and preserve its audit trail. | emergency recovery acceptance |
+| M02-04 | BLOCKED | Recover a protected office through the authorized emergency procedure and preserve its audit trail. | Signed emergency authority, designated independent verifiers and authorized rehearsal case are outstanding. See the protected office recovery evidence in PERMISSION-MATRIX.md. |
 | M02-05 | BLOCKED | Record a real two-person dev governance decision against an approved subject. | authorized proposal and independent executive sessions |
 | M03-01 | VERIFIED | Independent legal review creates an inactive organization. | independent executive verifies organization legal identity |
 | M03-02 | VERIFIED | Activate an eligible organization only after two current executives approve the same dated request. | 045 |
@@ -237,5 +237,5 @@ Labels. **Verified** has reproducible evidence for its stated boundary. **Partia
 | M27-05 | BLOCKED | Verify live model response and authorized execution within an approved budget. | paid AI disabled |
 | M28-01 | VERIFIED | Record actors and resource IDs for protected decisions and financial transitions. | 006, 047 and 051 |
 | M28-02 | VERIFIED | Restore a native database to an isolated recovery point and verify its recorded evidence. | native backup/restore checkpoint |
-| M28-03 | PARTIAL | Resolve hosted advisor findings and document each accepted compliance control. | Dev Security Advisor showed 0 errors, 257 warnings and 120 suggestions after 082. Public/signed-in SECURITY DEFINER warnings remain under review. No blanket exemptions. |
+| M28-03 | PARTIAL | Resolve hosted advisor findings and document each accepted compliance control. | At 082 the dev advisor showed 0 errors, 257 warnings and 120 suggestions. At 086 the hosted catalog confirmed four anonymous privileged RPCs, 259 available to signed-in callers and zero unpinned search paths among them. 257 of 259 signed-in routines reference caller identity directly or via helpers; the other two are public brand and subscription reads. The checkpoint records controls and limits of this check. Individual compliance disposition remains open. |
 | M28-04 | BLOCKED | Rehearse independent hosted Auth and private Storage recovery using an authorized backup. | authorized backup and recovery destination |

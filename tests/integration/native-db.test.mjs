@@ -3527,3 +3527,25 @@ test("organization roles apply only the issuer's bounded capabilities and revoke
  assert.equal((await db.query("select public.global_assistant_access($1) v",[tenant])).rows[0].v,false);
  assert.equal((await db.query("select global_private.allowed($1,'M09','crm.assigned') v",[tenant])).rows[0].v,true);
 });
+
+test("anonymous privileged application routines have only the four reviewed signatures", async () => {
+  // This isolated fixture applies incremental migrations inside the test transaction.
+  for (const migration of ["034_subscription_packages", "038_waiting_crm_leads", "064_whatsapp_inbox", "065_consent_followups", "081_verified_brand_domains"]) {
+    const sql = await readFile(`supabase/migrations/202612040${migration}.sql`, "utf8");
+    await db.query(sql.trim().slice(6, -7));
+  }
+  const result = await db.query(`
+    select p.oid::regprocedure::text as signature,
+           p.proconfig @> array['search_path=""'] as fixed_path
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and starts_with(p.proname, 'global_')
+      and p.prosecdef and has_function_privilege('anon', p.oid, 'EXECUTE')
+    order by signature
+  `);
+  assert.deepEqual(result.rows, [
+    "global_brand_lookup(text)",
+    "global_subscription_catalog()",
+    "global_whatsapp_inbound(text,text,text,jsonb)",
+    "global_whatsapp_statuses(text,text,text,jsonb)",
+  ].map(signature => ({ signature, fixed_path: true })));
+});

@@ -39,3 +39,9 @@ Proposed authorization contract for the approved modules. Unit and integration r
 | View confidential allegation, health or payroll field | Explicit field permission and authorized case/employee context | General dashboards, unscoped membership, job designation alone or a complaint subject acting as sole closer |
 | Expired subscription | Essential complaint/statutory access or authorized export path expresses a documented exception | Ordinary operations requiring expired entitlement |
 | Reconcile or reverse | Independent authorized actor, original immutable reference, decimal currency, reason and approved policy | Silent modification/deletion of posted entries or maker approving their own transaction |
+
+## Protected office recovery evidence (M02-04)
+
+Record the incident reference, affected office and immutable Auth UUID, the requested scope and expiry, and the reference to the signed corporate or legal instrument in the restricted governance record. Keep credential material out of that record. The instrument must identify who may verify authority, how a conflict is settled, and which distinct approvals are required when an officeholder is unavailable.
+
+Compare the documented authority with the existing office assignment before any change. Preserve the original assignment and approval history. The ordinary entitlement approval screen grants module access and cannot authorize an office transfer. Until the independent authority and custody terms are established, keep the case on hold. For a recovery rehearsal, record independent decisions, effective scope, expiry, end of custody and the audit references under an approved synthetic case. No office transfer is approved by this entry.
