@@ -244,6 +244,13 @@ summary {
   color: var(--aurora-pearl);
   padding: 1.2rem;
 }
+.executiveShell:not(.workspaceFrame) > .deskRail {
+  position: sticky;
+  inset-block-start: 6rem;
+  align-self: start;
+  block-size: calc(100dvh - 6rem);
+  overflow-y: auto;
+}
 .deskRail > a,
 .deskDrawer > a {
   display: flex;

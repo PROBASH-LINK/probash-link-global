@@ -708,3 +708,8 @@ The consolidated release approvals and designated owners are in [the requirement
 ## DMD UAT accepted and role-based UAT started
 
 - HIRU accepted the DMD executive walkthrough. The actual local preview showed no assigned organization workspaces for that DMD account. Its own application and service-order pages displayed empty states. The connected Chrome surface exposed one context. The [UAT checklist](docs/USER-ACCEPTANCE.md) carries the earlier independent Founder and isolated role/workflow evidence. Separate current Founder and ordinary-role sessions and a continuous authorized multi-actor case remain the open live gates.
+
+## Founder UAT and executive sidebar after 2603f73
+
+- Opened the existing Founder account in the separate SRP INTERNATIONAL Chrome profile. The app identified Founder & Managing Director without a login or MFA prompt. Confirmed portfolio scope, report return with the same organization, the Learning exercise and the empty Governance proposal queue. The Founder account's ordinary workspace list showed no assigned organizations. The existing DMD session was preserved.
+- Fixed UAT-EXEC-01. The desktop executive sidebar previously scrolled out of view when returning from a report to Operating overview. Following the targeted CSS change, Chrome in the same Founder profile displayed the sidebar at that position and followed Governance directly from it. The UAT checklist retains accepted public and DMD evidence and keeps the Founder owner decision, independently scoped role sessions and continuous live workflow open.
