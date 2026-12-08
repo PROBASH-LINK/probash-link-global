@@ -73,6 +73,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const invalid = () => data({ message: "Check the organization, selections and approval reference." }, { status: 400, headers });
   if (!org.success || !parsed.success) return invalid();
   const target = org.data;
+  const availability = await client.rpc("global_provision_available", { target });
+  if (availability.error || availability.data !== true) {
+    return data({ message: "Organization provisioning unavailable." },
+      { status: availability.error && availability.error.code !== "42501" ? 503 : 403, headers });
+  }
   const x = parsed.data;
   let result;
   switch (x.intent) {

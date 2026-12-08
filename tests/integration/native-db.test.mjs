@@ -1325,6 +1325,12 @@ test("private object policies isolate two verified owners for applications and p
   await db.query(insert,[docs,fileA]);await db.query(insert,[photos,clientA+"/profile"]);
   await as(clientB);const appB=await submit(), fileB=clientB+"/"+appB+"/"+randomUUID()+".pdf";
   await db.query(insert,[docs,fileB]);await db.query(insert,[photos,clientB+"/profile"]);
+  for (const [office, peer] of [[md, dmd], [dmd, md]]) {
+    await as(office, "aal2");
+    await db.query(insert, [photos, office + "/profile"]);
+    assert.deepEqual((await db.query("select name from storage.objects")).rows.map(row => row.name), [office + "/profile"]);
+    await denied(insert, [photos, peer + "/profile"]);
+  }
   for(const [owner,ownFile,peer,peerApp] of [[clientA,fileA,clientB,appB],[clientB,fileB,clientA,appA]]) {
     await as(owner);
     const visible=(await db.query("select name from storage.objects")).rows.map(row=>row.name).sort();
@@ -3907,7 +3913,7 @@ test("executive action grants isolate shared capability names by module and pres
 });
 
 
-test("executive operating access rehearses the ordered dev batch and enforces office, tenant, AAL2, expiry and approval", async () => {
+async function prepareExecutiveOperatingFixture() {
   const path = "supabase/migrations/";
   // The native fixture has no Supabase Storage API. Supply only the schema used by migration prerequisites.
   await db.query("create schema if not exists storage");
@@ -3922,6 +3928,10 @@ test("executive operating access rehearses the ordered dev batch and enforces of
     assert.match(sql, /^begin;[\s\S]*commit;$/i);
     await db.query(sql.slice(6, -7));
   }
+}
+
+test("executive operating access rehearses the ordered dev batch and enforces office, tenant, AAL2, expiry and approval", async () => {
+  await prepareExecutiveOperatingFixture();
   await db.query("insert into public.entitlements(org_id,module,starts_at,ends_at) " +
     "select org,cap,now(),now()+interval '7 days' from unnest($1::uuid[]) org cross join unnest($2::text[]) cap",
     [[tenant,secondTenant],["M03","M04","M08","M09","M20","M27","M28"]]);
@@ -4023,4 +4033,94 @@ test("executive operating access rehearses the ordered dev batch and enforces of
   await denied("update public.executive_assignments set active=false where person_id=$1",[dmd]);
   await db.query("reset role");
   assert.equal((await db.query("select count(*)::int as total from public.memberships where person_id in ($1,$2)",[md,dmd])).rows[0].total,0);
+});
+
+test("executive authority parity protects both offices and preserves scoped operations", async () => {
+  await prepareExecutiveOperatingFixture();
+  const domains = Array.from({ length: 28 }, (_, index) => "M" + String(index + 1).padStart(2, "0"));
+  await db.query("insert into public.entitlements select $1,module,now(),now()+interval '7 days' from unnest($2::text[]) as m(module)",
+    [secondTenant, domains]);
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true),($1,$3,true)", [secondTenant, md, dmd]);
+  await db.query("insert into public.permission_grants values($1,$2,'crm.intake',null),($1,$3,'crm.intake',null),($1,$2,'staff.invite',null),($1,$3,'staff.invite',null)", [secondTenant, md, dmd]);
+  const officePairs = [[md, dmd, "second@example.invalid"], [dmd, md, "first@example.invalid"]];
+  const invite = "select public.global_staff_invite($1,$2,'Synthetic ordinary invite','membership.only') id";
+  const earlierInvites = [];
+  for (const [actor, , email] of officePairs) {
+    await as(actor, "aal2");
+    earlierInvites.push((await db.query(invite, [tenant, email])).rows[0].id);
+  }
+  await db.query("reset role");
+  const candidate = (await readFile("supabase/migrations/202612040096_protected_executive_authority.sql", "utf8")).trim();
+  await db.query(candidate.slice(6, -7));
+  const options = "select public.global_executive_operating_desk($1) d";
+  const rights = "select public.global_executive_operations($1) d";
+  const allowed = "select global_private.allowed($1,$2,$3) enabled";
+  const workspace = "select public.global_workspaces() d";
+  const create = "select public.global_propose($1,$2,now()+interval '7 days') id";
+  const approve = "select public.global_approve($1)";
+  const request = "select public.global_executive_operating_request($1,$2,'finance.enter',now()+interval '3 days','Synthetic office approval')";
+  const decide = "select public.global_executive_operating_decide($1,$2,'approved')";
+  const officeRights = [];
+
+  for (let index = 0; index < officePairs.length; index++) {
+    const [actor, peer, email] = officePairs[index];
+    await as(actor);
+    assert.equal((await db.query(allowed, [secondTenant, "M09", "crm.intake"])).rows[0].enabled, false);
+    await denied(rights, [secondTenant]);
+    await denied(invite, [secondTenant, "recipient@example.invalid"]);
+    await denied(create, [secondTenant, "M26"]);
+    await as(actor, "aal2");
+    assert.equal((await db.query(allowed, [secondTenant, "M09", "crm.intake"])).rows[0].enabled, true);
+    assert.equal((await db.query(allowed, [tenant, "M09", "crm.intake"])).rows[0].enabled, false);
+    const nav = (await db.query(workspace)).rows[0].d;
+    const queue = (await db.query("select public.global_executive_queue() d")).rows[0].d;
+    const provision = (await db.query("select public.global_provision_desk($1) d", [secondTenant])).rows[0].d;
+    assert.deepEqual(provision.modules.map(module => module.code).sort(), domains);
+    officeRights.push({
+      nav, organizations: queue.organizations, modules: provision.modules,
+      options: (await db.query(options, [secondTenant])).rows[0].d.options,
+      controls: (await db.query(rights, [secondTenant])).rows[0].d,
+    });
+    await denied(invite, [secondTenant, email]);
+    await denied("select public.global_staff_accept($1)", [earlierInvites[1-index]]);
+    await denied("update public.executive_assignments set active=false where person_id=$1", [peer]);
+    await denied("select public.global_place_employee($1,$2,null,0)", [secondTenant, peer]);
+    await denied("select public.global_provision_grant($1,$2,$3,null,'finance.enter',now()+interval '1 day','Synthetic governance')",
+      [secondTenant, peer, randomUUID()]);
+    await denied("select global_private.provision_executives($1,$2)", ["first@example.invalid", "second@example.invalid"]);
+  }
+  assert.deepEqual(officeRights[0], officeRights[1]);
+
+  for (const [actor, peer] of officePairs) {
+    await as(actor, "aal2");
+    const { id } = (await db.query(create, [secondTenant, "M26"])).rows[0];
+    await denied(approve, [id]);
+    const grant = randomUUID();
+    await db.query(request, [secondTenant, grant]);
+    await denied(decide, [secondTenant, grant]);
+    await as(peer);
+    await denied(approve, [id]);
+    await denied(decide, [secondTenant, grant]);
+    await as(peer, "aal2");
+    await db.query(approve, [id]);
+    await denied(approve, [id]);
+    await db.query(decide, [secondTenant, grant]);
+    await denied("select public.global_executive_operating_release($1,$2)", [secondTenant, grant]);
+    await as(actor, "aal2");
+    assert.equal((await db.query(allowed, [secondTenant, "M20", "finance.enter"])).rows[0].enabled, true);
+    assert.equal((await db.query(allowed, [tenant, "M20", "finance.enter"])).rows[0].enabled, false);
+  }
+
+  await as(md, "aal2");
+  const ordinaryInvite = (await db.query(invite, [secondTenant, "recipient@example.invalid"])).rows[0].id;
+  await as(clientA);
+  await db.query("select public.global_staff_accept($1)", [ordinaryInvite]);
+  await db.query("reset role");
+  for (const [actor] of officePairs) {
+    await denied("update public.memberships set active=false where org_id=$1 and person_id=$2", [secondTenant, actor]);
+    await denied("delete from public.permission_grants where org_id=$1 and person_id=$2", [secondTenant, actor]);
+    await denied("delete from public.executive_assignments where person_id=$1", [actor]);
+  }
+  assert.equal((await db.query("select count(*)::int n from public.governance_changes where org_id=$1 and executed_at is not null", [secondTenant])).rows[0].n, 2);
+  assert.equal((await db.query("select count(*)::int n from public.executive_assignments where person_id=any($1::uuid[]) and active", [[md, dmd]])).rows[0].n, 2);
 });

@@ -31,7 +31,11 @@ const current = {
   people: [{ id: employee, email: "recipient@example.invalid", designation: "QA intake coordinator", unit: org, grants: [] }],
 };
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => {
+  rpc.mockReset();
+  rpc.mockImplementation(async (name: string) => name === "global_provision_available"
+    ? { data: true, error: null } : { data: null, error: null });
+});
 
 function submit(fields: Record<string, string>) {
   const url = new URL("http://localhost:5175/executive/organizations/" + org + "/provisioning");
@@ -59,7 +63,11 @@ it("renders the organization provisioning actions and only lets a different exec
 });
 
 it("forwards an existing-account invitation and rejects authenticated requests denied by the backend", async () => {
-  rpc.mockResolvedValueOnce({ data: proposal, error: null }).mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+  rpc.mockImplementation(async (name: string) => {
+    if (name === "global_provision_available") return { data: true, error: null };
+    if (name === "global_provision_invite") return { data: proposal, error: null };
+    return { data: null, error: { code: "42501" } };
+  });
   const prepared = await action(submit({ intent: "invite", email: "recipient@example.invalid", designation: employee, unit: "" }));
   expect(prepared.init?.status).toBe(200);
   expect(rpc).toHaveBeenCalledWith("global_provision_invite", { target: org, address: "recipient@example.invalid",
@@ -113,7 +121,11 @@ it("shows scoped executive requests, approval for the other office and self-rele
 });
 
 it("submits an executive operating request bound to the organization and respects server denial", async () => {
-  rpc.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+  rpc.mockImplementation(async (name: string) => {
+    if (name === "global_provision_available") return { data: true, error: null };
+    if (name === "global_executive_operating_request") return { data: null, error: null };
+    return { data: null, error: { code: "42501" } };
+  });
   const requested = await action(submit({ intent: "operation_request", attempt: proposal, capability: "M23:order.fulfil",
     ends: "2099-01-01", proof: "QA mandate" }));
   expect(requested.init?.status).toBe(200);
@@ -140,4 +152,11 @@ it("runs the executive saved-report brief without loading or invoking model prov
     id: proposal, from: "2099-01-01", until: "2099-01-02", counts: { leads: 3, successful: 1, resolved: 0, disputes: 0 },
   });
   expect(rpc.mock.calls.map(([name])=>name)).toEqual(["global_assistant_access","global_executive_assistant_access","global_executive_assistant_brief"]);
+});
+
+it("requires an available executive organization before forwarding a provisioning action", async () => {
+  rpc.mockResolvedValue({ data: false, error: null });
+  const blocked = await action(submit({ intent: "review", proposal, decision: "approved" }));
+  expect(blocked.init?.status).toBe(403);
+  expect(rpc.mock.calls).toEqual([["global_provision_available", { target: org }]]);
 });
