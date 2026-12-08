@@ -31,8 +31,10 @@ it.each([
       ),
     );
     expect(html).toContain(title.replaceAll("&", "&amp;"));
-    expect(html).toContain("Learning journal");
-    expect(html).toContain("No saved report");
+    expect(html).toContain("Priority alerts");
+    expect(html).toContain("Executive Reporting &amp; Business Intelligence");
+    expect(html).not.toContain("Approval content");
+    expect(html).not.toContain("Learning journal");
     expect(html).not.toContain("Open assigned operations");
     expect(html).not.toContain("/organization/org/payroll");
   },

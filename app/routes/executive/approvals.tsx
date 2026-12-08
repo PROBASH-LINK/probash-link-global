@@ -1,5 +1,6 @@
 import { LocalText, useLabel } from "../../components/Language";
 import {
+  createCookie,
   Form,
   Link,
   data,
@@ -9,6 +10,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
   type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -17,6 +19,11 @@ import { executiveOfficeTitle } from "../../core/executive-office";
 import type { Report } from "../../core/executive-report";
 import { demandSummary } from "../../core/demand-summary";
 import { ExecutiveDesk } from "../../components/ExecutiveDesk";
+import { executiveModuleName, executiveModules } from "../../config/executive-modules";
+import { executiveRecords } from "../../.server/executive-records";
+
+const organizationPreference = createCookie("plg_executive_org", { path: "/executive", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
+const savedOrganization = z.object({ person: z.uuid(), org: z.uuid() });
 
 const workspaceLinks = [
   ["structure", "structure", "Branches and departments"],
@@ -103,10 +110,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     client.rpc("global_workspaces"),
   ]);
   const organizations = (result.data as Queue).organizations;
-  const requested = new URL(request.url).searchParams.get("org");
-  const selectedOrg = requested ?? organizations[0]?.id ?? "";
+  const url = new URL(request.url);
+  const requested = url.searchParams.get("org");
+  const saved = savedOrganization.safeParse(await organizationPreference.parse(request.headers.get("Cookie")));
+  const previous = saved.success && saved.data.person === user.id && organizations.some(org => org.id === saved.data.org) ? saved.data.org : null;
+  const selectedOrg = requested ?? previous ?? organizations[0]?.id ?? "";
   if (selectedOrg && !organizations.some((o) => o.id === selectedOrg))
     throw data("Organization unavailable", { status: 404, headers });
+  if (selectedOrg && selectedOrg !== previous) {
+    headers.append("Set-Cookie", await organizationPreference.serialize({ person: user.id, org: selectedOrg }, { secure: url.protocol === "https:" }));
+  }
   const memberships = (workspaces.data?.organizations ?? []) as Queue["organizations"];
   const assigned = memberships.some(org => org.id === selectedOrg);
   let provisioning = false;
@@ -129,6 +142,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         if (!result.error && result.data === true) rights[legacyChecks[i][0]] = true;
     }
   }
+  const records = selectedOrg ? executiveRecords(client, selectedOrg, provisioning, assigned, rights) : null;
   const shortcuts = executiveOperationLinks(rights);
   const operatingReviews = typeof rights.operatingReviews === "number" ? rights.operatingReviews : 0;
   let demand: ReturnType<typeof demandSummary> | null = null;
@@ -160,6 +174,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     {
       ...(result.data as Queue),
       selectedOrg,
+      records: await records,
       provisioning,
       operatingReviews,
       demand,
@@ -178,6 +193,19 @@ export async function loader({ request }: LoaderFunctionArgs) {
     { headers },
   );
 }
+export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (!formMethod && currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search) {
+    const remaining = (url: URL) => {
+      const params = new URLSearchParams(url.search);
+      for (const key of ["q", "status", "late", "module"]) params.delete(key);
+      params.sort();
+      return params.toString();
+    };
+    if (remaining(currentUrl) === remaining(nextUrl)) return false;
+  }
+  return defaultShouldRevalidate;
+}
+
 export const meta: MetaFunction<typeof loader> = ({ data }) => [
   {
     title: [data?.officeTitle, "Executive workspace", "PROBASH LINK GLOBAL"]
@@ -236,6 +264,8 @@ export default function Approvals() {
       provisioning={q.provisioning}
       operatingReviews={q.operatingReviews}
       selectedOrg={q.selectedOrg}
+      records={q.records}
+      subscriptions={q.subscriptions}
       snapshot={q.snapshot}
       reportUnavailable={q.reportUnavailable}
       title={q.officeTitle ?? ui("Executive workspace")}
@@ -261,30 +291,7 @@ export default function Approvals() {
       {q.activation && (
         <Link to="/recruitment/activation">{ui("Recruitment file approvals")}</Link>
       )}
-      {q.organizations.length > 0 && (
-        <details>
-          <summary>{ui("Organization workspaces")}</summary>
-          <ul>
-            {q.organizations.map((org) => (
-              <li key={org.id}>
-                {org.name} ·{" "}
-                <Link to={"/executive/reports/" + org.id}>{ui("Reports")}</Link> ·{" "}
-                <Link to={"/executive/fee-policies/" + org.id}>{ui("Fee policies")}</Link>{" "}
-                ·{" "}
-                <Link to={"/organization/" + org.id + "/records"}>{ui("Retained records")}</Link>
-                {q.subscriptions && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <Link to={"/work/subscriptions?org=" + org.id}>{ui("Subscription usage")}</Link>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <Link to="/account">{ui("Profile & security")}</Link>
+      {q.memberships.some(org => org.id === q.selectedOrg) && <Link to={"/organization/" + q.selectedOrg + "/records"}>{ui("Retained records")}</Link>}
       <p>{ui("Both executive identities must verify MFA. An independent executive approves the exact organization, module and expiry.")}</p>
       {result && <p role="status">{ui(result.message ?? "")}</p>}
       {q.organizations.length > 0 && <Form method="post">
@@ -298,11 +305,8 @@ export default function Approvals() {
           </select>
         </label>
         <label>{ui("Module")}<select name="domain">
-            {Array.from(
-              { length: 28 },
-              (_, i) => "M" + String(i + 1).padStart(2, "0"),
-            ).map((m) => (
-              <option key={m}>{m}</option>
+            {executiveModules.map(module => (
+              <option key={module.code} value={module.code}>{ui(module.name)}</option>
             ))}
           </select>
         </label>
@@ -317,7 +321,7 @@ export default function Approvals() {
         q.changes.map((c) => (
           <article className="card" key={c.id}>
             <h3>
-              {c.org} · {c.module}
+              {c.org} · {ui(executiveModuleName(c.module))}
             </h3>
             <p>
               <LocalText value={"Access until"} /> {c.until}<LocalText value={". Proposal expires"} /> {c.expires}.

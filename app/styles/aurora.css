@@ -1217,3 +1217,82 @@ summary {
 @media (max-width:680px) {
   .publicJourney .publicJourneyNext { grid-template-columns:1fr; }
 }
+
+/* The shared executive page uses the Aurora workspace tokens. */
+.executiveCommand {
+  grid-template-columns: clamp(14rem, 19vw, 17rem) minmax(0, 1fr);
+}
+.executiveCommand .deskRail { padding: 0.8rem; }
+.executiveCommand :is(.deskRail, .deskDrawer) > a { gap: 0.65rem; padding: 0.48rem 0.65rem; }
+.executiveCommand .deskBody { padding: clamp(0.9rem, 2vw, 1.6rem); }
+.executiveCommand .officeBanner {
+  position: sticky;
+  inset-block-start: var(--workspace-top-inset, 6rem);
+  z-index: 2;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--glass-edge);
+  margin-block-end: 1rem;
+}
+.executiveCommand .officeBanner h1 {
+  font-size: clamp(1.12rem, 1.7vw, 1.7rem);
+  line-height: 1.25;
+  margin: 0;
+}
+.executiveCommand .officeBanner p { margin: 0.16rem 0 0; color: var(--aurora-pearl); opacity: 0.82; }
+.executiveCommand :is(.officeBanner img, .officeMark) { inline-size: 2.45rem; block-size: 2.45rem; font-size: 0.78rem; }
+.executiveIdentity { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.executiveOrgSelect { display: grid; gap: 0.2rem; flex: 0 1 19rem; font-size: 0.82rem; }
+.executiveOrgSelect select { color: var(--aurora-glass-text); background: var(--surface); min-width: 0; width: 100%; }
+.executiveCommand .executiveModuleNav {
+  display: block;
+  position: static;
+  width: auto;
+  padding: 0.55rem 0 0;
+  background: transparent;
+  box-shadow: none;
+  border-block-start: 1px solid #516181;
+  margin-block-start: 0.8rem;
+}
+.executiveModuleNav details { border: 0; margin: 0; padding: 0; background: none; }
+.executiveModuleNav summary { color: var(--aurora-pearl); padding: 0.5rem 0.4rem; cursor: pointer; font-size: 0.88rem; }
+.executiveModuleNav ul { list-style: none; padding-inline-start: 0.85rem; margin: 0.1rem 0 0.45rem; }
+.executiveModuleNav a { display: block; font-size: 0.83rem; padding: 0.25rem 0.45rem; border-radius: 0.35rem; }
+.executiveModuleNav :is(a,summary):is([aria-current],:hover,:focus-visible) {
+  background: color-mix(in srgb, var(--aurora-cyan) 14%, var(--aurora-surface));
+  color: var(--aurora-cyan);
+}
+.executiveCommand .deskMetrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-block: 0.65rem 1rem;
+}
+.executiveCommand .deskMetrics a { padding: 0.65rem 0.85rem; }
+.executiveCommand .deskMetrics strong { font-size: 1.55rem; }
+.executiveCommand .deskMetrics small { color: var(--muted); }
+.executiveOverviewGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0.7rem; align-items: start; }
+.executiveCommand .deskPanel { padding: clamp(0.85rem, 1.5vw, 1.25rem); }
+.executivePanelHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.45rem 1rem; }
+.executivePanelHeader :is(h2,h3), .executiveOverviewGrid h3 { margin-block: 0 0.35rem; }
+.executiveCompactList { list-style: none; padding-inline-start: 0; margin-block: 0.45rem 0; }
+.executiveCompactList a { display: flex; justify-content: space-between; gap: 0.5rem; padding-block: 0.35rem; border-block-start: 1px solid var(--rule); }
+.executiveQuickActions { display: grid; gap: 0.45rem; }
+.executiveDirectory .scrollTable { overflow-x: auto; }
+.executiveDirectory table { min-inline-size: 37rem; }
+.executiveDirectory th small { display: block; font-weight: normal; }
+.executiveDirectory td code { font-size: 0.78rem; overflow-wrap: anywhere; }
+.executiveFilters { display: flex; align-items: end; flex-wrap: wrap; gap: 0.62rem; margin-block: 0.85rem; }
+.executiveFilters label { display: grid; gap: 0.2rem; }
+.executiveFilters input[type="checkbox"] { width: auto; }
+.executiveModuleDirectory > .deskPanel + .deskPanel { margin-block-start: 0.75rem; }
+.executiveCommand .deskDrawer { inline-size: min(24rem, 90vw); max-block-size: 85dvh; overflow: auto; }
+@media (max-width: 1050px) {
+  .executiveOverviewGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .executiveCommand .officeBanner { flex-wrap: wrap; }
+  .executiveOrgSelect { flex-basis: 100%; }
+  .executiveCommand .deskMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .executiveOverviewGrid { grid-template-columns: 1fr; }
+}

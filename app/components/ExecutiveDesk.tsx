@@ -1,11 +1,11 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { executiveModuleGroups, executiveModules } from "../config/executive-modules";
+import type { ExecutiveRecords } from "../core/executive-directory";
+import { ExecutiveDirectory } from "./ExecutiveDirectory";
+import { ExecutiveOverviewReport } from "./ExecutiveOverviewReport";
 import { curriculum } from "../config/executive-curriculum";
-import {
-  counts,
-  operatingMetrics,
-  type Report,
-} from "../core/executive-report";
+import type { Report } from "../core/executive-report";
 import { Language, useLabel } from "./Language";
 type Org = { id: string; name: string };
 import type { demandSummary } from "../core/demand-summary";
@@ -14,6 +14,8 @@ type Props = {
   demandUnavailable?: boolean;
   shortcuts: { path: string; label: string }[];
   selectedOrg: string;
+  records?: ExecutiveRecords | null;
+  subscriptions?: boolean;
   provisioning?: boolean;
   operatingReviews?: number;
   snapshot: Report | null;
@@ -31,17 +33,20 @@ type Props = {
 const sections = [
   ["overview", "Overview", "◈"],
   ["portfolio", "Organization portfolio", "▦"],
+  ["pipeline", "Processing pipeline", "⇄"],
+  ["modules", "Module directory", "▥"],
   ["operating-overview", "Operating overview", "◎"],
   ["agenda", "Daily planner", "◷"],
   ["learning", "Learning academy", "▤"],
   ["governance", "Governance", "◇"],
+  ["settings", "Settings", "⚙"],
 ] as const;
 const activities = [
   ["governance", "Review pending decisions"],
   ["portfolio", "Review organization reports"],
   ["learning", "Complete a learning exercise"],
 ] as const;
-function PersonalTools({ person }: { person: string }) {
+function PersonalTools({ person, section, sectionLink }: { person: string; section: string; sectionLink: (target: string) => string }) {
   const text = useLabel();
   const [day, setDay] = useState("");
   const [plan, setPlan] = useState<string[]>([]);
@@ -91,8 +96,8 @@ function PersonalTools({ person }: { person: string }) {
     }
   }
   return (
-    <div className="deskPair">
-      <section id="agenda" className="deskPanel">
+    <div>
+      <section id="agenda" className="deskPanel" hidden={section !== "agenda"}>
         <p className="eyebrow">{day}</p>
         <h2>{text("Daily planner")}</h2>
         <p>{text("Choose priorities for today on this device.")}</p>
@@ -113,13 +118,11 @@ function PersonalTools({ person }: { person: string }) {
               />
               {text(label)}
             </label>
-            <a href={"#" + id} aria-label={text(label)}>
-              ↗
-            </a>
+            <Link to={sectionLink(id)} aria-label={text(label)}>↗</Link>
           </div>
         ))}
       </section>
-      <section id="learning" className="deskPanel">
+      <section id="learning" className="deskPanel" hidden={section !== "learning"}>
         <p className="eyebrow">{text("Personal executive academy")}</p>
         <h2>{text("Learning journal")}</h2>
         <p>
@@ -179,286 +182,186 @@ function PersonalTools({ person }: { person: string }) {
 }
 export function ExecutiveDesk(p: Props) {
   const text = useLabel();
-  const [rail, setRail] = useState(false);
   const org = p.selectedOrg;
-  const { pathname, search } = useLocation();
-  const navigate = useNavigate();
-
-  function selectOrganization(id: string) {
-    const next = new URLSearchParams(search);
-    next.set("org", id);
-    void navigate({ pathname, search: next.toString(), hash: window.location.hash }, {
-      preventScrollReset: true,
-    });
-  }
-  const [hash, setHash] = useState("overview");
-  const drawer = useRef<HTMLDialogElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const shell = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    try {
-      setRail(localStorage.getItem("plg.rail") === "compact");
-    } catch {
-      /* Default expanded. */
-    }
-    const sync = () => setHash(window.location.hash.slice(1) || "overview");
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    setHydrated(true);
+    try { setCompact(localStorage.getItem("plg.rail") === "compact"); } catch { /* Device preference is optional. */ }
+    const topbar = document.querySelector(".workspaceTopbar");
+    const frame = shell.current;
+    if (!topbar || !frame) return;
+    const update = () => frame.style.setProperty("--workspace-top-inset", topbar.getBoundingClientRect().height + "px");
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(topbar);
+    return () => observer.disconnect();
   }, []);
-  const links = sections.map(([id, label, icon]) => (
-    <a
-      href={"#" + id}
-      key={id}
-      title={text(label)}
-      aria-label={text(label)}
-      aria-current={hash === id ? "location" : undefined}
-      onClick={() => drawer.current?.close()}
-    >
-      <span aria-hidden="true">{icon}</span>
-      <b>{text(label)}</b>
-    </a>
-  ));
-  return (
-    <div className={"executiveShell" + (rail ? " compact" : "")}>
-      <aside className="deskRail" aria-label={text("Executive workspace")}>
-        <button
-          type="button"
-          title={text(rail ? "Expand sidebar" : "Collapse sidebar")}
-          aria-label={text(rail ? "Expand sidebar" : "Collapse sidebar")}
-          aria-expanded={!rail}
-          onClick={() => {
-            setRail(!rail);
-            try {
-              localStorage.setItem("plg.rail", rail ? "expanded" : "compact");
-            } catch {
-              /* Keep session preference. */
-            }
-          }}
-        >
-          {rail ? "▷" : "◁"}
-        </button>
-        {links}
-      </aside>
-      <div className="deskBody">
-        <button
-          type="button"
-          className="drawerToggle"
-          onClick={() => drawer.current?.showModal()}
-        >
-          {text("Workspace menu")}
-        </button>
-        <dialog
-          aria-label={text("Workspace navigation")}
-          ref={drawer}
-          className="deskDrawer"
-        >
-          <button type="button" onClick={() => drawer.current?.close()}>
-            {text("Close menu")}
-          </button>
-          {links}
-        </dialog>
-        <section id="overview" className="officeBanner">
-          {p.photo ? (
-            <img src="/account/photo" alt={text("Your profile")} />
-          ) : (
-            <div className="officeMark" aria-hidden="true">
-              {p.title.startsWith("Founder")
-                ? "MD"
-                : p.title.startsWith("Co-Founder")
-                  ? "DMD"
-                  : "PL"}
-            </div>
-          )}
-          <div>
-            <p className="officeKicker">{text("Executive workspace")}</p>
-            <h1>{p.title}</h1>
-            {p.name && <p>{p.name}</p>}
-            <Link to="/account">{text("Profile & security")} →</Link>{" · "}
-            <Link to="/directory?view=licences">{text("RL licence verification")} →</Link>
-          </div>
-        </section>
-        <div className="deskMetrics">
-          {[
-            [p.organizations.length, "Organizations", "#portfolio"],
-            [p.pending, "Pending proposals", "#governance"],
-            [p.ready, "Available for your approval", "#governance"],
-          ].map(([n, label, to]) => (
-            <a key={label} href={String(to)}>
-              <strong>{n}</strong>
-              <span>{text(String(label))}</span>
-            </a>
-          ))}
+  function toggleRail() {
+    setCompact(!compact);
+    try { localStorage.setItem("plg.rail", compact ? "expanded" : "compact"); } catch { /* Use the current preference. */ }
+  }
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const drawer = useRef<HTMLDialogElement>(null);
+  const records = p.records;
+  const base = "/organization/" + org;
+  const provisioning = "/executive/organizations/" + org + "/provisioning";
+  const assigned = p.memberships.some(item => item.id === org);
+  const directories = [
+    { id: "users", title: "User directory", rows: records?.users ?? null },
+    { id: "clients", title: "Client applications", rows: records?.clients ?? null },
+    { id: "passports", title: "Passport custody", rows: records?.passports ?? null },
+    { id: "pipeline", title: "Processing pipeline", rows: records?.pipeline ?? null },
+    { id: "finance", title: "Finance directory", rows: records?.finance ?? null },
+  ];
+  const target = hydrated ? hash.slice(1) : "";
+  const currentDirectory = directories.find(directory => directory.id === target);
+  const section = currentDirectory || sections.some(item => item[0] === target) ? target : "overview";
+
+  function scopedQuery(organization = org) {
+    const query = new URLSearchParams(search);
+    if (organization) query.set("org", organization);
+    for (const key of ["q", "status", "late", "module"]) query.delete(key);
+    return query;
+  }
+  function sectionLink(destination: string, key?: string, value?: string) {
+    const query = scopedQuery();
+    if (key && value) query.set(key, value);
+    return pathname + (query.size ? "?" + query : "") + "#" + destination;
+  }
+  function navigation(showGroups = true) {
+    return <>
+      {sections.map(([id, label, icon]) => <Link to={sectionLink(id)} key={id}
+        aria-label={text(label)} title={text(label)} aria-current={section === id ? "location" : undefined} onClick={() => drawer.current?.close()}>
+        <span aria-hidden="true">{icon}</span><b>{text(label)}</b>
+      </Link>)}
+      {showGroups && <nav aria-label={text("Business modules")} className="executiveModuleNav">
+        {executiveModuleGroups.map(group => <details key={group.name}>
+          <summary>{text(group.name)}</summary>
+          <ul>{group.modules.map(module => <li key={module.code}>
+            <Link to={sectionLink("modules", "module", module.code)}
+              aria-current={section === "modules" && focusModule?.code === module.code ? "location" : undefined}
+              onClick={() => drawer.current?.close()}>{text(module.name)}</Link>
+          </li>)}</ul>
+        </details>)}
+      </nav>}
+    </>;
+  }
+
+  const caseCounts = records?.pipeline?.reduce<Record<string, number>>((result, row) => {
+    result[row.status] = (result[row.status] ?? 0) + 1;
+    return result;
+  }, {});
+  const metrics = [
+    [p.organizations.length, "Organizations", sectionLink("portfolio")],
+    [records?.clients?.length ?? null, "Client applications", sectionLink("clients")],
+    [records?.passports?.filter(row => row.status !== "returned").length ?? null, "Open custody cases", sectionLink("passports")],
+    [records?.finance?.filter(row => row.status === "Awaiting approval").length ?? null, "Awaiting finance approval", sectionLink("finance", "status", "Awaiting approval")],
+  ] as const;
+  const focusModule = executiveModules.find(module => module.code === new URLSearchParams(search).get("module"));
+  const selectedActions = p.shortcuts.filter(shortcut => !focusModule || focusModule.paths?.includes(shortcut.path));
+
+  return <div ref={shell} className={"executiveShell executiveCommand" + (compact ? " compact" : "")}>
+    <aside className="deskRail" aria-label={text("Executive workspace")}>
+      <button type="button" onClick={toggleRail} aria-expanded={!compact}
+        aria-label={text(compact ? "Expand sidebar" : "Collapse sidebar")}>{compact ? "▷" : "◁"}</button>
+      {navigation(!compact)}
+      {compact && <button type="button" aria-label={text("Business modules")} onClick={() => drawer.current?.showModal()}>▥</button>}
+    </aside>
+    <div className="deskBody">
+      <header className="officeBanner">
+        <button type="button" className="drawerToggle" onClick={() => drawer.current?.showModal()}>{text("Workspace menu")}</button>
+        <div className="executiveIdentity">
+          {p.photo ? <img src="/account/photo" alt={text("Your profile")} /> : <div className="officeMark" aria-hidden="true">
+            {p.title.startsWith("Founder") ? "MD" : p.title.startsWith("Co-Founder") ? "DMD" : "PL"}
+          </div>}
+          <div><h1>{p.title}</h1>{p.name && <p>{p.name}</p>}</div>
         </div>
-        <section id="portfolio" className="deskPanel">
-          <p className="eyebrow">{text("Organization portfolio")}</p>
-          <h2>{text("Management & intelligence")}</h2>
-          {p.organizations.length ? (
-            <>
-              <label>
-                {text("Organization")}
-                <select
-                  value={org}
-                  onChange={(e) => selectOrganization(e.target.value)}
-                >
-                  {p.organizations.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="deskLinks">
-                <Link to={"/executive/reports/" + org}>
-                  {text("Business intelligence & exports")}
-                </Link>
-                <Link to={"/executive/fee-policies/" + org}>
-                  {text("Financial policies")}
-                </Link>
-                {p.provisioning && <Link to={"/executive/organizations/" + org + "/provisioning#executive-operations"}>
-                  {text("Executive operating access")}
-                  {Boolean(p.operatingReviews) && <> · {p.operatingReviews} {text("Available for your approval")}</>}
-                </Link>}
-                {p.memberships.some((o) => o.id === org) && (
-                  <Link to={"/organization/" + org}>
-                    {text("Open assigned operations")}
-                  </Link>
-                )}
-                {p.shortcuts.map((s) => (
-                  <Link to={"/organization/" + org + "/" + s.path} key={s.path}>
-                    {text(s.label)}
-                  </Link>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p>{text("No organizations available.")}</p>
-          )}
-          <div className="deskLinks">
-            <Link to="/workspace">{text("All assigned workspaces")}</Link>
-            <Link to="/account/security">{text("Security settings")}</Link>
-            <Link to="/account">{text("Security activity")}</Link>
-          </div>
-        </section>
-        <section id="operating-overview" className="deskPanel" aria-label={text("Latest report")}>
-          <h2>{text("Operating overview")}</h2>
-          {p.reportUnavailable ? (
-            <p role="status">
-              {text("The saved report is temporarily unavailable.")}
-            </p>
-          ) : p.snapshot?.metrics ? (
-            <>
-              <p>
-                {p.snapshot.first_day} — {p.snapshot.last_day} UTC ·{" "}
-                {text("Latest saved report")}
-              </p>
-              <dl className="reportGrid">
-                {counts.map(([key, label]) => (
-                  <div key={key}>
-                    <dt>{text(label)}</dt>
-                    <dd>{p.snapshot!.metrics![key]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="reportBars">
-                {(p.snapshot.metrics.operating ?? []).map((row) => (
-                  <div key={row.id + row.unit}>
-                    <b>{text(operatingMetrics[row.id][0])}</b>
-                    <span>
-                      {row.value === null
-                        ? text("Unavailable")
-                        : row.value + " " + row.unit}
-                    </span>
-                    {row.value !== null &&
-                      row.unit === "%" &&
-                      Number.isFinite(Number(row.value)) && (
-                        <meter
-                          aria-label={text(operatingMetrics[row.id][0])}
-                          min="0"
-                          max="100"
-                          value={Number(row.value)}
-                        />
-                      )}
-                  </div>
-                ))}
-              </div>
-              {p.snapshot.metrics.operating?.some(
-                (row) => row.id === "stage_late" && Number(row.value) > 0,
-              ) && (
-                <p className="notice">
-                  {text(
-                    "Processing deadlines were missed in this reporting period. Review the case history and report dates.",
-                  )}
-                </p>
-              )}
-              <h3>{text("Reconciled balances")}</h3>
-              {p.snapshot.metrics.ledger.length ? (
-                <ul>
-                  {p.snapshot.metrics.ledger.map((row) => (
-                    <li key={row.book + row.currency}>
-                      {row.book} · {row.net} {row.currency}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{text("No reconciled entries in this period.")}</p>
-              )}
-              <Link
-                to={"/executive/reports/" + org + "?report=" + p.snapshot.id}
-              >
-                {text("Open this report and export")}
-              </Link>
-            </>
-          ) : (
-            <p>{text("No saved report for the selected organization.")}</p>
-          )}
-        </section>
-        {(p.demand || p.demandUnavailable) && (
+        {p.organizations.length > 0 && <label className="executiveOrgSelect">{text("Organization")}
+          <select value={org} onChange={event => void navigate({ pathname, search: scopedQuery(event.target.value).toString(), hash }, { preventScrollReset: true })}>
+            {p.organizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>}
+      </header>
+      <dialog aria-label={text("Workspace navigation")} ref={drawer} className="deskDrawer">
+        <button type="button" onClick={() => drawer.current?.close()}>{text("Close menu")}</button>{navigation()}
+      </dialog>
+      {section === "overview" && <section id="overview" className="executiveOverview">
+        <h2>{text("Overview")}</h2>
+        <div className="deskMetrics">{metrics.map(([value, label, to]) => <Link key={label} to={to}>
+          <strong>{value ?? "—"}</strong><span>{text(label)}</span>
+          {value === null && <small>{text("Unavailable")}</small>}
+        </Link>)}</div>
+        <div className="executiveOverviewGrid">
           <section className="deskPanel">
-            <h2>{text("Country and profession demand")}</h2>
-            <p>
-              {text(
-                "Employer-requested positions grouped by the country workflow and advertised profession.",
-              )}
-            </p>
-            {p.demandUnavailable ? (
-              <p role="status">
-                {text("Demand records are temporarily unavailable.")}
-              </p>
-            ) : p.demand?.length ? (
-              <div className="scrollTable">
-                <table>
-                  <caption>{text("Positions by decision")}</caption>
-                  <thead>
-                    <tr>
-                      <th>{text("Country workflow")}</th>
-                      <th>{text("Profession")}</th>
-                      <th>{text("Approved")}</th>
-                      <th>{text("Awaiting review")}</th>
-                      <th>{text("Declined")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.demand.map((r) => (
-                      <tr key={JSON.stringify([r.workflow, r.profession])}>
-                        <th scope="row">{r.workflow}</th>
-                        <td>{r.profession}</td>
-                        <td>{r.approved}</td>
-                        <td>{r.pending}</td>
-                        <td>{r.declined}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p>{text("No employer demands recorded.")}</p>
-            )}
+            <div className="executivePanelHeader"><h3>{text("Processing pipeline")}</h3><Link to={sectionLink("pipeline")}>{text("View cases")}</Link></div>
+            {caseCounts && Object.keys(caseCounts).length > 0 ? <ul className="executiveCompactList">
+              {Object.entries(caseCounts).map(([status, value]) => <li key={status}>
+                <Link to={sectionLink("pipeline", "status", status)}>{text(status.replaceAll("_", " "))}<strong>{value}</strong></Link>
+              </li>)}
+            </ul> : <p>{text(caseCounts ? "No records available." : "Records are unavailable for this organization and access scope.")}</p>}
           </section>
-        )}
-        <PersonalTools key={p.person} person={p.person} />
-        <section id="governance" className="deskPanel">
-          {p.children}
-        </section>
-      </div>
+          <section className="deskPanel">
+            <h3>{text("Priority alerts")}</h3>
+            <ul className="executiveCompactList">
+              <li><Link to={sectionLink("governance")}>{text("Available for your approval")}<strong>{p.ready} / {p.pending}</strong></Link></li>
+              {!!p.operatingReviews && <li><Link to={provisioning+"#executive-operations"}>{text("Executive operating access")}<strong>{p.operatingReviews}</strong></Link></li>}
+              {(records?.stageOverdue ?? 0) > 0 && <li><Link to={sectionLink("pipeline", "late", "1")}>{text("Overdue processing stages")}<strong>{records?.stageOverdue}</strong></Link></li>}
+              {(records?.overdue ?? 0) > 0 && <li><Link to={sectionLink("passports", "late", "1")}>{text("Overdue custody cases")}<strong>{records?.overdue}</strong></Link></li>}
+            </ul>
+          </section>
+          <section className="deskPanel">
+            <h3>{text("Quick actions")}</h3>
+            <div className="executiveQuickActions">
+              {org && <Link to={"/executive/reports/" + org}>{text("Business intelligence & exports")}</Link>}
+              {p.provisioning && <Link to={provisioning}>{text("Organization provisioning and user management")}</Link>}
+              {assigned && <Link to={base}>{text("Open assigned operations")}</Link>}
+              <Link to={sectionLink("users")}>{text("User directory")}</Link>
+              <Link to={sectionLink("modules")}>{text("Module directory")}</Link>
+            </div>
+          </section>
+        </div>
+      </section>}
+      {section === "portfolio" && <ExecutiveDirectory title="Organization portfolio"
+        rows={p.organizations.map(item => ({ id: item.id, name: item.name, status: "Active", href: "/executive/reports/" + item.id, action: "Reports" }))}
+        actions={<>
+          {assigned && <Link to={base}>{text("Open assigned operations")}</Link>}
+          {p.provisioning && <Link to={provisioning}>{text("Organization provisioning and user management")}</Link>}
+          <Link to="/organizations/register">{text("Organization registration and activation")}</Link>
+          <Link to="/directory?view=licences">{text("RL licence verification")}</Link>
+        </>} />}
+      {currentDirectory && <ExecutiveDirectory key={section} title={currentDirectory.title} rows={currentDirectory.rows}
+        supportsLate={section === "passports" || section === "pipeline"} actions={<>
+          <Link to={sectionLink("portfolio")}>{text("Organization portfolio")}</Link>
+          {section === "users" && p.provisioning && <Link to={provisioning}>{text("Organization provisioning and user management")}</Link>}
+          {section === "finance" && org && <Link to={"/executive/fee-policies/" + org}>{text("Financial policies")}</Link>}
+          {section === "passports" && <Link to="/work/custody-recovery">{text("Custody recovery")}</Link>}
+        </>} />}
+      {section === "modules" && <section className="executiveModuleDirectory">
+        <ExecutiveDirectory title="Module directory" rows={(focusModule ? [focusModule] : executiveModules).map(module => ({
+          id: module.code, name: module.name, status: records?.modules ? records.modules.includes(module.code) ? "Entitled" : "Not entitled" : "Unavailable",
+          href: sectionLink("modules", "module", module.code), action: "View module actions",
+        }))} actions={focusModule && <Link to={sectionLink("modules")}>{text("Show all modules")}</Link>} />
+        <div className="deskPanel">
+          <h2>{text("Available actions")}</h2>
+          <div className="deskLinks">
+            {focusModule?.section && <Link to={sectionLink(focusModule.section)}>{text(focusModule.name)}</Link>}
+            {(!focusModule || focusModule.code === "M05") && p.subscriptions && <Link to={"/work/subscriptions?org=" + org}>{text("Subscription plans and activation")}</Link>}
+            {selectedActions.map(shortcut => <Link key={shortcut.path} to={base + "/" + shortcut.path}>{text(shortcut.label)}</Link>)}
+          </div>
+        </div>
+      </section>}
+      {section === "operating-overview" && <ExecutiveOverviewReport org={org} snapshot={p.snapshot}
+        reportUnavailable={p.reportUnavailable} demand={p.demand} demandUnavailable={p.demandUnavailable} />}
+      {(section === "agenda" || section === "learning") && <PersonalTools key={p.person} person={p.person} section={section} sectionLink={sectionLink} />}
+      {section === "governance" && <section id="governance" className="deskPanel">{p.children}</section>}
+      {section === "settings" && <section id="settings" className="deskPanel">
+        <h2>{text("Settings")}</h2>
+        <div className="deskLinks"><Link to="/account">{text("Profile & security")}</Link>
+          <Link to="/account/security">{text("Security settings")}</Link><Link to="/workspace">{text("All assigned workspaces")}</Link></div>
+      </section>}
     </div>
-  );
+  </div>;
 }

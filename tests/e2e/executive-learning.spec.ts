@@ -31,26 +31,32 @@ test("personal planning and learning stay with the current executive on the same
     }),
   );
   await page.goto("/__qa_learning");
+  await page.locator(".deskRail").getByRole("link", { name: "Daily planner" }).click();
   await page
     .getByRole("checkbox", { name: "Review pending decisions", exact: true })
     .check();
+  await page.locator(".deskRail").getByRole("link", { name: "Learning academy" }).click();
   await page.getByText("Open lesson and exercise").click();
   await page.getByRole("button", { name: "Check the number against the source" }).click();
   await expect(page.getByRole("status")).toContainText("Lesson completed");
   await page.reload();
+  await page.locator(".deskRail").getByRole("link", { name: "Daily planner" }).click();
   await expect(
     page.getByRole("checkbox", {
       name: "Review pending decisions",
       exact: true,
     }),
   ).toBeChecked();
+  await page.locator(".deskRail").getByRole("link", { name: "Learning academy" }).click();
   await expect(page.getByText(/Completed on this device · 1/)).toBeVisible();
   await page.goto("/__qa_learning?deputy");
+  await page.locator(".deskRail").getByRole("link", { name: "Daily planner" }).click();
   await expect(
     page.getByRole("checkbox", {
       name: "Review pending decisions",
       exact: true,
     }),
   ).not.toBeChecked();
+  await page.locator(".deskRail").getByRole("link", { name: "Learning academy" }).click();
   await expect(page.getByText(/Completed on this device · 0/)).toBeVisible();
 });
