@@ -827,3 +827,9 @@ The consolidated release approvals and designated owners are in [the requirement
 
 - Local Supabase CLI 3.5.0 status exited 1 because the Docker daemon was unavailable. WSL had no distribution and the local Auth ports were closed. The remaining Auth API cases could not start. The prior 1ab1979 UUID and bcrypt evidence remains accepted.
 - Prepared the [custodian execution packet](docs/SELECTIVE-MIGRATION-READINESS.md#auth-execution-preflight-and-custodian-handoff-after-4b766e9) with the unchanged five-organization census, checksum and existing read-only connection instructions. Verified the proposed E-drive backup parent exists. The migration subdirectory is absent and remains proposed pending access and key custody decisions. No source census run, hosted change, sensitive export, real import or executive UI work occurred.
+
+## Local container runtime diagnosis after 1b6a9f7
+
+- Read-only inspection under the desktop Windows profile found WSL with default version 2 and a running WSL service, but zero registered distributions. Docker Desktop, Podman, Rancher Desktop and other compatible engine executables or installation records were unavailable in the checked locations. No local engine named pipe or loopback Docker API listener was present. VirtualBox was installed, but its single registered VM was inaccessible and no VM was running.
+- There was no existing usable local container runtime to start. The isolated Supabase Auth API cases were not executed. The 1ab1979 synthetic PostgreSQL UUID and bcrypt evidence remains accepted. No runtime was installed, reconfigured or started, no hosted database was contacted, and no containers, volumes, project settings, credentials or executive UI files were modified.
+- Remaining prerequisite is an existing usable local container runtime or approval to provision one. Resume only the isolated synthetic Auth API checks once that prerequisite is met.
