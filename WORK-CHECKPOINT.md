@@ -704,3 +704,7 @@ The consolidated release approvals and designated owners are in [the requirement
 ## Public UAT accepted and DMD review started
 
 - HIRU accepted the local public UAT. In the existing DMD session, a temporary Chrome tab showed the executive role, one training organization, the organization report page and return to the same selected organization, plus Learning and Governance navigation. The DMD report and proposal lists were empty. The [single UAT checklist](docs/USER-ACCEPTANCE.md) holds the detailed acceptance state. Separate Founder and hosted/production acceptance remain open.
+
+## DMD UAT accepted and role-based UAT started
+
+- HIRU accepted the DMD executive walkthrough. The actual local preview showed no assigned organization workspaces for that DMD account. Its own application and service-order pages displayed empty states. The connected Chrome surface exposed one context. The [UAT checklist](docs/USER-ACCEPTANCE.md) carries the earlier independent Founder and isolated role/workflow evidence. Separate current Founder and ordinary-role sessions and a continuous authorized multi-actor case remain the open live gates.
