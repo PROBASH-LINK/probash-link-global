@@ -42,6 +42,7 @@ type Desk = {
     amount: string;
     posted: boolean;
     reconciled: boolean;
+    historical?: boolean;
     canPost: boolean;
     canReconcile: boolean;
     canReverse: boolean;
@@ -71,7 +72,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (charges?.error && charges.error.code !== "PGRST202") throw data("Stage fees unavailable", { headers, status: 503 });
   const fees = ((charges?.data ?? []) as StageFee[]).map(fee => ({ ...fee, key: randomUUID() }));
   const settlements = desk.reconcile ? (await employmentLinks(client, params.org ?? null, headers)).filter(row => row.settlement) : [];
-  return data({ desk, org:params.org, receipts:(receipts?.data ?? []) as PilgrimPayment[], payroll:(payroll?.data ?? []) as PayrollItem[], cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries), fees, settlements, key: randomUUID() }, { headers });
+  return data({ desk, org:params.org, receipts:(receipts?.data ?? []) as PilgrimPayment[], payroll:(payroll?.data ?? []) as PayrollItem[], cancellations:(cancellations?.data ?? []) as string[], bills:bills.data as Invoice[], ticketOrders: (tickets.data ?? []) as string[], journal: journal.error ? null : journal.data as JournalDesk, summary: financeBookSummary(desk.entries.filter(entry => !entry.historical)), fees, settlements, key: randomUUID() }, { headers });
 }
 const create = z.object({
   intent: z.enum(["enter", "reverse"]),
@@ -252,6 +253,7 @@ export default function Finance() {
           </h3>
           <p>
             {e.reference} · {e.book} · {e.version}
+            {e.historical && <> · <LocalText value={"Historical import"} /></>}
           </p>
           <p>
             {e.reconciled

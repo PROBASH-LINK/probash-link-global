@@ -15,6 +15,7 @@ export const commercialLabels: Record<string,readonly [string,string]> = {
   "Actual supplier remittance reference": ["সরবরাহকারীকে পাঠানো অর্থের রেফারেন্স","مرجع الحوالة الفعلية إلى المورّد"],
   "Record remittance for posting": ["পোস্টিংয়ের জন্য অর্থ প্রেরণ নথিভুক্ত করুন","سجّل الحوالة للترحيل"],
   "Accounting journals": ["হিসাবের জাবেদা","القيود المحاسبية"],
+  "Historical import": ["আমদানি করা পুরোনো হিসাব", "قيد تاريخي مستورد"],
   "Debit ·": ["ডেবিট ·","مدين ·"],
   "Credit ·": ["ক্রেডিট ·","دائن ·"],
   "No journals posted under an approved account mapping.": ["অনুমোদিত হিসাবের অধীনে কোনো জাবেদা পোস্ট করা হয়নি।","لم تُرحّل قيود بموجب ربط حسابات معتمد."],
