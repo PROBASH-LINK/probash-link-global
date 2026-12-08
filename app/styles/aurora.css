@@ -1229,21 +1229,23 @@ summary {
   position: sticky;
   inset-block-start: var(--workspace-top-inset, 6rem);
   z-index: 2;
-  justify-content: space-between;
-  gap: 0.8rem 1rem;
-  padding: 0.75rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 17rem) auto;
+  gap: 0.55rem 0.85rem;
+  padding: 0.65rem 0.85rem;
   border: 1px solid var(--glass-edge);
+  box-shadow: var(--aurora-glass-depth);
   margin-block-end: 1rem;
 }
 .executiveCommand .officeBanner h1 {
-  font-size: clamp(1.12rem, 1.7vw, 1.7rem);
+  font-size: clamp(1.05rem, 1.45vw, 1.42rem);
   line-height: 1.25;
   margin: 0;
 }
-.executiveCommand .officeBanner p { margin: 0.16rem 0 0; color: var(--aurora-pearl); opacity: 0.82; }
+.executiveCommand .officeBanner p { margin: 0.16rem 0 0; color: var(--aurora-pearl); opacity: 0.82; font-size: 0.8rem; }
 .executiveCommand :is(.officeBanner img, .officeMark) { inline-size: 2.45rem; block-size: 2.45rem; font-size: 0.78rem; }
 .executiveIdentity { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
-.executiveOrgSelect { display: grid; gap: 0.2rem; flex: 0 1 19rem; font-size: 0.82rem; }
+.executiveOrgSelect { display: grid; gap: 0.2rem; font-size: 0.82rem; min-width: 0; }
 .executiveOrgSelect select { color: var(--aurora-glass-text); background: var(--surface); min-width: 0; width: 100%; }
 .executiveCommand .executiveModuleNav {
   display: block;
@@ -1291,8 +1293,82 @@ summary {
   .executiveOverviewGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 720px) {
-  .executiveCommand .officeBanner { flex-wrap: wrap; }
-  .executiveOrgSelect { flex-basis: 100%; }
   .executiveCommand .deskMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .executiveOverviewGrid { grid-template-columns: 1fr; }
+}
+
+.executiveProfileControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  color: var(--aurora-pearl);
+  border: 1px solid #516181;
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.79rem;
+  white-space: nowrap;
+}
+.executiveProfileControl:hover { color: var(--aurora-cyan); }
+.executiveCommand :is(a, button, summary):focus-visible { outline-offset: 3px; }
+.executiveOverview > h2 { font-size: clamp(1.35rem, 2.15vw, 1.9rem); margin-block: 0 0.5rem; }
+.executiveCommand .deskMetrics a {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 0.25rem;
+  border-block-start: 2px solid var(--accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 93%, var(--aurora-cyan)), var(--surface) 72%);
+}
+.executiveCommand .deskMetrics a[data-state="restricted"] { border-block-start-color: var(--aurora-gold); }
+.executiveCommand .deskMetrics a[data-state="unavailable"] { border-block-start-color: var(--glass-edge); }
+.executiveCommand .deskMetrics a[data-state="empty"] strong,
+.executiveCommand .deskMetrics a[data-state="restricted"] strong,
+.executiveCommand .deskMetrics a[data-state="unavailable"] strong { color: var(--muted); }
+.executiveCommand .deskMetrics strong { line-height: 1.2; font-variant-numeric: tabular-nums; }
+.executiveCommand .deskMetrics .executiveMetricName {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.executiveMetricName span { color: var(--accent); }
+.executiveCommand .deskMetrics small { font-size: 0.74rem; }
+.executiveOverviewGrid h3 { font-size: 1.08rem; }
+.executivePipelineList { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.executivePipelineList a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.55rem;
+  align-items: center;
+  padding: 0.34rem 0;
+}
+.executivePipelineList meter { grid-column: 1 / -1; width: 100%; height: 0.55rem; accent-color: var(--accent); }
+.executivePipelineList strong, .executiveAlerts strong { font-variant-numeric: tabular-nums; }
+.executiveAlerts li[data-priority] a { padding-inline-start: 0.45rem; border-inline-start: 2px solid var(--aurora-gold); }
+.executiveAlerts li[data-priority="urgent"] a { border-inline-start-color: light-dark(#a63d18, #ffae78); }
+.executiveQuickActions a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb, var(--surface) 92%, var(--aurora-cyan));
+  font-size: 0.82rem;
+}
+.executiveQuickActions a span { color: var(--accent); }
+.executiveRecordState { color: var(--muted); }
+.executiveRecordState[data-state="restricted"] { padding-inline-start: 0.55rem; border-inline-start: 2px solid var(--aurora-gold); }
+@media (max-width: 850px) {
+  .executiveCommand .officeBanner { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .executiveOrgSelect { grid-column: 1 / -1; grid-row: 2; }
+  .executiveProfileControl b { display: none; }
+}
+@media (max-width: 470px) {
+  .executiveCommand .officeBanner .drawerToggle { margin: 0; max-inline-size: 5.5rem; padding: 0.24rem 0.44rem; }
+  .executiveCommand :is(.officeBanner img, .officeMark) { inline-size: 1.9rem; block-size: 1.9rem; }
+  .executiveIdentity { gap: 0.43rem; }
+  .executiveCommand .deskMetrics .executiveMetricName { font-size: 0.77rem; }
 }

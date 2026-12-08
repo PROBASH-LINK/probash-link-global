@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { executiveModuleGroups, executiveModules } from "../config/executive-modules";
-import type { ExecutiveRecords } from "../core/executive-directory";
+import { recordAccessLabel, type ExecutiveDirectoryId, type ExecutiveRecords } from "../core/executive-directory";
 import { ExecutiveDirectory } from "./ExecutiveDirectory";
 import { ExecutiveOverviewReport } from "./ExecutiveOverviewReport";
 import { curriculum } from "../config/executive-curriculum";
@@ -30,10 +30,18 @@ type Props = {
   ready: number;
   children: ReactNode;
 };
-const sections = [
+const primarySections = [
   ["overview", "Overview", "◈"],
-  ["portfolio", "Organization portfolio", "▦"],
-  ["pipeline", "Processing pipeline", "⇄"],
+  ["portfolio", "Organizations", "▦"],
+  ["users", "Users & permissions", "♙"],
+  ["crm", "CRM", "◎"],
+  ["clients", "Clients & passports", "▤"],
+  ["passports", "Passport custody", "◇"],
+  ["finance", "Finance", "≋"],
+  ["pipeline", "Processing", "⇄"],
+  ["hr", "HR & workforce", "▧"],
+] as const;
+const sections = [
   ["modules", "Module directory", "▥"],
   ["operating-overview", "Operating overview", "◎"],
   ["agenda", "Daily planner", "◷"],
@@ -209,21 +217,22 @@ export function ExecutiveDesk(p: Props) {
   const base = "/organization/" + org;
   const provisioning = "/executive/organizations/" + org + "/provisioning";
   const assigned = p.memberships.some(item => item.id === org);
-  const directories = [
-    { id: "users", title: "User directory", rows: records?.users ?? null },
-    { id: "clients", title: "Client applications", rows: records?.clients ?? null },
-    { id: "passports", title: "Passport custody", rows: records?.passports ?? null },
-    { id: "pipeline", title: "Processing pipeline", rows: records?.pipeline ?? null },
-    { id: "finance", title: "Finance directory", rows: records?.finance ?? null },
+  const directories: { id: ExecutiveDirectoryId; title: string }[] = [
+    { id: "users", title: "User directory" },
+    { id: "crm", title: "CRM lead directory" },
+    { id: "clients", title: "Client applications" },
+    { id: "passports", title: "Passport custody" },
+    { id: "pipeline", title: "Processing pipeline" },
+    { id: "finance", title: "Finance directory" },
   ];
   const target = hydrated ? hash.slice(1) : "";
   const currentDirectory = directories.find(directory => directory.id === target);
-  const section = currentDirectory || sections.some(item => item[0] === target) ? target : "overview";
+  const section = currentDirectory || [...primarySections, ...sections].some(item => item[0] === target && item[0] !== "hr") ? target : "overview";
 
   function scopedQuery(organization = org) {
     const query = new URLSearchParams(search);
     if (organization) query.set("org", organization);
-    for (const key of ["q", "status", "late", "module"]) query.delete(key);
+    for (const key of ["q", "status", "late", "open", "module"]) query.delete(key);
     return query;
   }
   function sectionLink(destination: string, key?: string, value?: string) {
@@ -233,8 +242,11 @@ export function ExecutiveDesk(p: Props) {
   }
   function navigation(showGroups = true) {
     return <>
-      {sections.map(([id, label, icon]) => <Link to={sectionLink(id)} key={id}
-        aria-label={text(label)} title={text(label)} aria-current={section === id ? "location" : undefined} onClick={() => drawer.current?.close()}>
+      {[...primarySections, ...sections].map(([id, label, icon]) => <Link
+        to={id === "hr" ? sectionLink("modules", "module", "M21") : sectionLink(id)} key={id}
+        aria-label={text(label)} title={text(label)}
+        aria-current={(section === id && !(id === "modules" && focusModule)) || (id === "hr" && section === "modules" && focusModule?.code === "M21") ? "location" : undefined}
+        onClick={() => drawer.current?.close()}>
         <span aria-hidden="true">{icon}</span><b>{text(label)}</b>
       </Link>)}
       {showGroups && <nav aria-label={text("Business modules")} className="executiveModuleNav">
@@ -254,15 +266,28 @@ export function ExecutiveDesk(p: Props) {
     result[row.status] = (result[row.status] ?? 0) + 1;
     return result;
   }, {});
+  const pipelineStages = caseCounts && [...new Set(["active", "closed_successfully", "closed_with_resolution", ...Object.keys(caseCounts)])];
+  const pendingFinance = records?.finance?.filter(row => row.status === "Awaiting approval").length;
   const metrics = [
-    [p.organizations.length, "Organizations", sectionLink("portfolio")],
-    [records?.clients?.length ?? null, "Client applications", sectionLink("clients")],
-    [records?.passports?.filter(row => row.status !== "returned").length ?? null, "Open custody cases", sectionLink("passports")],
-    [records?.finance?.filter(row => row.status === "Awaiting approval").length ?? null, "Awaiting finance approval", sectionLink("finance", "status", "Awaiting approval")],
+    [p.organizations.length, "Organizations", sectionLink("portfolio"), "▦", "ready"],
+    [records?.users?.length, "Active workforce members", sectionLink("users"), "♙", records?.access.users],
+    [records?.clients?.length, "Client applications", sectionLink("clients"), "▤", records?.access.clients],
+    [records?.passports?.filter(row => row.status !== "returned").length, "Open custody cases", sectionLink("passports", "open", "1"), "◇", records?.access.passports],
+    [records?.crm?.filter(row => row.status !== "closed").length, "Open CRM leads", sectionLink("crm", "open", "1"), "◎", records?.access.crm],
+    [records?.pipeline?.filter(row => row.status === "active").length, "Active processing cases", sectionLink("pipeline", "status", "active"), "⇄", records?.access.pipeline],
+    [pendingFinance, "Awaiting finance approval", sectionLink("finance", "status", "Awaiting approval"), "≋", records?.access.finance],
+    [records?.pipeline?.filter(row => row.status === "closed_successfully").length, "Successful employment closures", sectionLink("pipeline", "status", "closed_successfully"), "✓", records?.access.pipeline],
   ] as const;
   const focusModule = executiveModules.find(module => module.code === new URLSearchParams(search).get("module"));
   const selectedActions = p.shortcuts.filter(shortcut => !focusModule || focusModule.paths?.includes(shortcut.path));
-
+  const quickActions = [
+    p.provisioning ? [provisioning, "Organization provisioning and user management", "▦"] : null,
+    assigned ? [base, "Open assigned operations", "↗"] : null,
+    records?.access.crm === "ready" ? [base + "/crm", "Open CRM inbox", "◎"] : null,
+    org ? ["/executive/reports/" + org, "Business intelligence & exports", "▤"] : null,
+    [sectionLink("users"), "User directory", "♙"],
+    [sectionLink("modules"), "Module directory", "▥"],
+  ];
   return <div ref={shell} className={"executiveShell executiveCommand" + (compact ? " compact" : "")}>
     <aside className="deskRail" aria-label={text("Executive workspace")}>
       <button type="button" onClick={toggleRail} aria-expanded={!compact}
@@ -284,43 +309,50 @@ export function ExecutiveDesk(p: Props) {
             {p.organizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>}
+        <Link to="/account" className="executiveProfileControl" aria-label={text("Profile & security")} title={text("Profile & security")}>
+          <span aria-hidden="true">◉</span><b>{text("Profile & security")}</b>
+        </Link>
       </header>
       <dialog aria-label={text("Workspace navigation")} ref={drawer} className="deskDrawer">
         <button type="button" onClick={() => drawer.current?.close()}>{text("Close menu")}</button>{navigation()}
       </dialog>
       {section === "overview" && <section id="overview" className="executiveOverview">
         <h2>{text("Overview")}</h2>
-        <div className="deskMetrics">{metrics.map(([value, label, to]) => <Link key={label} to={to}>
-          <strong>{value ?? "—"}</strong><span>{text(label)}</span>
-          {value === null && <small>{text("Unavailable")}</small>}
+        <div className="deskMetrics">{metrics.map(([value, label, to, icon, access]) => <Link
+          key={label} to={to} data-state={value == null ? access ?? "unavailable" : value === 0 ? "empty" : "ready"}>
+          <span className="executiveMetricName"><span aria-hidden="true">{icon}</span>{text(label)}</span>
+          <strong>{value ?? "—"}</strong>
+          {value == null && <small>{text(recordAccessLabel(access))}</small>}
+          {value === 0 && <small>{text("No records")}</small>}
         </Link>)}</div>
         <div className="executiveOverviewGrid">
-          <section className="deskPanel">
+          <section className="deskPanel executivePipeline">
             <div className="executivePanelHeader"><h3>{text("Processing pipeline")}</h3><Link to={sectionLink("pipeline")}>{text("View cases")}</Link></div>
-            {caseCounts && Object.keys(caseCounts).length > 0 ? <ul className="executiveCompactList">
-              {Object.entries(caseCounts).map(([status, value]) => <li key={status}>
-                <Link to={sectionLink("pipeline", "status", status)}>{text(status.replaceAll("_", " "))}<strong>{value}</strong></Link>
+            {caseCounts ? records?.pipeline?.length ? <ul className="executivePipelineList">
+              {pipelineStages?.map(status => <li key={status}>
+                <Link to={sectionLink("pipeline", "status", status)}>
+                  <span>{text(status.replaceAll("_", " "))}</span><strong>{caseCounts[status] ?? 0}</strong>
+                  <meter min={0} max={records.pipeline?.length} value={caseCounts[status] ?? 0} aria-label={text(status.replaceAll("_", " "))} />
+                </Link>
               </li>)}
-            </ul> : <p>{text(caseCounts ? "No records available." : "Records are unavailable for this organization and access scope.")}</p>}
+            </ul> : <p>{text("No records in this organization.")}</p> :
+              <p className="executiveRecordState" data-state={records?.access.pipeline ?? "unavailable"}>{text(recordAccessLabel(records?.access.pipeline))}</p>}
           </section>
-          <section className="deskPanel">
+          <section className="deskPanel executiveAlerts">
             <h3>{text("Priority alerts")}</h3>
             <ul className="executiveCompactList">
+              {(records?.stageOverdue ?? 0) > 0 && <li data-priority="urgent"><Link to={sectionLink("pipeline", "late", "1")}>{text("Overdue processing stages")}<strong>{records?.stageOverdue}</strong></Link></li>}
+              {(records?.overdue ?? 0) > 0 && <li data-priority="urgent"><Link to={sectionLink("passports", "late", "1")}>{text("Overdue custody cases")}<strong>{records?.overdue}</strong></Link></li>}
+              {(pendingFinance ?? 0) > 0 && <li data-priority="review"><Link to={sectionLink("finance", "status", "Awaiting approval")}>{text("Awaiting finance approval")}<strong>{pendingFinance}</strong></Link></li>}
+              {!!p.operatingReviews && <li data-priority="review"><Link to={provisioning+"#executive-operations"}>{text("Executive operating access")}<strong>{p.operatingReviews}</strong></Link></li>}
               <li><Link to={sectionLink("governance")}>{text("Available for your approval")}<strong>{p.ready} / {p.pending}</strong></Link></li>
-              {!!p.operatingReviews && <li><Link to={provisioning+"#executive-operations"}>{text("Executive operating access")}<strong>{p.operatingReviews}</strong></Link></li>}
-              {(records?.stageOverdue ?? 0) > 0 && <li><Link to={sectionLink("pipeline", "late", "1")}>{text("Overdue processing stages")}<strong>{records?.stageOverdue}</strong></Link></li>}
-              {(records?.overdue ?? 0) > 0 && <li><Link to={sectionLink("passports", "late", "1")}>{text("Overdue custody cases")}<strong>{records?.overdue}</strong></Link></li>}
             </ul>
           </section>
-          <section className="deskPanel">
+          <section className="deskPanel executiveActions">
             <h3>{text("Quick actions")}</h3>
-            <div className="executiveQuickActions">
-              {org && <Link to={"/executive/reports/" + org}>{text("Business intelligence & exports")}</Link>}
-              {p.provisioning && <Link to={provisioning}>{text("Organization provisioning and user management")}</Link>}
-              {assigned && <Link to={base}>{text("Open assigned operations")}</Link>}
-              <Link to={sectionLink("users")}>{text("User directory")}</Link>
-              <Link to={sectionLink("modules")}>{text("Module directory")}</Link>
-            </div>
+            <div className="executiveQuickActions">{quickActions.map(action => action && <Link key={action[0]} to={action[0]}>
+              <span aria-hidden="true">{action[2]}</span><b>{text(action[1])}</b><span aria-hidden="true">↗</span>
+            </Link>)}</div>
           </section>
         </div>
       </section>}
@@ -332,16 +364,19 @@ export function ExecutiveDesk(p: Props) {
           <Link to="/organizations/register">{text("Organization registration and activation")}</Link>
           <Link to="/directory?view=licences">{text("RL licence verification")}</Link>
         </>} />}
-      {currentDirectory && <ExecutiveDirectory key={section} title={currentDirectory.title} rows={currentDirectory.rows}
-        supportsLate={section === "passports" || section === "pipeline"} actions={<>
+      {currentDirectory && <ExecutiveDirectory key={section} title={currentDirectory.title}
+        rows={records?.[currentDirectory.id] ?? null} access={records?.access[currentDirectory.id]}
+        supportsLate={section === "passports" || section === "pipeline"}
+        openFilter={section === "crm" ? { label: "Open leads only", closed: "closed" } : section === "passports" ? { label: "Open custody only", closed: "returned" } : undefined} actions={<>
           <Link to={sectionLink("portfolio")}>{text("Organization portfolio")}</Link>
+          {section === "crm" && records?.access.crm === "ready" && <Link to={base + "/crm"}>{text("Open CRM inbox")}</Link>}
           {section === "users" && p.provisioning && <Link to={provisioning}>{text("Organization provisioning and user management")}</Link>}
           {section === "finance" && org && <Link to={"/executive/fee-policies/" + org}>{text("Financial policies")}</Link>}
           {section === "passports" && <Link to="/work/custody-recovery">{text("Custody recovery")}</Link>}
         </>} />}
       {section === "modules" && <section className="executiveModuleDirectory">
         <ExecutiveDirectory title="Module directory" rows={(focusModule ? [focusModule] : executiveModules).map(module => ({
-          id: module.code, name: module.name, status: records?.modules ? records.modules.includes(module.code) ? "Entitled" : "Not entitled" : "Unavailable",
+          id: module.code, name: module.name, status: records?.modules ? records.modules.includes(module.code) ? "Entitled" : "Not entitled" : recordAccessLabel(records?.access.modules),
           href: sectionLink("modules", "module", module.code), action: "View module actions",
         }))} actions={focusModule && <Link to={sectionLink("modules")}>{text("Show all modules")}</Link>} />
         <div className="deskPanel">

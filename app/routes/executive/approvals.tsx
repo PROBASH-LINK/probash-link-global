@@ -122,27 +122,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
   const memberships = (workspaces.data?.organizations ?? []) as Queue["organizations"];
   const assigned = memberships.some(org => org.id === selectedOrg);
-  let provisioning = false;
+  let managementAccess: boolean | null = null;
   let rights: Record<string, unknown> = {};
   if (selectedOrg) {
     const args = { target: selectedOrg };
     const operations = await client.rpc("global_executive_operations", args);
     if (!operations.error && operations.data) {
-      provisioning = true;
+      managementAccess = true;
       rights = operations.data;
-    } else if (operations.error?.code === "PGRST202") {
+    } else if (operations.error?.code === "PGRST202" || operations.error?.code === "42501") {
       const [available, general, ...legacy] = await Promise.all([
         client.rpc("global_provision_available", args),
         assigned ? client.rpc("global_workspace_access", args) : null,
         ...(assigned ? legacyChecks.map(([, rpc]) => client.rpc(rpc, args)) : []),
       ]);
-      provisioning = !available.error && available.data === true;
-      rights = general && !general.error ? (general.data ?? {}) : {};
+      managementAccess = available.error ? (available.error.code === "42501" ? false : null) : available.data === true;
+      rights = general && !general.error ? (general.data ?? {}) :
+        !assigned && !workspaces.error && managementAccess !== null ? { processing: false, cases: false, finance: false, crm: false } : {};
       for (const [i, result] of legacy.entries())
         if (!result.error && result.data === true) rights[legacyChecks[i][0]] = true;
     }
   }
-  const records = selectedOrg ? executiveRecords(client, selectedOrg, provisioning, assigned, rights) : null;
+  const provisioning = managementAccess === true;
+  const records = selectedOrg ? executiveRecords(client, selectedOrg, managementAccess, workspaces.error ? null : assigned, rights) : null;
   const shortcuts = executiveOperationLinks(rights);
   const operatingReviews = typeof rights.operatingReviews === "number" ? rights.operatingReviews : 0;
   let demand: ReturnType<typeof demandSummary> | null = null;
@@ -197,7 +199,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShoul
   if (!formMethod && currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search) {
     const remaining = (url: URL) => {
       const params = new URLSearchParams(url.search);
-      for (const key of ["q", "status", "late", "module"]) params.delete(key);
+      for (const key of ["q", "status", "late", "open", "module"]) params.delete(key);
       params.sort();
       return params.toString();
     };

@@ -17,7 +17,7 @@ export const executiveModuleGroups: readonly { name: string; modules: readonly M
     { code: "M06", name: "Business Partners & Digital Agreements", paths: ["agreements"] },
     { code: "M07", name: "Service Marketplace & Orders", paths: ["orders"] },
     { code: "M08", name: "Marketing, Advertising & Lead Distribution", paths: ["campaigns"] },
-    { code: "M09", name: "CRM, WhatsApp & Communication", paths: ["crm", "conversations"] },
+    { code: "M09", name: "CRM, WhatsApp & Communication", section: "crm", paths: ["crm", "conversations"] },
     { code: "M23", name: "Travel, Tours & Air Ticketing", paths: ["travel-packages", "orders"] },
     { code: "M24", name: "Hajj & Umrah Management", paths: ["orders"] },
     { code: "M25", name: "Branding, Website & Digital Services", paths: ["brand-domains"] },

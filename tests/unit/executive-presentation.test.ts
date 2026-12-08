@@ -71,3 +71,27 @@ it("keeps the same lesson identity and answer in all ten translated lessons", as
     }
   }
 });
+
+it("distinguishes empty queues, permission denials and unavailable executive data", async () => {
+  const { executiveRecords } = await import("../../app/.server/executive-records");
+  const org = "11111111-1111-4111-8111-111111111111";
+  const lead = { id: "22222222-2222-4222-8222-222222222222", title: "QA lead", reference: "CRM-QA", status: "new" };
+  const requested: string[] = [];
+  const client = { rpc: async (name: string, args: { target: string }) => {
+    expect(args.target).toBe(org);
+    requested.push(name);
+    if (name === "global_provision_desk") return { data: { canManage: true, people: [], modules: [] }, error: null };
+    if (name === "global_review_queue") return { data: [], error: null };
+    if (name === "global_processing_desk") return { data: null, error: { code: "42501" } };
+    if (name === "global_crm_queue") return { data: { leads: [lead] }, error: null };
+    return { data: null, error: { code: "PGRST202" } };
+  } } as unknown as Parameters<typeof executiveRecords>[0];
+  const result = await executiveRecords(client, org, true, true, { processing: true, cases: true, finance: false, crm: true });
+  expect(result.access).toEqual({ users: "ready", clients: "ready", crm: "ready", passports: "restricted",
+    pipeline: "unavailable", finance: "restricted", modules: "ready" });
+  expect(result.users).toEqual([]);
+  expect(result.clients).toEqual([]);
+  expect(result.crm).toEqual([{ id: lead.id, name: lead.title, status: lead.status, detail: lead.reference,
+    href: "/organization/" + org + "/crm", action: "Open CRM inbox" }]);
+  expect(requested).not.toContain("global_finance_desk");
+});

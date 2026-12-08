@@ -24,8 +24,10 @@ test("executive portfolio and mobile workspace keep their own navigation context
             pending={0} ready={0} organizations={organizations} memberships={[organizations[1]]}
             shortcuts={selected === "beta" ? [{ path:"campaigns", label:"Campaigns and attribution" }] : []}
             selectedOrg={selected} snapshot={null} reportUnavailable={false}
-            records={{users:null,clients:null,passports:null,finance:null,modules:["M08"],overdue:null,stageOverdue:1,
-              pipeline:[{id:"case-a",name:"A verified fixture",status:"active",overdue:true},{id:"case-b",name:"Returned fixture",status:"closed"}]}}>QA approvals</ExecutiveDesk>;
+            records={{users:[],clients:null,passports:null,finance:null,modules:["M08"],overdue:null,stageOverdue:1,
+              access:{users:"ready",clients:"restricted",passports:"unavailable",finance:"restricted",modules:"ready",pipeline:"ready",crm:"ready"},
+              crm:[{id:"lead-a",name:"Open lead fixture",status:"contacted"},{id:"lead-b",name:"Closed lead fixture",status:"closed"}],
+              pipeline:[{id:"case-a",name:"A verified fixture",status:"active",overdue:true},{id:"case-b",name:"Returned fixture",status:"closed_successfully"}]}}>QA approvals</ExecutiveDesk>;
         }
         const mode = new URLSearchParams(location.search).get("view");
         createRoot(document.getElementById("root")).render(mode === "workspace" ?
@@ -57,11 +59,28 @@ test("executive portfolio and mobile workspace keep their own navigation context
   await expect(page.getByRole("link", { name: "Campaigns and attribution" })).toHaveAttribute("href", "/organization/beta/campaigns");
   await rail.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(page.getByRole("link", { name: "Open assigned operations" })).toHaveAttribute("href", "/organization/beta");
+  await expect(page.getByRole("link", { name: /Active workforce members/ })).toContainText("0");
+  await expect(page.getByRole("link", { name: /Client applications/ })).toContainText("Restricted access");
+  await expect(page.getByRole("link", { name: /Open custody cases/ })).toContainText("Data unavailable");
+  await page.getByRole("link", { name: /Open CRM leads/ }).click();
+  await expect(page.getByRole("row", { name: /Open lead fixture/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Closed lead fixture/ })).toHaveCount(0);
+  const openLeads = page.getByRole("checkbox", { name: "Open leads only" });
+  await openLeads.click();
+  await expect(openLeads).not.toBeChecked();
+  await expect(page.getByRole("row", { name: /Closed lead fixture/ })).toBeVisible();
+  await rail.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: /Successful employment closures/ }).click();
+  await expect(page.getByRole("row", { name: /Returned fixture/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /A verified fixture/ })).toHaveCount(0);
+  await rail.getByRole("link", { name: "Overview", exact: true }).click();
   await page.getByRole("link", { name: /Overdue processing stages/ }).click();
   await expect(page).toHaveURL(/org=beta.*late=1#pipeline$/);
   await expect(page.getByRole("row", { name: /A verified fixture/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Returned fixture/ })).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Overdue only" }).uncheck();
+  const overdueOnly = page.getByRole("checkbox", { name: "Overdue only" });
+  await overdueOnly.click();
+  await expect(overdueOnly).not.toBeChecked();
   await page.getByRole("searchbox", { name: "Search records" }).fill("returned");
   await expect(page.getByRole("row", { name: /Returned fixture/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /A verified fixture/ })).toHaveCount(0);
