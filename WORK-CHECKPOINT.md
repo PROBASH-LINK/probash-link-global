@@ -713,3 +713,8 @@ The consolidated release approvals and designated owners are in [the requirement
 
 - Opened the existing Founder account in the separate SRP INTERNATIONAL Chrome profile. The app identified Founder & Managing Director without a login or MFA prompt. Confirmed portfolio scope, report return with the same organization, the Learning exercise and the empty Governance proposal queue. The Founder account's ordinary workspace list showed no assigned organizations. The existing DMD session was preserved.
 - Fixed UAT-EXEC-01. The desktop executive sidebar previously scrolled out of view when returning from a report to Operating overview. Following the targeted CSS change, Chrome in the same Founder profile displayed the sidebar at that position and followed Governance directly from it. The UAT checklist retains accepted public and DMD evidence and keeps the Founder owner decision, independently scoped role sessions and continuous live workflow open.
+
+## Final local UAT handoff after b8787c0
+
+- HIRU accepted Founder UAT, alongside the accepted Public and DMD walkthroughs. The existing Founder session opened Order dispute review, Custody recovery and Processing agreements and displayed each empty queue. The test returned to the same Founder governance context. No new defect was confirmed.
+- Closed the local UAT cycle at the available scope in the [consolidated UAT report](docs/USER-ACCEPTANCE.md). Prior isolated evidence was retained. Independently scoped ordinary roles, hosted applicant isolation, a continuous live multi-actor case and independent governance, Finance and recovery remain Pending. Hosted and production approval remain separate. The engineering acceptance baseline remains 133/165.
