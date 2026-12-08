@@ -822,3 +822,8 @@ The consolidated release approvals and designated owners are in [the requirement
 
 - Published the [minimum access and receipt contract](docs/SELECTIVE-MIGRATION-READINESS.md#minimum-original-access-and-isolated-auth-gate-after-6242b9e). The source custodian can run the existing read-only census and provide a signed five-tenant receipt with no new source grant. Current source eligibility counts and the UTC cutoff are still pending. The census shape is separate from approved import eligibility.
 - Selected an unlinked local Supabase stack with synthetic fixtures for the remaining API sign-in check. Verified the installed Auth SDK exposes the required Admin creation fields. Reused 1ab1979 Auth, M20, backup and rollback evidence. No prior tests were rerun, no source or hosted data was queried, exported or imported, and executive UI remains frozen at 9715a6c.
+
+## Isolated Auth preflight and ORIGINAL census handoff after 4b766e9
+
+- Local Supabase CLI 3.5.0 status exited 1 because the Docker daemon was unavailable. WSL had no distribution and the local Auth ports were closed. The remaining Auth API cases could not start. The prior 1ab1979 UUID and bcrypt evidence remains accepted.
+- Prepared the [custodian execution packet](docs/SELECTIVE-MIGRATION-READINESS.md#auth-execution-preflight-and-custodian-handoff-after-4b766e9) with the unchanged five-organization census, checksum and existing read-only connection instructions. Verified the proposed E-drive backup parent exists. The migration subdirectory is absent and remains proposed pending access and key custody decisions. No source census run, hosted change, sensitive export, real import or executive UI work occurred.
