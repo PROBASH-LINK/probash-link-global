@@ -243,7 +243,7 @@ Bind each protected office once to its independently verified Auth UUID. Collect
 
 Provide Profile & Security Settings in both executive dashboards and to other users within their own permissions. Include personal details, private profile photo, mobile number, secure email change, password and Google identity management, MFA, active sessions, account recovery, security activity and audit history. Limit self-service to the authenticated owner.
 
-The DMD is a platform-level executive, not a single-organization administrator.
+Founder & Managing Director and Co-Founder & Deputy Managing Director have equal application-level executive authority. Both use the same dashboard, module and action policies, subject to verified MFA, authorized scope, business rules and personal privacy. Governance oversight includes authorized reporting, audit, backup and recovery.
 
 Both executives receive broad operational authority according to the approved governance matrix.
 
@@ -272,7 +272,7 @@ Implement protected dual approval for:
 - Destructive production actions
 - Changes to protected governance policies
 
-Require distinct authorized identities, MFA step-up verification, immutable approval payloads, approval expiry, transactional execution and audit history.
+Require the authenticated approval of both distinct executive identities with MFA step-up, immutable approval payloads, expiry, transactional execution and audit history. Protect each office equally from unilateral suspension, replacement, access reduction and indirect changes through permissions or delegated administration. Enforce protected approvals in the application server, API and database. Hold office, ownership, policy, destructive or production execution until its approved workflow and corporate safeguards apply. Provider ownership, secrets and recovery require a separately approved governance process.
 
 Prevent self-approval, replay, privilege escalation and unilateral protected changes.
 
