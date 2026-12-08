@@ -359,3 +359,5 @@ The second local batch adds a structured tour catalog, independent publication a
 
 
 The executive delta adds organization-specific, expiring operational access for an existing office via independent MFA approval and a shared permission-based executive work menu. It adds local evidence to M02, M03, M04 and M09. The [GLOBAL dev executive batch](RELEASE-CHECKLIST.md#executive-operating-batch-for-global-dev) is ready for separate hosted approval. No hosted acceptance ID changes status.
+
+GLOBAL dev migrations 088–094 are applied and registered. Live Founder acceptance confirms opening the provisioning and operating-access desk and the effective no-entitlement gates. Activation of isolated QA, independent DMD acceptance and populated cross-tenant workflows are separate verification gates. No pending acceptance ID was closed.

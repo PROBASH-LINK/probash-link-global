@@ -166,7 +166,7 @@ The verifier reports only the total objects and bytes on success. Record that re
 
 ## Executive operating batch for GLOBAL dev
 
-**Approved for `sbrgxhsbpvtatayizjbg` only, conditional on a verified backup.** Confirm that exact project in the active SQL Editor and record the recovery point before applying any migration. Check migration history and deployed objects against the verified 001–086 baseline. The SQL Editor may have schema changes without managed migration-history entries, so verify the schema before treating any file as pending. Migration 087 remains separately gated. Do not use an unfiltered migration command for this batch.
+**Applied to `sbrgxhsbpvtatayizjbg` after backup verification.** The TLS-verified PostgreSQL runner registered versions 088–094 and confirmed that 087 is absent from migration history. See the hosted checkpoint for the recovery archive and remaining acceptance. Check migration history and deployed objects against the verified 001–086 baseline. The SQL Editor may have schema changes without managed migration-history entries, so verify the schema before treating any file as pending. Migration 087 remains separately gated. Do not use an unfiltered migration command for this batch.
 
 | Order | Migration | Confirm after applying |
 | --- | --- | --- |
