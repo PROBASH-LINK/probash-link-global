@@ -696,3 +696,7 @@ The consolidated release approvals and designated owners are in [the requirement
 
 - M28-04 now has a read-only tool that compares an independently restored private Storage export with an approved source manifest. It checks the exact object paths, byte counts and streamed SHA-256. Missing, extra, altered, linked and duplicate entries fail closed. CLI output contains aggregate counts or a generic error without disclosing object keys.
 - Six targeted Node cases and affected ESLint passed. The cases exercise separate synthetic owner paths, the public CLI, swapped equal-length bytes, short/missing/unexpected objects, invalid manifests and directory links. The tests ran in the local workspace shell after VS Code terminal input did not reach its prompt. The VS Code server was untouched. Hosted Auth, object restoration and independent owner verification still require an authorized backup and destination. No acceptance ID closed. Totals remain 133/165 verified (80.61%).
+
+## Final user acceptance started at ce72930
+
+- The local public walkthrough used the existing VS Code preview in a temporary Chrome tab. The consolidated [UAT checklist](docs/USER-ACCEPTANCE.md) holds the sequence, environment and HIRU decisions for public, executive, role-based and end-to-end review. Public review is the active handoff. The primary DMD session remains available for the next stage. Hosted and production sign-off remain separate.
