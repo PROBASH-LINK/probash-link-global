@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { useState } from "react";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
@@ -7,7 +8,7 @@ import { LocalText } from "../../components/Language";
 const roles = ["Organization Admin", "Manager", "Officer", "Staff", "Business Partner", "Representative", "Client"] as const;
 const title = z.string().trim().min(2).max(100);
 const proof = z.string().trim().min(4).max(180);
-const permission = z.string().regex(/^[a-z][a-z0-9.]{2,45}$/);
+const permission = z.string().regex(/^(?:M(?:0[1-9]|1[0-9]|2[0-8]):)?[a-z][a-z0-9_.]{2,45}$/);
 const command = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("branch"), attempt: z.uuid(), title }),
   z.object({ intent: z.literal("department"), attempt: z.uuid(), title, parent: z.uuid() }),
@@ -16,6 +17,7 @@ const command = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("invite"), email: z.email().max(254), designation: z.uuid(), unit: z.union([z.uuid(), z.literal("")]) }),
   z.object({ intent: z.literal("grant"), person: z.uuid(), attempt: z.uuid(), selection: z.string().min(4).max(60), ends: z.iso.date(), proof }),
   z.object({ intent: z.literal("revoke"), grant: z.uuid(), proof }),
+  z.object({ intent: z.literal("archive"), item: z.uuid(), kind: z.enum(["designation","template"]), proof }),
   z.object({ intent: z.literal("review"), proposal: z.uuid(), decision: z.enum(["approved", "declined"]) }),
 ]);
 type Desk = {
@@ -24,8 +26,8 @@ type Desk = {
   canManage: boolean;
   modules: { code: string; until: string | null }[];
   units: { id: string; kind: "branch" | "department"; name: string }[];
-  designations: { id: string; title: string }[];
-  templates: { id: string; title: string; base: string; scopes: string[] }[];
+  designations: { id: string; title: string; archived: boolean }[];
+  templates: { id: string; title: string; base: string; scopes: string[]; archived: boolean }[];
   options: { module: string; capability: string }[];
   proposals: { id: string; email: string; request: string; scopes: string[]; until: string; deadline: string; canReview: boolean }[];
   people: { id: string; email: string; designation: string | null; unit: string | null;
@@ -84,6 +86,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
     case "review":
       result = await client.rpc("global_provision_review", { target, item: x.proposal, choice: x.decision });
       break;
+    case "archive":
+      result = await client.rpc("global_provision_archive", { target, item: x.item, kind: x.kind, proof: x.proof });
+      break;
     case "revoke":
       result = await client.rpc("global_provision_revoke", { target, item: x.grant, proof: x.proof });
   }
@@ -96,11 +101,28 @@ export async function action({ request, params }: ActionFunctionArgs) {
   return data({ message }, { headers, status });
 }
 
+function ArchiveDefinition({ id, kind }: { id: string; kind: "designation" | "template" }) {
+  return <Form method="post">
+    <input type="hidden" name="intent" value="archive" />
+    <input type="hidden" name="item" value={id} />
+    <input type="hidden" name="kind" value={kind} />
+    <label><LocalText value="Archive reference" /><input name="proof" required minLength={4} maxLength={180} /></label>
+    <button><LocalText value="Archive" /></button>
+  </Form>;
+}
+
 export default function OrganizationProvisioning() {
   const { org, desk, branch, department } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLocaleLowerCase();
+  const members = desk.people.filter(person => !term ||
+    [person.email, person.designation, desk.units.find(unit => unit.id === person.unit)?.name]
+      .some(value => value?.toLocaleLowerCase().includes(term)));
+  const designations = desk.designations.filter(item => !item.archived);
   const branches = desk.units.filter(unit => unit.kind === "branch");
   const available = new Set(desk.options.map(option => option.capability));
+  const actionName = (capability: string) => capability.split(":").at(-1);
 
   return <section className="wrap page narrow">
     <Link to={"/executive?org=" + org}><LocalText value="Executive workspace" /></Link>
@@ -142,7 +164,9 @@ export default function OrganizationProvisioning() {
 
     <article className="card">
       <h2><LocalText value="Organization designations" /></h2>
-      <ul>{desk.designations.map(item => <li key={item.id}>{item.title}</li>)}</ul>
+      <ul>{desk.designations.map(item => <li key={item.id}>{item.title}
+        {item.archived ? <> · <LocalText value="Archived" /></> : desk.canManage && <ArchiveDefinition id={item.id} kind="designation" />}
+      </li>)}</ul>
       {desk.canManage && <Form method="post">
         <input type="hidden" name="intent" value="designation" />
         <label><LocalText value="Job designation" /><input name="title" required minLength={2} maxLength={100} /></label>
@@ -152,7 +176,9 @@ export default function OrganizationProvisioning() {
 
     <article className="card">
       <h2><LocalText value="Organization role templates" /></h2>
-      <ul>{desk.templates.map(item => <li key={item.id}>{item.title} · <LocalText value={item.base} /> · {item.scopes.join(", ")}</li>)}</ul>
+      <ul>{desk.templates.map(item => <li key={item.id}>{item.title} · <LocalText value={item.base} /> · {item.scopes.join(", ")}
+        {item.archived ? <> · <LocalText value="Archived" /></> : desk.canManage && <ArchiveDefinition id={item.id} kind="template" />}
+      </li>)}</ul>
       {desk.canManage && desk.options.length > 0 && <details><summary><LocalText value="Add role template" /></summary>
         <Form method="post">
           <input type="hidden" name="intent" value="template" />
@@ -160,7 +186,7 @@ export default function OrganizationProvisioning() {
           <label><LocalText value="Base role" /><select name="base" defaultValue="Staff">
             {roles.map(role => <option key={role} value={role}><LocalText value={role} /></option>)}</select></label>
           <fieldset><legend><LocalText value="Module actions" /></legend>{desk.options.map(option =>
-            <label key={option.capability}><input type="checkbox" name={"permission:" + option.capability} /> {option.module} · {option.capability}</label>)}</fieldset>
+            <label key={option.capability}><input type="checkbox" name={"permission:" + option.capability} /> {option.module} · {actionName(option.capability)}</label>)}</fieldset>
           <button><LocalText value="Save role template" /></button>
         </Form>
       </details>}
@@ -169,10 +195,10 @@ export default function OrganizationProvisioning() {
     <article className="card">
       <h2><LocalText value="Invite a user to this organization" /></h2>
       <p><Link to="/employee/invitations"><LocalText value="Staff invitations" /></Link></p>
-      {desk.canManage && desk.designations.length > 0 && <Form method="post">
+      {desk.canManage && designations.length > 0 && <Form method="post">
         <input type="hidden" name="intent" value="invite" />
         <label><LocalText value="Email address" /><input name="email" type="email" maxLength={254} required /></label>
-        <label><LocalText value="Job designation" /><select name="designation" required>{desk.designations.map(item =>
+        <label><LocalText value="Job designation" /><select name="designation" required>{designations.map(item =>
           <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
         <label><LocalText value="Branch or department" /><select name="unit"><option value=""><LocalText value="Organization only" /></option>
           {desk.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></label>
@@ -201,7 +227,10 @@ export default function OrganizationProvisioning() {
     <article className="card">
       <h2><LocalText value="Members and individual permissions" /></h2>
       {!desk.people.length && <p><LocalText value="No active ordinary members." /></p>}
-      {desk.people.map(person => <details key={person.id}>
+      {desk.people.length > 0 && <label><LocalText value="Search members" />
+        <input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} /></label>}
+      {desk.people.length > 0 && !members.length && <p role="status"><LocalText value="No matching members." /></p>}
+      {members.map(person => <details key={person.id}>
         <summary>{person.email} · {person.designation ?? <LocalText value="No designation" />}</summary>
         {person.unit && <p>{desk.units.find(unit => unit.id === person.unit)?.name}</p>}
         <ul>{person.grants.map(grant => <li key={grant.capability}>
@@ -219,10 +248,10 @@ export default function OrganizationProvisioning() {
           <input type="hidden" name="attempt" value={person.attempt} />
           <label><LocalText value="Role template or individual action" /><select name="selection" required defaultValue="">
             <option disabled value=""><LocalText value="Select an action" /></option>
-            <optgroup label="Role templates">{desk.templates.filter(template => template.scopes.every(scope => available.has(scope))).map(template =>
+            <optgroup label="Role templates">{desk.templates.filter(template => !template.archived && template.scopes.every(scope => available.has(scope))).map(template =>
               <option key={template.id} value={"template:" + template.id}>{template.title}</option>)}</optgroup>
             <optgroup label="Individual actions">{desk.options.map(option =>
-              <option key={option.capability} value={"scope:" + option.capability}>{option.module} · {option.capability}</option>)}</optgroup>
+              <option key={option.capability} value={"scope:" + option.capability}>{option.module} · {actionName(option.capability)}</option>)}</optgroup>
           </select></label>
           <label><LocalText value="Access expires at midnight UTC" /><input type="date" name="ends" required /></label>
           <label><LocalText value="Approval reference" /><input name="proof" required minLength={4} maxLength={180} /></label>

@@ -3723,6 +3723,15 @@ test("executive provisioning retains Auth identity, isolates organizations and r
   assert.equal((await db.query(access,[tenant])).rows[0].value.crm,false);
   assert.deepEqual((await db.query(myAccess,[tenant])).rows[0].value.roles[0].scope,["work.submit"]);
 
+  await as(md,"aal2");
+  await db.query("select public.global_provision_archive($1,$2,'template','QA replace retired template')",[tenant,template]);
+  await db.query("select public.global_provision_archive($1,$2,'designation','QA retire catalog title')",[tenant,designation]);
+  await denied(grantAccess,[tenant,clientA,randomUUID(),template,null,expiry]);
+  await denied(invite,[tenant,"other@example.invalid",designation,null]);
+  await as(clientA);
+  assert.equal((await db.query(myAccess,[tenant])).rows[0].value.designation,"QA intake coordinator");
+  assert.deepEqual((await db.query(myAccess,[tenant])).rows[0].value.roles[0].scope,["work.submit"]);
+
   // Advance only the transaction's synthetic expiry values to simulate the clock crossing the grant boundary.
   await db.query("reset role");
   await db.query("update public.permission_grants set expires_at=now()-interval '1 day' where org_id=$1 and person_id=$2 and permission='attendance.record'",[tenant,clientA]);
@@ -3766,4 +3775,133 @@ test("organization audit is read-only, MFA-scoped, filtered and paginated", asyn
   await denied(logs,[secondTenant,null,null,null]);
   await as(clientA,"aal2");
   await denied(logs,[tenant,null,null,null]);
+});
+
+
+test("tour packages publish after independent review and bookings bind the quote to the customer's order", async () => {
+  const sql=await readFile("supabase/migrations/202612040092_tour_packages.sql","utf8");
+  await db.query(sql.trim().slice(6,-7));
+  await grant(tenant,reviewer,"M23","order.fulfil");
+  await grant(tenant,md,"M23","order.fulfil");
+  const [offer, otherOffer, packageId] = Array.from({ length: 3 }, () => randomUUID());
+  await db.query("insert into public.service_offers(id,org_id,category,title,agreement_ref,approved,valid_until) " +
+    "values($1,$3,'travel','QA approved offer','QA contract',true,now()+interval '30 days')," +
+    "($2,$3,'travel','QA other offer','QA different contract',true,now()+interval '30 days')", [offer,otherOffer,tenant]);
+  const proposal="select public.global_tour_propose($1,$2,$3,'QA tour',current_date+5,current_date+6,$4)";
+  const review="select public.global_tour_review($1,$2,'approved','QA independent review')";
+  const catalog="select public.global_tour_catalog() as value";
+  const orderDetails="select public.global_tour_order($1,$2) as value";
+  const book="select public.global_tour_book($1,$2,$3,'BDT','QA customer consent')";
+  const itinerary=["Arrival and city transfer","Guided visit and hotel departure"];
+
+  await as(reviewer);
+  await denied(proposal,[secondTenant,offer,packageId,itinerary]);
+  await denied(proposal,[tenant,offer,packageId,["One day only"]],"23514");
+  await db.query(proposal,[tenant,offer,packageId,itinerary]);
+  await db.query(proposal,[tenant,offer,packageId,itinerary]);
+  await as(reviewer,"aal2");
+  await denied(review,[tenant,packageId]);
+  assert.deepEqual((await db.query(catalog)).rows[0].value,[]);
+  await as(md);
+  await denied(review,[tenant,packageId]);
+  await as(md,"aal2");
+  await db.query(review,[tenant,packageId]);
+  await db.query(review,[tenant,packageId]);
+
+  await db.query("reset role");
+  await db.query("set local role anon");
+  const publicItem=(await db.query(catalog)).rows[0].value[0];
+  assert.deepEqual(publicItem.itinerary,itinerary);
+  assert.equal("maker" in publicItem,false);
+  await denied("select * from global_private.tour_packages");
+
+  const create = async (person,serviceOffer) => {
+    await as(person);
+    const request=(await db.query("select public.global_request($1,'travel','Synthetic QA tour','Two day synthetic tour request') as id",[randomUUID()])).rows[0].id;
+    return (await db.query("select public.global_order_open($1,$2) as id",[request,serviceOffer])).rows[0].id;
+  };
+  const order=await create(clientA,offer);
+  const otherOrder=await create(clientB,otherOffer);
+  await as(reviewer);
+  const quote="select public.global_tour_quote($1,$2,$3,'QA quoted itinerary and terms',250,'BDT',now()+interval '2 days')";
+  await denied(quote,[tenant,otherOrder,packageId]);
+  await db.query(quote,[tenant,order,packageId]);
+  await db.query("select public.global_order_quote($1,$2,'QA quoted itinerary and terms',250,'BDT',now()+interval '2 days')",[tenant,otherOrder]);
+  await denied(orderDetails,[secondTenant,order]);
+  await denied(book,[order,packageId,250]);
+  await as(clientB);
+  await denied(orderDetails,[null,order]);
+  await denied(book,[order,packageId,250]);
+  await denied(book,[otherOrder,packageId,250],"23514");
+  await as(clientA);
+  await denied(book,[order,packageId,200],"23514");
+  await denied("select public.global_order_step($1,'accepted',null)",[order],"23514");
+  assert.deepEqual((await db.query("select public.global_tour_order_locks(null) as ids")).rows[0].ids,[order]);
+  await db.query(book,[order,packageId,250]);
+  await db.query(book,[order,packageId,250]);
+  const booked=(await db.query(orderDetails,[null,order])).rows[0].value;
+  assert.equal(booked.booked,packageId);
+  assert.equal(booked.status,"accepted");
+  assert.equal(booked.canBook,false);
+  assert.equal(booked.total,"250.00");
+});
+
+
+test("executive action grants isolate shared capability names by module and preserve legacy assignments", async () => {
+  await rehearseStaffPlacement();
+  for (const file of [
+    "202612040049_digital_delivery_milestones.sql","202612040050_digital_order_changes.sql",
+    "202612040090_executive_provisioning.sql","202612040093_module_scoped_action_grants.sql",
+  ]) {
+    const sql=await readFile("supabase/migrations/" + file,"utf8");
+    await db.query(sql.trim().slice(6,-7));
+  }
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true)",[tenant,clientA]);
+  await db.query("insert into public.entitlements(org_id,module,starts_at) select $1,m,now() from unnest($2::text[]) m",
+    [tenant,["M04","M13","M15","M23","M25"]]);
+  await db.query("insert into public.permission_grants values ($1,$2,'stage.record',null)",[tenant,reviewer]);
+  await as(md,"aal2");
+  const propose="select public.global_provision_grant($1,$2,$3,null,$4,now()+interval '5 days','QA exact module grant')";
+  const review="select public.global_provision_review($1,$2,'approved')";
+  const precise = ["M13:stage.record","M23:order.fulfil"].map(scope=>[scope,randomUUID()]);
+  await denied(propose,[tenant,clientA,randomUUID(),"stage.record"]);
+  for (const [scope, id] of precise) await db.query(propose,[tenant,clientA,id,scope]);
+  await as(dmd,"aal2");
+  for (const [,id] of precise) await db.query(review,[tenant,id]);
+  await as(clientA);
+  const allowed = "select global_private.allowed($1,$2,$3) as pass";
+  for (const [module,capability,expected] of [
+    ["M13","stage.record",true],["M15","stage.record",false],["M23","order.fulfil",true],
+    ["M25","order.fulfil",false],["M25","M23:order.fulfil",false],
+  ]) assert.equal((await db.query(allowed,[tenant,module,capability])).rows[0].pass,expected);
+  await as(reviewer);
+  assert.equal((await db.query(allowed,[tenant,"M13","stage.record"])).rows[0].pass,true);
+  assert.equal((await db.query(allowed,[tenant,"M15","stage.record"])).rows[0].pass,true);
+  await db.query("reset role");
+  const eligible = "select person from global_private.stage_officers($1,$2)";
+  assert.deepEqual(new Set((await db.query(eligible,[tenant,"M13"])).rows.map(p=>p.person)),new Set([reviewer,clientA]));
+  assert.deepEqual(new Set((await db.query(eligible,[tenant,"M15"])).rows.map(p=>p.person)),new Set([reviewer]));
+  await as(clientA);
+  await denied("select * from global_private.staff_provisioned_grants");
+
+  const digitalGrant=randomUUID(), offer=randomUUID(), amendment=randomUUID();
+  await as(md,"aal2");
+  await db.query(propose,[tenant,clientA,digitalGrant,"M25:order.fulfil"]);
+  await as(dmd,"aal2");
+  await db.query(review,[tenant,digitalGrant]);
+  await db.query("reset role");
+  await db.query("insert into public.service_offers(id,org_id,category,title,agreement_ref,approved,valid_until) " +
+    "values($1,$2,'digital','QA approved digital service','QA contract',true,now()+interval '30 days')",[offer,tenant]);
+  await as(clientB);
+  const request=(await db.query("select public.global_request($1,'digital','QA website request','Existing authorized digital fixture') as id",[randomUUID()])).rows[0].id;
+  const order=(await db.query("select public.global_order_open($1,$2) as id",[request,offer])).rows[0].id;
+  await as(clientA);
+  await db.query("select public.global_order_quote($1,$2,'Initial QA digital terms',100,'USD',now()+interval '2 days')",[tenant,order]);
+  await as(clientB);
+  await db.query("select public.global_order_step($1,'accepted',null)",[order]);
+  await as(clientA);
+  await db.query("select public.global_order_change_propose($1,$2,$3,'Revised QA digital terms',120,'QA amended terms',current_date+1,null,null)",[tenant,order,amendment]);
+  await as(clientB);
+  await db.query("select public.global_order_change_decide(null,$1,$2,'accepted','QA client receipt')",[order,amendment]);
+  assert.equal((await db.query("select public.global_orders(null) as orders")).rows[0].orders[0].amount,"120.00");
 });

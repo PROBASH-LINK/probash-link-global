@@ -68,6 +68,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if(disputes?.error) throw data("Order dispute records unavailable.",{headers,status:503});
   const travel = orders.some((order) => ["ticketing","travel"].includes(order.category))
     ? await client.rpc("global_ticket_itineraries",{target:params.org ?? null}) : null;
+  const tourAccess = params.org
+    ? await client.rpc("global_tour_access", { target: params.org })
+    : orders.some(order => order.category === "travel") ? await client.rpc("global_tour_catalog") : null;
+  const lockedTours = !params.org && tourAccess && !tourAccess.error
+    ? await client.rpc("global_tour_order_locks", { target: null }) : null;
+  const tourLocks = Array.isArray(lockedTours?.data) ? lockedTours.data as string[] : [];
+  const tours = Boolean(tourAccess && !tourAccess.error && (params.org ? tourAccess.data === true : Array.isArray(tourAccess.data)));
   const itineraries = Object.fromEntries(((travel?.data ?? []) as Itinerary[]).map((i) => [i.order,i]));
   let options: Options = { requests: [], offers: [] };
   if (!params.org) {
@@ -77,7 +84,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     options = q.data as Options;
   }
   return data(
-    { orders, bills:(bills?.data ?? []) as Invoice[], disputes:(disputes?.data ?? []) as Dispute[], itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
+    { orders, tours, tourLocks, bills:(bills?.data ?? []) as Invoice[], disputes:(disputes?.data ?? []) as Dispute[], itineraries, itineraryError:Boolean(travel?.error), org: params.org, options, draftId: crypto.randomUUID() },
     { headers },
   );
 }
@@ -190,12 +197,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   );
 }
 export default function Orders() {
-  const { orders, options, org, draftId, disputes = [], bills = [], itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
+  const { orders, tours, tourLocks, options, org, draftId, disputes = [], bills = [], itineraries = {}, itineraryError } = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
     <section className="wrap page narrow">
       <Link to={org ? "/workspace" : "/track"}><LocalText value={"← Workspace"} /></Link>
       <h1><LocalText value={org ? "Provider orders" : "My service orders"} /></h1>
+      {org && tours && <p><Link to={"/organization/" + org + "/travel-packages"}><LocalText value="Tour packages and itineraries" /></Link></p>}
       {result && <p role="status"><LocalText value={result.message} /></p>}
       {itineraryError && <p role="status"><LocalText value={"Ticket itineraries are temporarily unavailable."} /></p>}
       {options.requests.map((r) => {
@@ -237,6 +245,7 @@ export default function Orders() {
               {o.scope} · {o.currency} {o.amount} <LocalText value={"· Expires"} /> {o.expires}
             </p>
           )}
+          {tours && o.category==="travel" && <Link to={o.id + "/travel"}><LocalText value="Review tour packages and booking" /></Link>}
           {o.category==="pilgrimage" && <Link to={o.id+"/pilgrimage"}><LocalText value={"Review pilgrimage package and booking"} /></Link>}
           {itineraries[o.id]?.segments.length > 0 && <Link to={o.id + "/tickets"}><LocalText value={"Manage ticket changes and cancellations"} /></Link>}
           {itineraries[o.id] && <TicketItinerary itinerary={itineraries[o.id]} attempt={draftId} record={!!org && !o.mine && o.status==="accepted"}/>}
@@ -283,7 +292,7 @@ export default function Orders() {
           )}
           {((!org &&
             o.mine &&
-            (o.status==="delivered" || (o.status==="quoted" && o.category!=="pilgrimage"))) ||
+            (o.status==="delivered" || (o.status==="quoted" && o.category!=="pilgrimage" && !tourLocks.includes(o.id)))) ||
             (org && !o.mine && o.status === "accepted" && (!itineraries[o.id]?.required || itineraries[o.id].segments.some(segment => !segment.state || segment.state === "issued")) && (o.milestones ?? []).every((m) => m.state === "accepted"))) && (
             <Form method="post">
               <input type="hidden" name="intent" value="step" />

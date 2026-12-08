@@ -91,6 +91,7 @@ export default function Info() {
           <p>{p.service === "recruitment"
             ? t("Open a published role, review the responsible organization and apply from the vacancy page.", "প্রকাশিত পদ খুলুন, দায়িত্বপ্রাপ্ত প্রতিষ্ঠান যাচাই করে চাকরির পৃষ্ঠা থেকে আবেদন করুন।", "افتح إعلاناً منشوراً وراجع الجهة المسؤولة ثم قدّم من صفحة الوظيفة.")
             : t("Choose the service and review its terms. Sign in when the request needs a private workspace.", "সেবা বেছে শর্ত পড়ুন। ব্যক্তিগত কর্মক্ষেত্র প্রয়োজন হলে সাইন ইন করুন।", "اختر الخدمة وراجع شروطها. سجّل الدخول عندما يتطلب الطلب مساحة خاصة.")}</p>
+          {p.service === "travel" && <p><Link to="/travel-packages">{label("Tour packages and itineraries")}</Link></p>}
           <Link to="/support">{label("Contact support")}</Link>
         </section>
       )}

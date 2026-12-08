@@ -2,16 +2,16 @@ begin;
 
 create table global_private.staff_designations (
  id uuid primary key default gen_random_uuid(), org_id uuid not null references public.organizations,
- title text not null check(length(title) between 2 and 100), unique(org_id,id)
+ title text not null check(length(title) between 2 and 100), archived_at timestamptz, unique(org_id,id)
 );
-create unique index staff_designation_title on global_private.staff_designations(org_id,lower(title));
+create unique index staff_designation_title on global_private.staff_designations(org_id,lower(title)) where archived_at is null;
 create table global_private.staff_role_templates (
  id uuid primary key default gen_random_uuid(), org_id uuid not null references public.organizations,
  title text not null check(length(title) between 2 and 100),
  base text not null check(base in ('Organization Admin','Manager','Officer','Staff','Business Partner','Representative','Client')),
- scopes text[] not null, unique(org_id,id)
+ scopes text[] not null, archived_at timestamptz, unique(org_id,id)
 );
-create unique index staff_template_title on global_private.staff_role_templates(org_id,lower(title));
+create unique index staff_template_title on global_private.staff_role_templates(org_id,lower(title)) where archived_at is null;
 create table global_private.staff_provisioned_grants (
  id uuid primary key default gen_random_uuid(), org_id uuid not null, employee uuid not null,
  module text not null, permission text not null, template uuid, batch uuid not null,
@@ -118,8 +118,8 @@ begin
  'units',coalesce((select jsonb_agg(jsonb_build_object('id',u.id,'kind',u.kind,'name',concat_ws(' / ',b.name,u.name)) order by u.kind,u.name)
   from global_private.organization_units u left join global_private.organization_units b on (b.org_id,b.id)=(u.org_id,u.parent_id)
   where u.org_id=target and u.active and (b.id is null or b.active)),'[]'),
- 'designations',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'title',d.title) order by d.title) from global_private.staff_designations d where d.org_id=target),'[]'),
- 'templates',coalesce((select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'base',t.base,'scopes',t.scopes) order by t.title)
+ 'designations',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'title',d.title,'archived',d.archived_at is not null) order by d.title) from global_private.staff_designations d where d.org_id=target),'[]'),
+ 'templates',coalesce((select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'base',t.base,'scopes',t.scopes,'archived',t.archived_at is not null) order by t.title)
   from global_private.staff_role_templates t where t.org_id=target),'[]'),
  'options',coalesce((select jsonb_agg(jsonb_build_object('module',p.module,'capability',p.capability) order by p.module,p.capability)
   from global_private.provision_permissions() p where global_private.provision_executive(target,p.module)),'[]'),
@@ -146,9 +146,9 @@ begin
  if not coalesce(global_private.provision_executive(target,'M04'),false) then raise insufficient_privilege;end if;
  if base_role is null then
   insert into global_private.staff_designations(org_id,title) values(target,trim(label))
-   on conflict (org_id,(lower(title))) do nothing returning id into saved;
+   on conflict (org_id,(lower(title))) where archived_at is null do nothing returning id into saved;
   if not found then
-   return (select d.id from global_private.staff_designations d where d.org_id=target and lower(d.title)=lower(trim(label)));
+   return (select d.id from global_private.staff_designations d where d.org_id=target and lower(d.title)=lower(trim(label)) and d.archived_at is null);
   end if;
  else
   select array_agg(distinct p order by p) into selected from unnest(scopes) s(p);
@@ -168,7 +168,7 @@ language plpgsql security definer set search_path='' as $$
 declare title text; saved uuid;
 begin
  if not coalesce(global_private.provision_executive(target,'M04'),false) then raise insufficient_privilege;end if;
- select d.title into title from global_private.staff_designations d where d.org_id=target and d.id=designation_key;
+ select d.title into title from global_private.staff_designations d where d.org_id=target and d.id=designation_key and d.archived_at is null;
  if not found or (destination is not null and not exists(select from global_private.organization_units where org_id=target and id=destination and active))
   or exists(select from auth.users u where lower(u.email)=lower(trim(address)) and (
     exists(select from public.memberships where org_id=target and person_id=u.id)
@@ -185,7 +185,7 @@ language plpgsql security definer set search_path='' as $$
 begin
  if new.designation is distinct from old.designation then
   new.designation_id := (select d.id from global_private.staff_designations d
-   where d.org_id=new.org_id and d.title=new.designation);
+   where d.org_id=new.org_id and d.title=new.designation and d.archived_at is null);
  end if;
  return new;
 end $$;
@@ -197,6 +197,8 @@ create function global_private.finish_provisioned_invitation() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
  if new.designation_id is null then return new;end if;
+ perform 1 from global_private.staff_designations where org_id=new.org_id and id=new.designation_id and archived_at is null for share;
+ if not found then raise insufficient_privilege;end if;
  if not exists(select from public.entitlements e where e.org_id=new.org_id and e.module='M04'
   and e.starts_at<=now() and (e.ends_at is null or e.ends_at>now())) or
   exists(select from public.executive_assignments e where e.person_id=new.recipient) then raise insufficient_privilege;end if;
@@ -222,7 +224,8 @@ begin
  if not found then raise insufficient_privilege;end if;
  if (template_id is null)=(capability is null) then raise check_violation;end if;
  if template_id is null then selected:=array[capability]; else
-  select t.scopes into selected from global_private.staff_role_templates t where t.org_id=target and t.id=template_id;
+  select t.scopes into selected from global_private.staff_role_templates t where t.org_id=target and t.id=template_id
+   and t.archived_at is null for share;
  end if;
  if selected is null or until_at is null or not isfinite(until_at) or until_at<=now() or authority is null
   or exists(select from public.entitlements e where e.org_id=target and e.module='M04' and e.ends_at<until_at)
@@ -276,7 +279,7 @@ begin
   or until_at is null or not isfinite(until_at) or until_at<=now()
   or capability is not null and not exists(select from global_private.provision_permissions() o where o.capability=global_provision_grant.capability
     and global_private.provision_executive(target,o.module))
-  or template_id is not null and not exists(select from global_private.staff_role_templates t where (t.org_id,t.id)=(target,template_id))
+  or template_id is not null and not exists(select from global_private.staff_role_templates t where (t.org_id,t.id)=(target,template_id) and t.archived_at is null)
  then raise insufficient_privilege;end if;
  insert into global_private.staff_permission_proposals(id,org_id,employee,template,capability,expires_at,proof,proposer)
  values(attempt,target,person,template_id,capability,until_at,trim(authority),auth.uid()) on conflict(id) do nothing;
@@ -308,6 +311,30 @@ begin
  update global_private.staff_permission_proposals set reviewer=auth.uid(),reviewed_at=clock_timestamp(),decision=choice where id=item;
  insert into public.activity_log(actor,org_id,event,resource) values(auth.uid(),target,'staff.permissions_'||choice,item);
 end $$;
+
+create function public.global_provision_archive(target uuid,item uuid,kind text,proof text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if not coalesce(global_private.provision_executive(target,'M04'),false) or proof is null
+  or length(trim(proof)) not between 4 and 180 then raise insufficient_privilege;end if;
+ if kind='template' then
+  update global_private.staff_role_templates set archived_at=clock_timestamp() where id=item and org_id=target and archived_at is null;
+ elsif kind='designation' then
+  update global_private.staff_designations set archived_at=clock_timestamp() where id=item and org_id=target and archived_at is null;
+ else raise invalid_parameter_value;end if;
+ if not found then raise insufficient_privilege;end if;
+ insert into global_private.staff_definition_archives(org_id,definition,kind,actor,proof) values(target,item,kind,auth.uid(),trim(proof));
+ insert into public.activity_log(actor,org_id,event,resource) values(auth.uid(),target,'staff.'||kind||'_archived',item);
+end $$;
+
+create table global_private.staff_definition_archives (
+ org_id uuid not null references public.organizations, definition uuid not null, kind text not null check(kind in('template','designation')),
+ actor uuid not null references auth.users, proof text not null, archived_at timestamptz not null default clock_timestamp(), primary key(org_id,definition,kind)
+);
+alter table global_private.staff_definition_archives enable row level security;
+revoke all on global_private.staff_definition_archives from public,anon,authenticated;
+revoke all on function public.global_provision_archive(uuid,uuid,text,text) from public,anon,authenticated;
+grant execute on function public.global_provision_archive(uuid,uuid,text,text) to authenticated;
 
 create function public.global_my_provisioned_access(target uuid) returns jsonb
 language sql stable security definer set search_path='' as $$

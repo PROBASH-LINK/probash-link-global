@@ -354,3 +354,5 @@ The local National RL Registry extends D06 and M15-04 with a separate, read-only
 ## Internal functional completion evidence
 
 The [28-module implementation matrix](INTERNAL-MODULE-COMPLETION.md) records application paths, database evidence and open work separately from acceptance requirements. New local evidence covers executive organization provisioning and scoped roles (M02–M04), personal CRM and work alerts (M09/M21), private verified arrival arrangements (M11/M16/M17), and organization audit history (M28). Migrations 088–091 were exercised in rollback-only synthetic fixtures. The prior accepted count and hosted requirements retain their recorded statuses.
+
+The second local batch adds a structured tour catalog, independent publication and quote-bound booking (M23), plus module-qualified action grants and archival in executive user management (M04). It does not satisfy any still-pending hosted acceptance criterion.
