@@ -700,3 +700,7 @@ The consolidated release approvals and designated owners are in [the requirement
 ## Final user acceptance started at ce72930
 
 - The local public walkthrough used the existing VS Code preview in a temporary Chrome tab. The consolidated [UAT checklist](docs/USER-ACCEPTANCE.md) holds the sequence, environment and HIRU decisions for public, executive, role-based and end-to-end review. Public review is the active handoff. The primary DMD session remains available for the next stage. Hosted and production sign-off remain separate.
+
+## Public UAT accepted and DMD review started
+
+- HIRU accepted the local public UAT. In the existing DMD session, a temporary Chrome tab showed the executive role, one training organization, the organization report page and return to the same selected organization, plus Learning and Governance navigation. The DMD report and proposal lists were empty. The [single UAT checklist](docs/USER-ACCEPTANCE.md) holds the detailed acceptance state. Separate Founder and hosted/production acceptance remain open.
