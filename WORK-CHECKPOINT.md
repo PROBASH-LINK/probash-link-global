@@ -718,3 +718,8 @@ The consolidated release approvals and designated owners are in [the requirement
 
 - HIRU accepted Founder UAT, alongside the accepted Public and DMD walkthroughs. The existing Founder session opened Order dispute review, Custody recovery and Processing agreements and displayed each empty queue. The test returned to the same Founder governance context. No new defect was confirmed.
 - Closed the local UAT cycle at the available scope in the [consolidated UAT report](docs/USER-ACCEPTANCE.md). Prior isolated evidence was retained. Independently scoped ordinary roles, hosted applicant isolation, a continuous live multi-actor case and independent governance, Finance and recovery remain Pending. Hosted and production approval remain separate. The engineering acceptance baseline remains 133/165.
+
+## Requirement closure reconciliation after 04d2fa0
+
+- Reconciled the accepted Public, DMD and Founder local UAT with the existing criteria. The accepted journeys corroborate already-verified coverage. The open document/receipt isolation, populated report reconciliation and ordinary role gates still require their documented live evidence. No independently closable ID was found. The register remains 133/165 verified (80.61%), 8 partial and 24 blocked.
+- Mapped all 32 open IDs to minimum evidence and six shared verification bundles in the [existing requirements matrix](docs/REQUIREMENTS-MATRIX.md#consolidated-approvals-and-acceptance-inputs). The UAT report points to that single approval list. No application code, accounts, organizations, permissions or hosted data changed.

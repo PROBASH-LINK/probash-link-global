@@ -40,4 +40,4 @@ HIRU accepted the local Public, DMD and Founder walkthroughs. The National RL ve
 | Hosted dependencies and approvals | **Pending.** The [release checklist](RELEASE-CHECKLIST.md) and [requirements matrix](REQUIREMENTS-MATRIX.md) retain the itemized legal, security, DNS, device, email and provider acceptance gates. |
 | Production | **Pending approval.** The exact release commit, approved Preview and production destinations, and mandatory release evidence require separate owner sign-off. |
 
-The local UAT cycle is closed at the extent supported by the available sessions. The engineering acceptance baseline remains 133/165 (80.61%).
+The local UAT cycle is closed at the extent supported by the available sessions. The engineering acceptance baseline remains 133/165 (80.61%). The [single remaining approval and evidence list](REQUIREMENTS-MATRIX.md#consolidated-approvals-and-acceptance-inputs) maps all 32 open criteria to shared verification bundles.

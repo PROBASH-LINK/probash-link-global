@@ -247,7 +247,7 @@ The business inventory above keeps its original identifiers and evidence. The si
 | ID | Status | Acceptance criterion | Evidence or outstanding step |
 | --- | --- | --- | --- |
 | D01 | VERIFIED | Browse four original cinematic scenes and operate pause and navigation with reduced motion support. | All four active Original V1 hero files matched by SHA-256. Direct scene selection, the Original headline and reduced-motion behavior were checked against the live Original reference and GLOBAL Chrome preview. |
-| D02 | VERIFIED | Reach search, services, support and account access through the public header and footer on narrow and wide screens. | Public Chrome evidence includes the inset Aurora header, scroll hide and idle reveal on desktop, tablet and mobile, reduced motion, hover and click, nested Escape focus, RTL fit and the real RL registry route. Eight public routes now share the same navbar and Original-style inset footer. Desktop and mobile evidence covers the Original wordmark and globe, service and agency links, RL verification, contact, privacy and the copyright/legal row. HIRU visual acceptance is pending. |
+| D02 | VERIFIED | Reach search, services, support and account access through the public header and footer on narrow and wide screens. | Public Chrome evidence includes the inset Aurora header, scroll hide and idle reveal on desktop, tablet and mobile, reduced motion, hover and click, nested Escape focus, RTL fit and the real RL registry route. Eight public routes now share the same navbar and Original-style inset footer. Desktop and mobile evidence covers the Original wordmark and globe, service and agency links, RL verification, contact, privacy and the copyright/legal row. HIRU accepted the local public UAT. Hosted regulatory data remains a separate gate. |
 | D03 | VERIFIED | Browse countries, professions, published opportunities, service categories and the application guide from home. | The homepage follows the nine featured Original destinations in their original order and shows eight Original work topics. Published agency profiles and actual vacancies come from GLOBAL. The full GLOBAL directories have 11 destinations and seven professions, including Original maintenance. Home now includes the Original benefits and next-step sections, three discovery entry points, and customer and agency process guides using the verified Original guidance image. |
 | D04 | VERIFIED | Open a country report with published listings or an explicit unavailable state and carry country selection into a service. | Published counts by profession and agency, with profiles linked only on a unique published name. Country directory search and report tabs preserve the destination and selected work through preparation, FAQs and the permit catalogue. The published counts are from GLOBAL. Authority statistics still require approved sources. |
 | D05 | VERIFIED | Follow a profession into filtered jobs, distinguish corporate careers and retain search on return from details. | Discovery and opportunity routes preserve search on return. Original informational job bookmarks open a country-specific work guide with the original artwork and three information views. The guide leads to the matching GLOBAL vacancy filter. Jobs support title and location sorting, approved artwork for matched work types, and a link to the unique published agency. The validated country, profession, work and sort values can survive the protected sign-in handoff without copying free text into the return cookie. Applications remain on published vacancy detail routes. |
@@ -263,26 +263,77 @@ The business inventory above keeps its original identifiers and evidence. The si
 | D15 | VERIFIED | Use light and dark presentation, a keyboard-accessible mobile drawer and public content across 320 to 1440px. | Responsive Chrome coverage at 320, 390, 768, 1024 and 1440px plus the live Founder mobile check. |
 | D16 | VERIFIED | Reach the working account, tracking, complaints, support and verification entry points from shared navigation. | Application, tracking, public navigation and access-control tests. |
 
-Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design integration: 13 verified, 3 partial, 0 blocked or pending out of 16. Combined: 133 verified, 8 partial, 24 blocked, 0 pending out of 165 (80.6% verified). Release approval remains separate.
+Business: 120 verified, 5 partial, 24 blocked, 0 pending out of 149. Design integration: 13 verified, 3 partial, 0 blocked or pending out of 16. Combined: 133 verified, 8 partial, 24 blocked, 0 pending out of 165 (80.61% verified). Release approval remains separate.
 
 ## Consolidated approvals and acceptance inputs
 
-| Requirements | Responsible owner | Input and next action |
-| --- | --- | --- |
-| M01-05 | Auth administrator and QA mailbox owners | Complete the secure email change and confirm both deliveries. |
-| M02-04, M02-05 | Both executives and governance owner | Sign the emergency procedure and name independent verifiers. Authorize a specific dev proposal and exercise the two separate approvals. |
-| M03-06, M05-10, M10-04, M14-04, M25-04 | Organizations, commercial owner and counterparties | Supply signed agreements or agreed test terms and have the designated parties verify enrollment, activation and bilateral acceptance. |
-| M04-05, M11-05, M12-04, M21-08, M22-05, D08, D13 | Dev QA tenant administrators | Provide separately scoped synthetic accounts and applications. Verify both directions of private file isolation, distinct employee/representative grants and complaint separation. |
-| M05-09, M20-08 | Legal and finance owners | Approve retention classes, chart of accounts and settlement policy; verify relevant records and exports against them. |
-| M08-06, M09-06, M13-04, M15-04, M16-03, M23-07 | Advertising, messaging, medical, authority and ticketing partners | Authorize designated test channels, recipients, data and accounts. Confirm provider delivery, outcomes, country evidence, bookings and supplier settlement. |
-| M17-04, M18-04 | Employer, traveler and overseas representative | Assign separate test participants and provide contract evidence. Exercise receiving, handover and actual employment verification. |
-| M25-03 | Organization domain administrator | Provide an approved DNS hostname and HTTPS route; verify correct branding and withdrawal. |
-| M26-04, D11 | Finance/report owner and executive QA | Identify an authorized populated report and compare its values and export to source evidence. |
-| M27-04, M27-05 | Device owner and AI budget owner | Verify microphone dictation on a supported device. Paid AI stays disabled while authorized spending is zero. |
-| M28-03 | Security and compliance owners | Review individual privileged-routine findings and record control evidence and disposition; metadata-only screening does not establish every execution branch. |
-| M28-04 | Backup owner and independent recovery operator | Provide an authorized backup manifest and isolated destination. Rehearse Auth and object restoration, compare digests and retest two-tenant access. |
-| D14 | Product localization team | Completed with populated role fixtures and the existing preference and RTL checks. See D14 above. |
-| Release | Project and production owners | Review the checks, residual risks and acceptance evidence before authorizing any push, merge or deployment. |
+Reconciled against the accepted Public, DMD and Founder local UAT at `04d2fa0`. The public decision confirms the existing discovery, navigation and application-entry evidence. The two executive decisions confirm the visible roles, scoped navigation, report return and the review queues when empty. The existing D02, D09 and D10 verifications already count that coverage. The accepted journeys supply no populated Finance comparison, independent transaction or ordinary two-owner isolation proof. All 32 open IDs retain their recorded status.
+
+The six bundles below are the consolidated HIRU handoff. Reuse existing authorized identities and staged synthetic cases. Share a case or session only where the same actor is eligible for each step. Leave a gate open when an existing qualifying identity or approved case is unavailable.
+
+### A. Existing ordinary sessions and one shared dev case
+
+**HIRU input:** Designate the existing QA applicants, employee, organization administrator, provider/counterparty, traveler and representative for one linked synthetic workflow where applicable. Name the separate complaint investigator. Confirm the two designated QA mailboxes for the email-change check and the exact bounded grant/revocation case before those specific actions. Keep the two staged applicant ownership lanes separate from staff and representative roles.
+
+- **M01-05** — Delivery evidence from both the existing and proposed QA mailboxes after the authorized email-change request.
+- **M04-05** — An authorized issuer grants and revokes only the approved dev scope. A separately signed-in grantee verifies access after the grant and denial after revocation. Retain the audit receipts.
+- **M11-05** — The designated applicant reads their own application and completes the agreed portal step in a case linked to an independently authorized representative.
+- **M12-04** — Both existing ordinary owners independently upload, list, sign and read their own staged synthetic object. Verify peer list, signing and download denials in both directions.
+- **M14-04** — The two designated counterparty users accept the same scoped processing handoff independently. Retain the accepted case readback.
+- **M17-04** — The assigned representative and traveler complete the receiving journey against the authorized test assignment and arrival evidence.
+- **M18-04** — The authorized employer and representative verify the approved contractual and actual employment records, including the independently supported joining outcome.
+- **M21-08** — A separate scoped employee signs in and confirms the assigned employee workspace and own records under the approved synthetic assignment.
+- **M22-05** — Separate complainant and investigator sessions complete and read back the agreed private synthetic complaint with reviewer separation.
+- **M25-04** — The named client and provider use the agreed QA terms and independently record delivery and client acceptance.
+- **D08** — Extend the same two-owner check through document digest and customer receipt verification. Confirm the owner match and that each peer's document version and receipt remain private.
+- **D13** — From each eligible organization, staff, partner, representative and client session, reach the entitled actions through the shared workspace and confirm that out-of-scope actions stay unavailable.
+
+### B. Existing executives, legal owners and commercial counterparties
+
+**HIRU input:** Approve the exact dev proposal and synthetic emergency rehearsal scope. Supply the signed legal authority, current organization registration and applicable service, employer and commercial agreements for the existing counterparties. Identify the independent reviewers. Reuse the existing Founder and DMD profiles.
+
+- **M02-04** — Signed emergency authority and independent verifiers for the approved rehearsal. Record decision, scope, expiry, end of custody and audit trail while preserving the original identity.
+- **M02-05** — A named dev proposal receives two independent authorized executive actions. Read back one execution and its audit record.
+- **M03-06** — A designated existing organization representative and independent reviewers verify current registration and the signed service agreement through the approved workflow.
+- **M05-10** — Activate only the authorized dev commercial agreement and read back the effective dated entitlement against that agreement.
+- **M10-04** — Match the approved enrollment and demand to the actual signed employer agreement with the named counterparty.
+
+### C. One Finance and statutory evidence session
+
+**HIRU input:** Have Legal and Finance approve the applicable retention classes, chart of accounts, settlement policy and one populated authorized dev report case. Name an independent Finance reviewer. Use the existing dated reconciliation fixture for the comparison basis where applicable.
+
+- **M05-09** — Confirm the applicable statutory record classes. Demonstrate continued owner read and authorized MFA export after entitlement expiry under the agreed policy.
+- **M20-08** — Finance compares the recorded classifications and settlement to the approved chart and policies, and signs off on the result.
+- **M26-04** — An authorized executive generates and reads a populated report. Independent Finance compares the actual source rows with the screen and CSV by UTC period, currency and book.
+- **D11** — In that executive review, open the reconciled report and confirm the selected portfolio's authorized demand by country workflow and advertised profession.
+
+### D. Scoped external channels, authorities and branded HTTPS
+
+**HIRU input:** For the integrations in the release scope, approve the exact GLOBAL dev provider/authority specifications, sandbox accounts, test cases and destinations. Designate the consenting WhatsApp test recipient and the approved HTTPS/DNS owner. Keep credentials in the provider's secure configuration. Related airline and supplier evidence can share an authorized sandbox case.
+
+- **M08-06** — An official sandbox advertising event is received and attributed to the approved campaign and tenant.
+- **M09-06** — The authorized GLOBAL sender delivers an approved test message to a consenting recipient; retain the official delivery receipt.
+- **M13-04** — Approved medical or skills provider interface and price mapping, followed by a real dev appointment and verifiable provider outcome.
+- **M15-04** — Approved country configuration and provider access terms, followed by a direct authorized lookup and matching authority evidence.
+- **M16-03** — Approved airline sandbox booking and status interface plus approved country-specific authority data, followed by the booking/status readback.
+- **M23-07** — The authorized supplier issues the test travel record and an independent reviewer matches issuance and sandbox settlement evidence.
+- **M25-03** — Resolve the approved organization on its routed HTTPS hostname using the required DNS proof. Verify its approved branding and the withdrawal behavior.
+
+### E. A supported device and separately optional paid AI
+
+**HIRU input:** Make a compatible on-device speech environment available and approve one microphone test. The existing zero-spend decision remains active. Live paid acceptance needs an explicit model and budget decision only if that scope is reopened.
+
+- **M27-04** — Use the actual microphone and ready local language pack to enter a safe phrase. Verify the transcription and that the existing confirmation gate still controls the action.
+- **M27-05** — If approved separately, configure the model and approved budget privately, observe a real live response and record one authorized tool execution within the limit.
+
+### F. Independent security and recovery review
+
+**HIRU input:** Designate the security reviewer, backup owner and independent restore operator. Approve the exact backup, isolated destination and access boundaries for the rehearsal.
+
+- **M28-03** — The security and compliance owners reconcile remaining hosted findings with the actual grants and per-routine evidence, then record each accepted control or the remediation required.
+- **M28-04** — Restore an authorized hosted Auth and private-object backup in an independent destination. Match the approved bytes and manifest and verify both tenant access boundaries there.
+
+Release and deployment approval remain separate from these 32 criteria.
 
 
 ### Public parity inputs
