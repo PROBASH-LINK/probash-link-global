@@ -156,3 +156,9 @@ For live verification, keep the two independent ordinary applicant sessions for 
 - Keep both organizations inactive and unlisted, their jobs unpublished and their memberships and entitlements empty. Real operational portfolios and executive reports use active organizations. Use Alpha and Bravo only for approved isolated security testing.
 - Complete D08 and M12-04 first. Record the evidence without session tokens or signed URLs. Run the [read-only cleanup inventory](../tests/integration/hosted-storage-qa-cleanup-check.sql) against the verified dev project. Confirm the exact staged records and review approved synthetic object keys, dependencies and retained audit evidence before authorizing removal.
 - After HIRU approves the exact object list, use authorized Storage tooling for those synthetic objects. Keep audit records and leave the inactive QA records in place when retention or dependencies require it. Any record or account deletion requires its own scoped approval. Stop if the inventory shows non-fixture data or an unexpected dependency.
+
+### Private Storage recovery evidence
+
+Use the [private-object verifier](../scripts/verify-recovered-private-storage.mjs) with the approved source backup manifest and the bucket bytes exported from the independently restored destination. The manifest has `bucket: "global-private-applications"` and an `objects` array. Each entry supplies `path` as the stored owner/application/filename key, `bytes` and the source SHA-256 as `sha256`. Run `node scripts/verify-recovered-private-storage.mjs <approved-manifest.json> <recovered-bucket-directory>` from the GLOBAL workspace.
+
+The verifier reports only the total objects and bytes on success. Record that result with the independent recovery evidence, then verify live Auth and two-way owner permissions in the restored project. Keep the manifest, object bytes and session material private.
