@@ -36,6 +36,7 @@ export default [
   route("executive/fee-policies/:org", "routes/executive/fee-policies.tsx"),
   route("executive/reports/:org", "routes/executive/reports.tsx"),
   route("executive", "routes/executive/approvals.tsx"),
+  route("executive/organizations/:org/provisioning", "routes/executive/organization-provisioning.tsx"),
   route("workspace", "routes/organization/workspace.tsx"),
   route("organization/:org/orders", "routes/partner/orders.tsx", {
     id: "providerOrders",
@@ -52,6 +53,7 @@ export default [
   route("organization/:org/attendance", "routes/organization/attendance.tsx"),
   route("organization/:org/employees", "routes/organization/employees.tsx"),
   route("organization/:org/structure", "routes/organization/structure.tsx"),
+  route("organization/:org/audit", "routes/organization/audit-history.tsx"),
   route("organization/:org/assessments", "routes/organization/assessments.tsx"),
   route("organization/:org/cases", "routes/organization/cases.tsx"),
   route("organization/:org/cases/:item/clearance/:step", "routes/organization/clearance-evidence.tsx"),

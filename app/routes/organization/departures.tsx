@@ -2,9 +2,10 @@ import { useLabel, LocalText, WorkflowState } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { data, Form, Link, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
+import { ReceivingArrangements, type ArrivalArrangements } from "../../components/ReceivingArrangements";
 import { member, posted } from "../../.server/platform";
 
-type Leg = {cardName:string|null;cardPhone:string|null;cardVerified:boolean;cardRevision:number;reviewCard:boolean;item:string;step:number;label:string;bmetRequired:boolean;receiverRequired:boolean;plan:boolean;officer:boolean;approve:boolean;released:boolean;
+type Leg = {arrivalArrangementsEnabled?:boolean;receivingArrangements?:ArrivalArrangements|null;cardName:string|null;cardPhone:string|null;cardVerified:boolean;cardRevision:number;reviewCard:boolean;item:string;step:number;label:string;bmetRequired:boolean;receiverRequired:boolean;plan:boolean;officer:boolean;approve:boolean;released:boolean;
   mine:boolean;receivers:{id:string;label:string}[]|null;leg:string|null;number:string|null;origin:string|null;destination:string|null;departs:string|null;arrives:string|null;
   ticket:string|null;bmet:string|null;contact:boolean;state:string|null;arrival:string|null};
 export async function loader({request,params}:LoaderFunctionArgs) {
@@ -14,8 +15,11 @@ export async function loader({request,params}:LoaderFunctionArgs) {
   return data({org:params.org,legs:(result.data as Leg[]).map(l=>({...l,attempt:randomUUID()}))},{headers});
 }
 const reference=z.string().trim().min(4).max(140), airport=z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/);
+const businessPhone=z.string().trim().regex(/^[+][1-9][0-9]{6,14}$/);
+const arrangementText=z.union([z.string().trim().min(2).max(240),z.literal("")]).optional();
 const commands=z.discriminatedUnion("intent",[
-  z.object({intent:z.literal("share"),leg:z.uuid(),revision:z.coerce.number().int().nonnegative(),name:z.string().trim().min(2).max(100),phone:z.string().trim().regex(/^[+][1-9][0-9]{6,14}$/)}),
+  z.object({intent:z.literal("share"),leg:z.uuid(),revision:z.coerce.number().int().nonnegative(),name:z.string().trim().min(2).max(100),phone:businessPhone,
+    pickup:arrangementText,accommodation:arrangementText,emergencyPhone:z.union([businessPhone,z.literal("")]).optional()}),
   z.object({intent:z.literal("verify"),leg:z.uuid(),revision:z.coerce.number().int().positive(),proof:reference}),
   z.object({intent:z.literal("plan"),item:z.uuid(),step:z.coerce.number().int().positive(),attempt:z.uuid(),number:z.string().trim().min(2).max(16),
     from:airport,to:airport,departs:z.iso.datetime({local:true}),arrives:z.iso.datetime({local:true}),ticket:reference,
@@ -29,8 +33,12 @@ export async function action({request,params}:ActionFunctionArgs) {
   if (!form.success) return data({message:"Check the flight details and evidence references."},{headers,status:400});
   const x=form.data,target=params.org;
   if(x.intent==="share" || x.intent==="verify"){
-    const saved=await client.rpc("global_receiving_contact",{target,flight_id:x.leg,expected:x.revision,operation:x.intent,
-      contact_name:x.intent==="share"?x.name:null,phone:x.intent==="share"?x.phone:null,proof:x.intent==="verify"?x.proof:null});
+    const args={target,flight_id:x.leg,expected:x.revision,operation:x.intent,
+      contact_name:x.intent==="share"?x.name:null,phone:x.intent==="share"?x.phone:null,proof:x.intent==="verify"?x.proof:null};
+    const saved=x.intent==="share" && x.pickup!==undefined
+      ? await client.rpc("global_receiving_contact_v2",{...args,pickup:x.pickup||null,
+        accommodation:x.accommodation||null,emergency_phone:x.emergencyPhone||null})
+      : await client.rpc("global_receiving_contact",args);
     return data({message:saved.error?"Contact update unavailable. Refresh the assignment and check the current revision.":
       x.intent==="share"?"Business contact submitted for independent verification.":"Business contact verified."},{headers,status:saved.error?409:200});
   }
@@ -65,11 +73,18 @@ export default function Departures() {
         <p><WorkflowState value={l.state} /> · {l.released ? operationalLabel("Release approved") : operationalLabel("Awaiting release")}</p>
         {l.contact && <p><LocalText value={"Receiver contact confirmed"} /></p>}{l.arrival && <p><LocalText value={"Airport receiving evidence ·"} /> {l.arrival}</p>}
         {l.cardName && <p>{l.cardName} · {l.cardPhone} · {l.cardVerified ? operationalLabel("Verified") : operationalLabel("Awaiting verification")}</p>}
+        <ReceivingArrangements details={l.receivingArrangements}/>
         {l.mine && (l.state==="scheduled" || l.state==="departed") && <Form method="post">
           <input type="hidden" name="intent" value="share"/><input type="hidden" name="leg" value={l.leg}/>
           <input type="hidden" name="revision" value={l.cardRevision}/>
           <label><LocalText value={"Receiving name for this traveler"} /><input name="name" defaultValue={l.cardName??""} minLength={2} maxLength={100} required/></label>
           <label><LocalText value={"Business phone with country code"} /><input name="phone" type="tel" autoComplete="off" defaultValue={l.cardPhone??""} pattern="[+][1-9][0-9]{6,14}" required/></label>
+          {l.arrivalArrangementsEnabled && <fieldset>
+            <legend><LocalText value="Arrival arrangements (optional)" /></legend>
+            <label><LocalText value="Airport pickup and transport" /><textarea name="pickup" minLength={2} maxLength={240} defaultValue={l.receivingArrangements?.pickup??""}/></label>
+            <label><LocalText value="Arrival accommodation" /><textarea name="accommodation" minLength={2} maxLength={240} defaultValue={l.receivingArrangements?.accommodation??""}/></label>
+            <label><LocalText value="Emergency business phone" /><input name="emergencyPhone" type="tel" autoComplete="off" pattern="[+][1-9][0-9]{6,14}" defaultValue={l.receivingArrangements?.emergencyPhone??""}/></label>
+          </fieldset>}
           <button><LocalText value={"Submit contact for independent verification"} /></button>
         </Form>}
         {l.reviewCard && <Form method="post"><input type="hidden" name="intent" value="verify"/><input type="hidden" name="leg" value={l.leg}/>

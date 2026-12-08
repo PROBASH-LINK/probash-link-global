@@ -1,4 +1,4 @@
-import { useLabel, LocalText } from "../../components/Language";
+import { useLabel, useText, LocalText } from "../../components/Language";
 import { randomUUID } from "node:crypto";
 import { Form, Link, data, useActionData, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
@@ -21,7 +21,10 @@ export async function loader({request,params}: LoaderFunctionArgs) {
   const {client,headers} = await member(request);
   const result = await client.rpc("global_employee_work_desk", {target:params.org});
   if (result.error) throw data("Employee work unavailable.",{headers,status:result.error.code==="42501"?403:503});
-  return data({desk:result.data as Desk,org:params.org,attempt:randomUUID()},{headers});
+  const desk = result.data as Desk;
+  const openOnly = new URL(request.url).searchParams.get("view") === "my-open-work";
+  return data({desk:openOnly ? {...desk,items:desk.items.filter(item=>item.submit)} : desk,
+    openOnly,org:params.org,attempt:randomUUID()},{headers});
 }
 export async function action({request,params}: ActionFunctionArgs) {
   const {client,headers} = await member(request);
@@ -58,12 +61,19 @@ function Assign({kind,people,attempt}:{kind:"task"|"measure";people:Desk["people
 }
 export default function EmployeeWork() {
   const operationalLabel = useLabel();
-  const {desk,attempt,org}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
+  const t = useText();
+  const {desk,attempt,org,openOnly}=useLoaderData<typeof loader>(),response=useActionData<typeof action>();
   return <section className="wrap page narrow"><Link to={"/organization/"+org}><LocalText value={"Organization workspace"} /></Link><h1><LocalText value={"Employee tasks and performance"} /></h1>
     {response && <p role="status">{operationalLabel(response.message ?? "")}</p>}
-    {desk.tasks && desk.people.length>0 && <Assign kind="task" people={desk.people} attempt={attempt}/>}
-    {desk.measures && desk.people.length>0 && <Assign kind="measure" people={desk.people} attempt={attempt}/>}
-    {!desk.items.length && <p><LocalText value={"No assigned tasks or performance measures."} /></p>}
+    {openOnly && <>
+      <h2>{t("Tasks and measures ready to submit", "জমা দেওয়ার জন্য প্রস্তুত কাজ ও সূচক", "مهام ومؤشرات جاهزة للتسليم")}</h2>
+      <Link to=".">{t("Show all available employee work", "কর্মীদের উপলভ্য সব কাজ দেখুন", "عرض جميع أعمال الموظفين المتاحة")}</Link>
+    </>}
+    {!openOnly && desk.tasks && desk.people.length>0 && <Assign kind="task" people={desk.people} attempt={attempt}/>}
+    {!openOnly && desk.measures && desk.people.length>0 && <Assign kind="measure" people={desk.people} attempt={attempt}/>}
+    {!desk.items.length && <p>{openOnly
+      ? t("No work is ready for you to submit.", "আপনার জমা দেওয়ার জন্য কোনো কাজ প্রস্তুত নেই।", "لا يوجد عمل جاهز لتسليمه.")
+      : operationalLabel("No assigned tasks or performance measures.")}</p>}
     {desk.items.map(w=><article className="card" key={w.id}><h2>{w.title}</h2><p>{w.starts} <LocalText value={"to"} /> {w.due} <LocalText value={"· Employee"} /> {w.employee}</p>
       <p><LocalText value={"Source ·"} /> {w.source}</p>{w.kind==="measure" && <p><LocalText value={"Target ·"} /> {w.direction==="minimum"?operationalLabel("At least"):operationalLabel("At most")} {w.target} {w.unit}</p>}
       {w.results.map(r=><section key={r.id}><h3><LocalText value={"Submission"} /> {r.revision} · {r.decision ?? operationalLabel("awaiting review")}</h3><p>{r.proof}</p>

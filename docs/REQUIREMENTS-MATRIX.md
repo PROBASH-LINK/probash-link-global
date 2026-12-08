@@ -350,3 +350,7 @@ Release and deployment approval remain separate from these 32 criteria.
 ### National RL registry evidence
 
 The local National RL Registry extends D06 and M15-04 with a separate, read-only public projection, manual full-snapshot import, source and history controls. Official source checks identified three Original RL references and two unresolved names. Dataset reuse, migration 087 on GLOBAL dev, the first approved import and partner mapping are separately tracked in [OEP registry approval](OEP-REGISTRY-APPROVAL.md). Hosted QA authorization is limited to the named GLOBAL dev project and the existing M12-04, D08, D13, M26-04 and D11 criteria.
+
+## Internal functional completion evidence
+
+The [28-module implementation matrix](INTERNAL-MODULE-COMPLETION.md) records application paths, database evidence and open work separately from acceptance requirements. New local evidence covers executive organization provisioning and scoped roles (M02–M04), personal CRM and work alerts (M09/M21), private verified arrival arrangements (M11/M16/M17), and organization audit history (M28). Migrations 088–091 were exercised in rollback-only synthetic fixtures. The prior accepted count and hosted requirements retain their recorded statuses.

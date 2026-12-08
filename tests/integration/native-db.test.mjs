@@ -1530,6 +1530,8 @@ test("departure requires BMET evidence, an independent release and the assigned 
   await db.query(sql.trim().slice(6,-7));
   const contactMigration=await readFile("supabase/migrations/202612040046_traveler_receiving_contacts.sql","utf8");
   await db.query(contactMigration.trim().slice(6,-7));
+  const arrangements = await readFile("supabase/migrations/202612040089_receiving_arrangements.sql", "utf8");
+  await db.query(arrangements.trim().slice(6,-7));
   const [workflow,item,leg]=Array.from({length:3},()=>randomUUID());
   await grant(tenant,reviewer,"M16","stage.record");
   await grant(tenant,md,"M16","stage.verify");
@@ -1577,10 +1579,27 @@ test("departure requires BMET evidence, an independent release and the assigned 
   await as(md);await db.query(control,[tenant,leg,"approve"]);
   await as(clientA);assert.equal((await visible())[0].phone,share[5]);
   await as(dmd);assert.deepEqual(await visible(),[]);
-  await as(clientB);await db.query(contact,[tenant,leg,1,"share","QA Airport Desk","+12025550122",null]);
+  const arrange = "select public.global_receiving_contact_v2($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)";
+  const logistics = [tenant,leg,1,"share","QA Airport Desk","+12025550122",null,"Gate 2 shuttle","QA reception lodging","+12025550123"];
+  await as(dmd);
+  await denied(arrange,logistics);
+  await as(clientB);
+  await denied(arrange,[...logistics.slice(0,9),"invalid"],"23514");
+  await db.query(arrange,logistics);
+  await db.query(arrange,logistics);
+  await db.query(contact,[tenant,leg,2,"share","QA Airport Desk","+12025550122",null]);
   await as(clientA);assert.deepEqual(await visible(),[]);
   await as(reviewer);await denied(control,[tenant,leg,"depart"],"23514");
-  await as(md);await denied(contact,verify,"40001");await db.query(contact,[tenant,leg,2,"verify",null,null,"QA second callback"]);
+  await as(md);
+  const revision = (await db.query("select public.global_flight_contact_desk($1) as desk",[tenant])).rows[0].desk[0];
+  assert.equal(revision.receivingArrangements.pickup,"Gate 2 shuttle");
+  await denied(contact,verify,"40001");
+  await db.query(contact,[tenant,leg,2,"verify",null,null,"QA second callback"]);
+  await as(clientA);
+  assert.deepEqual((await visible())[0].receivingArrangements,{
+    pickup:"Gate 2 shuttle",accommodation:"QA reception lodging",emergencyPhone:"+12025550123",
+  });
+  await as(dmd);assert.deepEqual(await visible(),[]);
   await as(reviewer);
   await db.query(control,[tenant,leg,"depart"]);
   await db.query("reset role");
@@ -3561,4 +3580,190 @@ test("anonymous privileged application routines have only the four reviewed sign
     "global_whatsapp_inbound(text,text,text,jsonb)",
     "global_whatsapp_statuses(text,text,text,jsonb)",
   ].map(signature => ({ signature, fixed_path: true })));
+});
+
+test("staff work alerts count only own actionable records under current tenant grants", async () => {
+  const existing = (await db.query("select to_regclass('global_private.employee_work') is not null as present")).rows[0].present;
+  if (!existing) {
+    const work = await readFile("supabase/migrations/202612040069_employee_work_reviews.sql", "utf8");
+    await db.query(work.trim().slice(6, -7));
+  }
+  const alerts = await readFile("supabase/migrations/202612040088_staff_work_alerts.sql", "utf8");
+  await db.query(alerts.trim().slice(6, -7));
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true),($1,$3,true),($4,$2,true)",
+    [tenant, clientA, clientB, secondTenant]);
+  await db.query("insert into public.entitlements values($1,'M09',now(),null),($1,'M21',now(),null),($2,'M09',now(),null)", [tenant, secondTenant]);
+  await db.query("insert into public.permission_grants values($1,$2,'crm.assigned',null),($1,$2,'work.submit',null),($1,$3,'crm.intake',null)",
+    [tenant, clientA, reviewer]);
+  await db.query("insert into public.crm_leads(org_id,inquiry_ref,subject,assignee,created_by,status) values " +
+    "($1,'qa-own-new','Own new enquiry',$2,$4,'new'),($1,'qa-own-contacted','Own contacted enquiry',$2,$4,'contacted')," +
+    "($1,'qa-peer-new','Peer new enquiry',$3,$4,'new'),($5,'qa-other-org','Other tenant enquiry',$2,$4,'new')",
+    [tenant, clientA, clientB, reviewer, secondTenant]);
+  const [actionable, returned, waiting, future, peer] = Array.from({ length: 5 }, () => randomUUID());
+  await db.query("insert into global_private.employee_work(id,org_id,employee,assigner,kind,title,starts,due,source) values " +
+    "($1,$6,$7,$9,'task','Own open task',current_date-2,current_date+2,'QA work')," +
+    "($2,$6,$7,$9,'task','Own returned task',current_date-2,current_date+2,'QA work')," +
+    "($3,$6,$7,$9,'task','Own in-review task',current_date-2,current_date+2,'QA work')," +
+    "($4,$6,$7,$9,'task','Own future task',current_date+2,current_date+3,'QA work')," +
+    "($5,$6,$8,$9,'task','Peer open task',current_date-2,current_date+2,'QA work')",
+    [actionable, returned, waiting, future, peer, tenant, clientA, clientB, reviewer]);
+  await db.query("insert into global_private.employee_work_results(id,work_id,revision,proof,decision) values " +
+    "(gen_random_uuid(),$1,1,'QA returned proof','returned'),(gen_random_uuid(),$2,1,'QA awaiting review',null)",
+    [returned, waiting]);
+
+  const query = "select public.global_my_work_alerts($1) as alerts";
+  await as(clientA);
+  assert.deepEqual((await db.query(query, [tenant])).rows[0].alerts, { newLeads: 1, openWork: 2 });
+  await denied(query, [secondTenant]);
+  await as(reviewer);
+  await denied(query, [tenant]);
+  await as(clientA);
+  await db.query("select public.global_crm_progress($1,id,'new','contacted') from public.global_crm_queue($1) q " +
+    "cross join lateral jsonb_to_recordset(q->'leads') as l(id uuid,reference text) where reference='qa-own-new'", [tenant]);
+  await db.query("select public.global_work_submit($1,$2,$3,null,'QA new completion proof')", [tenant, actionable, randomUUID()]);
+  assert.deepEqual((await db.query(query, [tenant])).rows[0].alerts, { newLeads: 0, openWork: 1 });
+
+  await db.query("reset role");
+  await db.query("delete from public.permission_grants where org_id=$1 and person_id=$2 and permission='crm.assigned'", [tenant, clientA]);
+  await as(clientA);
+  assert.deepEqual((await db.query(query, [tenant])).rows[0].alerts, { newLeads: null, openWork: 1 });
+});
+
+
+test("executive provisioning retains Auth identity, isolates organizations and requires independent MFA approval", async () => {
+  await rehearseStaffPlacement();
+  const sql = await readFile("supabase/migrations/202612040090_executive_provisioning.sql", "utf8");
+  await db.query(sql.trim().slice(6,-7));
+  const desk = "select public.global_provision_desk($1) as value";
+  const define = "select public.global_provision_define($1,$2,$3,$4) as id";
+  const createUnit = "select public.global_structure_change($1,$2,$3,$4,$5,0)";
+  const invite = "select public.global_provision_invite($1,$2,$3,$4) as id";
+  const grantAccess = "select public.global_provision_grant($1,$2,$3,$4,$5,$6,'QA permission authority')";
+  const review = "select public.global_provision_review($1,$2,'approved')";
+  const access = "select public.global_workspace_access($1) as value";
+  const myAccess = "select public.global_my_provisioned_access($1) as value";
+  const [branch, department, proposal, individual, crossScope] = Array.from({ length: 5 }, () => randomUUID());
+  const expiry = (await db.query("select now()+interval '5 days' as stamp")).rows[0].stamp;
+
+  await db.query("insert into public.memberships(org_id,person_id,active) values($1,$2,true),($3,$4,true)", [secondTenant,clientA,tenant,dmd]);
+  await as(md);
+  await denied(desk,[tenant]);
+  await as(reviewer,"aal2");
+  await denied(desk,[tenant]);
+  await as(md,"aal2");
+  await denied(createUnit,[tenant,branch,"branch","Existing workflow QA",null]);
+  await denied(define,[tenant,"QA coordinator",null,null]);
+  for (const module of ["M03","M04","M09","M21"]) {
+    await as(md,"aal2");
+    const setup = (await db.query("select public.global_propose($1,$2,now()+interval '10 days') as id",[tenant,module])).rows[0].id;
+    await denied("select public.global_approve($1)",[setup]);
+    await as(dmd,"aal2");
+    await db.query("select public.global_approve($1)",[setup]);
+  }
+
+  await as(md,"aal2");
+  await db.query(createUnit,[tenant,branch,"branch","QA north branch",null]);
+  await db.query(createUnit,[tenant,department,"department","QA intake department",branch]);
+  await denied(createUnit,[secondTenant,randomUUID(),"department","Foreign parent",branch]);
+  const designation = (await db.query(define,[tenant,"QA intake coordinator",null,null])).rows[0].id;
+  const template = (await db.query(define,[tenant,"QA intake team","Officer",["crm.assigned","work.submit"]])).rows[0].id;
+  await denied(define,[tenant,"Protected role","Platform Founder",["crm.assigned"]],"23514");
+  await denied(invite,[tenant,"second@example.invalid",designation,department]);
+  await denied(invite,[secondTenant,"recipient@example.invalid",designation,department]);
+  const pending = (await db.query(invite,[tenant,"recipient@example.invalid",designation,department])).rows[0].id;
+  assert.equal((await db.query(invite,[tenant,"recipient@example.invalid",designation,department])).rows[0].id,pending);
+  await as(clientB);
+  await denied("select public.global_staff_accept($1)",[pending]);
+  await as(clientA);
+  await db.query("select public.global_staff_accept($1)",[pending]);
+  const workspaces = (await db.query("select public.global_workspaces() as value")).rows[0].value.organizations;
+  assert.deepEqual(new Set(workspaces.map(o=>o.id)),new Set([tenant,secondTenant]));
+  assert.equal((await db.query(access,[tenant])).rows[0].value.unitName,"QA north branch / QA intake department");
+  assert.equal((await db.query(access,[tenant])).rows[0].value.crm,false);
+  await denied(desk,[tenant]);
+  await denied("select * from global_private.staff_provisioned_grants");
+
+  await as(md,"aal2");
+  await denied(grantAccess,[tenant,dmd,crossScope,template,null,expiry]);
+  await denied(grantAccess,[secondTenant,clientA,crossScope,template,null,expiry]);
+  await denied(grantAccess,[tenant,clientA,crossScope,null,"stage.record",expiry]);
+  await db.query(grantAccess,[tenant,clientA,proposal,template,null,expiry]);
+  await db.query(grantAccess,[tenant,clientA,proposal,template,null,expiry]);
+  await denied(review,[tenant,proposal]);
+  assert.equal((await db.query(desk,[tenant])).rows[0].value.proposals[0].canReview,false);
+  await as(dmd);
+  await denied(review,[tenant,proposal]);
+  await as(dmd,"aal2");
+  assert.equal((await db.query(desk,[tenant])).rows[0].value.proposals[0].canReview,true);
+  await db.query(review,[tenant,proposal]);
+  await db.query(review,[tenant,proposal]);
+  const before = (await db.query(desk,[tenant])).rows[0].value.people.find(p=>p.id===clientA);
+  assert.equal(before.designation,"QA intake coordinator");
+  assert.equal(before.unit,department);
+  assert.deepEqual(before.grants.map(g=>g.capability),["crm.assigned","work.submit"]);
+
+  await as(clientA);
+  assert.equal((await db.query(access,[tenant])).rows[0].value.crm,true);
+  assert.equal((await db.query(access,[secondTenant])).rows[0].value.crm,false);
+  await db.query("select public.global_crm_queue($1)",[tenant]);
+  assert.deepEqual((await db.query(myAccess,[tenant])).rows[0].value.roles[0].scope,["crm.assigned","work.submit"]);
+  assert.deepEqual((await db.query(myAccess,[secondTenant])).rows[0].value.roles,[]);
+  await denied("select public.global_crm_queue($1)",[secondTenant]);
+  await as(md,"aal2");
+  const crmGrant=before.grants.find(g=>g.capability==="crm.assigned").managed;
+  await denied("select public.global_provision_revoke($1,$2,'QA revocation')",[secondTenant,crmGrant]);
+  await db.query("select public.global_provision_revoke($1,$2,'QA revocation')",[tenant,crmGrant]);
+  await db.query(grantAccess,[tenant,clientA,individual,null,"attendance.record",expiry]);
+  await as(dmd,"aal2");
+  await db.query(review,[tenant,individual]);
+  const after=(await db.query(desk,[tenant])).rows[0].value.people.find(p=>p.id===clientA);
+  assert.deepEqual(after.grants.map(g=>g.capability),["attendance.record","work.submit"]);
+  await as(clientA);
+  await denied("select public.global_crm_queue($1)",[tenant]);
+  assert.equal((await db.query(access,[tenant])).rows[0].value.crm,false);
+  assert.deepEqual((await db.query(myAccess,[tenant])).rows[0].value.roles[0].scope,["work.submit"]);
+
+  // Advance only the transaction's synthetic expiry values to simulate the clock crossing the grant boundary.
+  await db.query("reset role");
+  await db.query("update public.permission_grants set expires_at=now()-interval '1 day' where org_id=$1 and person_id=$2 and permission='attendance.record'",[tenant,clientA]);
+  await as(clientA);
+  assert.equal((await db.query("select global_private.allowed($1,'M21','attendance.record') as enabled",[tenant])).rows[0].enabled,false);
+  await denied("update public.executive_assignments set active=false where person_id=$1",[dmd]);
+});
+
+
+test("organization audit is read-only, MFA-scoped, filtered and paginated", async () => {
+  await rehearseStaffPlacement();
+  for (const file of ["202612040090_executive_provisioning.sql","202612040091_organization_audit_history.sql"]) {
+    const sql = await readFile("supabase/migrations/" + file,"utf8");
+    await db.query(sql.trim().slice(6,-7));
+  }
+  await grant(tenant,reviewer,"M28","audit.view");
+  const item=randomUUID();
+  await db.query("insert into public.activity_log(actor,org_id,event,resource) select $1,$2,'qa.audit_view',$3 from generate_series(1,52)",
+    [reviewer,tenant,item]);
+  await db.query("insert into public.activity_log(actor,org_id,event,resource) values($1,$2,'qa.audit_view',$3),($1,$4,'qa.other_event',$3)",
+    [reviewer,secondTenant,item,tenant]);
+  const logs="select public.global_organization_audit($1,current_date-1,current_date+1,$2,$3,$4) as value";
+  await as(reviewer);
+  await denied(logs,[tenant,"qa.audit_view",item,null]);
+  await as(reviewer,"aal2");
+  await denied(logs,[secondTenant,"qa.audit_view",item,null]);
+  await denied("select * from public.activity_log");
+  await denied("update public.activity_log set event='qa.modified' where org_id=$1",[tenant]);
+  const first=(await db.query(logs,[tenant,"qa.audit_view",item,null])).rows[0].value;
+  assert.equal(first.rows.length,50);
+  assert.ok(first.next);
+  assert.ok(first.rows.every(e=>e.event==="qa.audit_view" && e.resource===item));
+  const second=(await db.query(logs,[tenant,"qa.audit_view",item,first.next])).rows[0].value;
+  assert.equal(second.rows.length,2);
+  assert.equal(second.next,null);
+  assert.equal(new Set([...first.rows,...second.rows].map(e=>e.id)).size,52);
+  assert.deepEqual((await db.query(logs,[tenant,"qa.audit_view",randomUUID(),null])).rows[0].value,{rows:[],next:null});
+  await denied("select public.global_organization_audit($1,current_date-93,current_date,null,null,null)",[tenant],"22023");
+  await as(md,"aal2");
+  assert.equal((await db.query(logs,[tenant,"qa.other_event",item,null])).rows[0].value.rows.length,1);
+  await denied(logs,[secondTenant,null,null,null]);
+  await as(clientA,"aal2");
+  await denied(logs,[tenant,null,null,null]);
 });

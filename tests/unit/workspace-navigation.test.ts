@@ -61,3 +61,22 @@ describe("organization workspace tools", () => {
     expect(rpc.mock.calls).toEqual([["global_workspaces"]]);
   });
 });
+
+it("exposes only the scoped work-alert totals returned for the active organization", async () => {
+  permissions({
+    global_workspace_access: { data: { crm: true } },
+    global_my_work_alerts: { data: { newLeads: 2, openWork: null, title: "private lead detail" } },
+  });
+  const result = await loader(args);
+  expect(result.data.alerts).toEqual({ newLeads: 2, openWork: null });
+  expect(rpc.mock.calls).toContainEqual(["global_my_work_alerts", { target: org }]);
+});
+
+it("keeps the workspace usable when the staff alert capability is unavailable", async () => {
+  permissions({
+    global_employee_work_access: { data: true },
+    global_my_work_alerts: { data: null, error: { code: "PGRST202" } },
+  });
+  const result = await loader(args);
+  expect(result.data).toMatchObject({ employeeWork: true, alerts: null });
+});

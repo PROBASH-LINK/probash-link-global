@@ -12,6 +12,14 @@ import {
 import { z } from "zod";
 import { member, posted } from "../../.server/platform";
 type Org = { id: string; name: string };
+const staffAlerts = z.object({
+  newLeads: z.number().int().nonnegative().nullable(),
+  openWork: z.number().int().nonnegative().nullable(),
+});
+const provisionedScope = z.object({
+  designation: z.string().nullable(),
+  roles: z.array(z.object({ id: z.uuid(), name: z.string(), until: z.string(), scope: z.array(z.string()) })),
+});
 type Review = {
   id: string;
   title: string;
@@ -35,6 +43,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   let timesheets = false;
   let shiftRequests = false;
   let employeeWork = false;
+  let organizationAudit = false;
+  let alerts: z.infer<typeof staffAlerts> | null = null;
+  let approvedRoles: z.infer<typeof provisionedScope> | null = null;
   let employmentTerms = false;
   let payroll = false;
   let personnelChanges = false;
@@ -72,7 +83,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     if (rights.error)
       throw data("Workspace access unavailable", { status: 503, headers });
     access = rights.data as typeof access;
-    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue, roles, campaignAccess, assistantAccess] = await Promise.all([
+    const [delegateAccess, vacancyAccess, activationAccess, trainingAccess, flightAccess, subscriptionAccess, attendanceAccess, recordAccess, signingAccess, timesheetAccess, shiftRequestAccess, employeeWorkAccess, employmentTermsAccess, payrollAccess, personnelAccess, staffReviewAccess, exitAccess, packageQueue, rosterQueue, brandQueue, demandQueue, fieldQueue, roles, campaignAccess, assistantAccess, provisioned, audit] = await Promise.all([
       client.rpc("global_delegation_access", { target: params.org }),
       client.rpc("global_requisition_access", { target: params.org }),
       client.rpc("global_activation_available", { target: params.org }),
@@ -98,7 +109,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       client.rpc("global_role_receipts", { target: params.org }),
       client.rpc("global_campaign_access", { target: params.org }),
       client.rpc("global_assistant_access", { target: params.org }),
+      client.rpc("global_my_provisioned_access", { target: params.org }),
+      client.rpc("global_organization_audit_access", { target: params.org }),
     ]);
+    organizationAudit = !audit.error && audit.data === true;
+    if (!provisioned.error) {
+      const parsed = provisionedScope.safeParse(provisioned.data);
+      if (parsed.success) approvedRoles = parsed.data;
+    }
     campaigns = !campaignAccess.error && campaignAccess.data === true;
     assistant = !assistantAccess.error && assistantAccess.data === true;
     canDelegate = delegateAccess.data === true;
@@ -108,6 +126,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     timesheets = timesheetAccess.data === true;
     shiftRequests = shiftRequestAccess.data === true;
     employeeWork = employeeWorkAccess.data === true;
+    const staffAlertResult = access.crm || employeeWork
+      ? await client.rpc("global_my_work_alerts", { target: params.org })
+      : null;
+    if (staffAlertResult && !staffAlertResult.error) {
+      const parsed = staffAlerts.safeParse(staffAlertResult.data);
+      if (parsed.success) alerts = parsed.data;
+    }
     employmentTerms = employmentTermsAccess.data === true;
     payroll = payrollAccess.data === true;
     personnelChanges = personnelAccess.data === true;
@@ -145,6 +170,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       timesheets,
       shiftRequests,
       employeeWork,
+      alerts,
+      approvedRoles,
+      organizationAudit,
       employmentTerms,
       payroll,
       personnelChanges,
@@ -210,7 +238,7 @@ function WorkspaceGroup({ id, title, children }: { id: string; title: string; ch
 export default function Workspace() {
   const ui = useLabel();
   const t = useText();
-  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, campaigns, assistant, access } =
+  const { scope, org, reviews, reviewAccess, canDelegate, vacancies, activation, training, attendance, timesheets, shiftRequests, employeeWork, employmentTerms, payroll, personnelChanges, staffReviews, offboarding, pilgrimageReviews = [], pilgrimRosters = [], brandDomains, employerDemands, unitNames, ownRoles=[], flights, subscriptions, retained, signAgreements, campaigns, assistant, access, alerts, approvedRoles, organizationAudit } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
@@ -224,9 +252,14 @@ export default function Workspace() {
             ? <a href="#assigned-workspaces"><strong>{scope.organizations.length}</strong>{ui("My workspaces")}</a>
             : <span>{t("No assigned organizations yet.", "এখনো কোনো প্রতিষ্ঠান বরাদ্দ হয়নি।", "لم تُسند إليك مؤسسات بعد.")}</span>}
           {org && reviewAccess && <a href="#application-reviews"><strong>{reviews.filter((review) => ["submitted", "under_review"].includes(review.status)).length}</strong>{ui("Awaiting review")}</a>}
+          {org && (alerts?.newLeads ?? 0) > 0 && <Link to={"/organization/" + org + "/crm?view=assigned-new"}><strong>{alerts?.newLeads}</strong>{t("New enquiries assigned to you", "আপনাকে বরাদ্দ করা নতুন অনুসন্ধান", "استفسارات جديدة مسندة إليك")}</Link>}
+          {org && (alerts?.openWork ?? 0) > 0 && <Link to={"/organization/" + org + "/employee-work?view=my-open-work"}><strong>{alerts?.openWork}</strong>{t("Tasks and measures ready to submit", "জমা দেওয়ার জন্য প্রস্তুত কাজ ও সূচক", "مهام ومؤشرات جاهزة للتسليم")}</Link>}
           {access.unitName && <span>{ui("Assigned location ·")} <bdi>{access.unitName}</bdi></span>}
         </div>
       </div>
+      {org && organizationAudit && <p><Link to={"/organization/" + org + "/audit"}><LocalText value="Organization audit history" /></Link></p>}
+      {approvedRoles?.designation && <p><LocalText value="Job designation" /> · <bdi>{approvedRoles.designation}</bdi></p>}
+      {approvedRoles?.roles.map(role => <p key={role.id}><bdi>{role.name}</bdi> · {role.scope.join(", ")} · <time dateTime={role.until}>{role.until.slice(0, 10)} UTC</time></p>)}
       {ownRoles.map(r=><p key={r.id}>{r.base} · {r.effective.join(", ")||ui("No operational permissions assigned")}</p>)}
       <nav id="assigned-workspaces" className="workspaceGroups" aria-label={ui("Assigned workspaces")}>
         <WorkspaceGroup id="workspace-organizations" title={ui("Assigned workspaces")}>

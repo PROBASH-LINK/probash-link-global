@@ -3,7 +3,9 @@ import { data, Link, useLoaderData, type LoaderFunctionArgs } from "react-router
 import { z } from "zod";
 import { member } from "../../.server/platform";
 
-type ReceivingContact = {flight:string;destination:string;name:string;phone:string};
+import { ReceivingArrangements, type ArrivalArrangements } from "../../components/ReceivingArrangements";
+
+type ReceivingContact = {flight:string;destination:string;name:string;phone:string;receivingArrangements?:ArrivalArrangements};
 type CaseHistory = {
   title: string;
   events: { at: string; label: string; detail: string | null }[];
@@ -45,8 +47,8 @@ export default function ClientCaseHistory() {
       </section>}
       {contactsUnavailable && <p role="status"><LocalText value={"Airport contact details are temporarily unavailable."} /></p>}
       {contacts.length > 0 && <section aria-labelledby="receiving-contact"><h2 id="receiving-contact"><LocalText value={"Airport receiving contact"} /></h2>
-        {contacts.map((c,i)=><p key={i}><strong>{c.name}</strong> · {c.flight} <LocalText value={"to"} /> {c.destination}<br/>
-          <a href={"tel:"+c.phone}>{c.phone}</a></p>)}
+        {contacts.map((c,i)=><div key={i}><p><strong>{c.name}</strong> · {c.flight} <LocalText value={"to"} /> {c.destination}<br/>
+          <a href={"tel:"+c.phone}>{c.phone}</a></p><ReceivingArrangements details={c.receivingArrangements}/></div>)}
       </section>}
       <h2><LocalText value={"Case history"} /></h2>
       <ol>{events.map((event, i) => <li key={i}>

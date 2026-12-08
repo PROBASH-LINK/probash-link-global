@@ -1,4 +1,4 @@
-import { useLabel, LocalText, WorkflowState } from "../../components/Language";
+import { useLabel, useText, LocalText, WorkflowState } from "../../components/Language";
 import { AvailabilityAssistant } from "../../components/AvailabilityAssistant";
 import {
   Form,
@@ -37,7 +37,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const campaign=inbox.manager ? await client.rpc("global_campaign_access",{target:params.org}) : null;
   const routing = inbox.manager ? await client.rpc("global_central_crm_access") : null;
   const assistant = inbox.worker ? await client.rpc("global_assistant_access", { target: params.org }) : null;
+  const assignedNewOnly = inbox.worker && new URL(request.url).searchParams.get("view") === "assigned-new";
   return data({ ...inbox, campaign:campaign?.data===true, assistant: assistant?.data === true, routing: routing?.data === true,
+    assignedNewOnly, leads: assignedNewOnly ? inbox.leads.filter(lead => lead.mine && lead.status === "new") : inbox.leads,
     unitSummary: unit.error ? null : unit.data as { name: string; status: string; count: number }[] }, { headers });
 }
 const command = z.discriminatedUnion("intent", [
@@ -136,6 +138,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 export default function CRM() {
   const operationalLabel = useLabel();
+  const t = useText();
   const q = useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   return (
@@ -206,7 +209,10 @@ export default function CRM() {
           </table>
         )}
       </section>}
-      {(q.worker || q.manager) && <h2><LocalText value={"Leads"} /></h2>}
+      {(q.worker || q.manager) && <h2>{q.assignedNewOnly
+        ? t("New enquiries assigned to you", "আপনাকে বরাদ্দ করা নতুন অনুসন্ধান", "استفسارات جديدة مسندة إليك")
+        : operationalLabel("Leads")}</h2>}
+      {q.assignedNewOnly && <Link to=".">{t("Show all available leads", "উপলভ্য সব লিড দেখুন", "عرض جميع العملاء المحتملين المتاحين")}</Link>}
       {(q.worker || q.manager) && q.leads.length === 0 && <p><LocalText value={"No leads available."} /></p>}
       {q.leads.map((l) => (
         <article key={l.id} className="card">
@@ -221,7 +227,7 @@ export default function CRM() {
                 : operationalLabel("Awaiting assignment")}
           </p>
           {q.manager && !l.assigned && l.status === "new" && <Form method="post"><input name="intent" type="hidden" value="assign_waiting"/><input name="id" type="hidden" value={l.id}/><button><LocalText value={"Assign available employee"} /></button></Form>}
-          {l.mine && l.status !== "closed" && (
+          {q.worker && l.mine && l.status !== "closed" && (
             <Form method="post">
               <input type="hidden" name="intent" value="progress" />
               <input type="hidden" name="id" value={l.id} />

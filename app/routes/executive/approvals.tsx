@@ -61,6 +61,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const selectedOrg = requested ?? organizations[0]?.id ?? "";
   if (selectedOrg && !organizations.some((o) => o.id === selectedOrg))
     throw data("Organization unavailable", { status: 404, headers });
+  const provisioning = selectedOrg
+    ? (await client.rpc("global_provision_available", { target: selectedOrg })).data === true
+    : false;
   const memberships = (workspaces.data?.organizations ??
     []) as Queue["organizations"];
   let demand: ReturnType<typeof demandSummary> | null = null;
@@ -132,6 +135,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     {
       ...(result.data as Queue),
       selectedOrg,
+      provisioning,
       demand,
       demandUnavailable,
       snapshot,
@@ -216,6 +220,9 @@ export default function Approvals() {
       ready={q.changes.filter((c) => c.canApprove).length}
     >
       <h2>{ui("Entitlement approvals")}</h2>
+      {q.provisioning && <Link to={"/executive/organizations/" + q.selectedOrg + "/provisioning"}>
+        {ui("Organization provisioning and user management")}
+      </Link>}
       <Link to="/executive/order-disputes">{ui("Order dispute review")}</Link>
       <Link to="/work/custody-recovery">{ui("Custody recovery")}</Link>
       <Link to="/executive/processing-agreements">{ui("Processing agreements")}</Link>
