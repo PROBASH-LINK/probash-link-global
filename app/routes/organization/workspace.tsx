@@ -119,6 +119,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     }
     campaigns = !campaignAccess.error && campaignAccess.data === true;
     assistant = !assistantAccess.error && assistantAccess.data === true;
+    if (!assistant && scope.executive) {
+      const executiveAssistant = await client.rpc("global_executive_assistant_access", { target: params.org });
+      assistant = !executiveAssistant.error && executiveAssistant.data === true;
+    }
     canDelegate = delegateAccess.data === true;
     vacancies = vacancyAccess.data === true;
     activation = activationAccess.data === true;

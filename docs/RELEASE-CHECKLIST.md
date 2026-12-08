@@ -162,3 +162,22 @@ For live verification, keep the two independent ordinary applicant sessions for 
 Use the [private-object verifier](../scripts/verify-recovered-private-storage.mjs) with the approved source backup manifest and the bucket bytes exported from the independently restored destination. The manifest has `bucket: "global-private-applications"` and an `objects` array. Each entry supplies `path` as the stored owner/application/filename key, `bytes` and the source SHA-256 as `sha256`. Run `node scripts/verify-recovered-private-storage.mjs <approved-manifest.json> <recovered-bucket-directory>` from the GLOBAL workspace.
 
 The verifier reports only the total objects and bytes on success. Record that result with the independent recovery evidence, then verify live Auth and two-way owner permissions in the restored project. Keep the manifest, object bytes and session material private.
+
+
+## Executive operating batch for GLOBAL dev
+
+**Approval requested for `sbrgxhsbpvtatayizjbg` only.** After approval, confirm that exact project in the active SQL Editor and record the existing recovery point. Check migration history and deployed objects against the verified 001–086 baseline. The SQL Editor may have schema changes without managed migration-history entries, so verify the schema before treating any file as pending. Migration 087 remains separately gated. Do not use an unfiltered migration command for this batch.
+
+| Order | Migration | Confirm after applying |
+| --- | --- | --- |
+| 088 | [Staff work alerts](../supabase/migrations/202612040088_staff_work_alerts.sql) | `public.global_my_work_alerts(uuid)` is present. |
+| 089 | [Receiving arrangements](../supabase/migrations/202612040089_receiving_arrangements.sql) | `public.global_receiving_contact_v2(uuid,uuid,integer,text,text,text,text,text,text,text)` is present, with the prior contact API still available. |
+| 090 | [Executive provisioning](../supabase/migrations/202612040090_executive_provisioning.sql) | `public.global_provision_desk(uuid)` and the scoped approval and archive paths are present. |
+| 091 | [Organization audit history](../supabase/migrations/202612040091_organization_audit_history.sql) | `public.global_organization_audit_access(uuid)` is present. |
+| 092 | [Tour packages](../supabase/migrations/202612040092_tour_packages.sql) | `public.global_tour_quote(uuid,uuid,uuid,text,numeric,text,timestamptz)` is present. |
+| 093 | [Module-scoped action grants](../supabase/migrations/202612040093_module_scoped_action_grants.sql) | `global_private.provision_permissions()` lists module-qualified shared actions such as `M23:order.fulfil`. A legacy grant and a module-qualified grant retain distinct behavior. |
+| 094 | [Executive operational access](../supabase/migrations/202612040094_executive_operational_access.sql) | `public.global_executive_operations(uuid)` and `public.global_executive_operating_desk(uuid)` are present. The private request table has RLS and no browser role table grants. A scoped executive can retrieve the saved-report brief without model-provider use. |
+
+Apply the checked-in files in order with their individual transactions. If a marker and the actual file disagree, inspect the schema before retrying. If any statement fails, stop at that migration and reconcile the committed state before proceeding. Preserve existing executive bindings and pending governance records. The batch does not insert organizations, users, memberships or executive grants by itself.
+
+Post-apply acceptance uses previously authorized synthetic resources and separate verified office sessions. Check the selected organization’s available actions, self-approval denial, cross-tenant denial, AAL1 denial, effective action after the other office’s approval, and immediate expiry or release. Verify unaffected office assignments without recording credentials or session tokens. Preserve designated worker, representative, contract signer and Finance maker/checker boundaries. Keep 087, real onboarding and production activity outside this approval.

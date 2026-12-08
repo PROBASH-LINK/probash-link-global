@@ -19,6 +19,9 @@ const command = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("revoke"), grant: z.uuid(), proof }),
   z.object({ intent: z.literal("archive"), item: z.uuid(), kind: z.enum(["designation","template"]), proof }),
   z.object({ intent: z.literal("review"), proposal: z.uuid(), decision: z.enum(["approved", "declined"]) }),
+  z.object({ intent: z.literal("operation_request"), attempt: z.uuid(), capability: permission, ends: z.iso.date(), proof }),
+  z.object({ intent: z.literal("operation_review"), proposal: z.uuid(), decision: z.enum(["approved", "declined"]) }),
+  z.object({ intent: z.literal("operation_release"), proposal: z.uuid() }),
 ]);
 type Desk = {
   organization: string;
@@ -34,16 +37,31 @@ type Desk = {
     grants: { capability: string; until: string | null; managed: string | null }[] }[];
 };
 
+const scopedAction = z.object({ module: z.string(), capability: permission });
+const operatingItem = scopedAction.extend({ id: z.uuid(), until: z.iso.datetime({ offset: true }) });
+const operatingDesk = z.object({
+  options: z.array(scopedAction),
+  requests: z.array(operatingItem.extend({ office: z.enum(["MD", "DMD"]), proof: z.string(), canReview: z.boolean() })),
+  granted: z.array(operatingItem),
+});
+type ExecutiveOperations = z.infer<typeof operatingDesk>;
+
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const { client, headers } = await member(request);
   const org = z.uuid().safeParse(params.org);
   if (!org.success) throw data("Organization unavailable", { status: 404, headers });
-  const result = await client.rpc("global_provision_desk", { target: org.data });
+  const args = { target: org.data };
+  const [result, operations] = await Promise.all([
+    client.rpc("global_provision_desk", args),
+    client.rpc("global_executive_operating_desk", args),
+  ]);
   if (result.error) throw data("Organization provisioning unavailable", {
     status: result.error.code === "42501" ? 403 : 503, headers,
   });
   const desk = result.data as Desk;
+  const operating = operations.error ? null : operatingDesk.safeParse(operations.data);
   return data({ org: org.data, desk: { ...desk, people: desk.people.map(person => ({ ...person, attempt: randomUUID() })) },
+    operations: operating?.success ? operating.data : null, operatingAttempt: randomUUID(),
     branch: randomUUID(), department: randomUUID() }, { headers });
 }
 
@@ -86,6 +104,16 @@ export async function action({ request, params }: ActionFunctionArgs) {
     case "review":
       result = await client.rpc("global_provision_review", { target, item: x.proposal, choice: x.decision });
       break;
+    case "operation_request":
+      result = await client.rpc("global_executive_operating_request", { target, attempt: x.attempt, requested_action: x.capability,
+        until_at: x.ends + "T00:00:00Z", evidence: x.proof });
+      break;
+    case "operation_review":
+      result = await client.rpc("global_executive_operating_decide", { target, item: x.proposal, choice: x.decision });
+      break;
+    case "operation_release":
+      result = await client.rpc("global_executive_operating_release", { target, item: x.proposal });
+      break;
     case "archive":
       result = await client.rpc("global_provision_archive", { target, item: x.item, kind: x.kind, proof: x.proof });
       break;
@@ -96,7 +124,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const message = result.error
     ? "Unable to save. Check verified MFA, active module entitlements, duplicate grants, and the current organization."
     : x.intent === "invite" ? "Membership invitation prepared. The recipient can accept it after signing in with their verified email."
-    : x.intent === "grant" ? "Permission proposal saved for independent executive approval."
+    : x.intent === "grant" || x.intent === "operation_request" ? "Permission proposal saved for independent executive approval."
     : "Organization provisioning saved.";
   return data({ message }, { headers, status });
 }
@@ -111,8 +139,48 @@ function ArchiveDefinition({ id, kind }: { id: string; kind: "designation" | "te
   </Form>;
 }
 
+function OperatingAccess({ desk, attempt }: { desk: ExecutiveOperations; attempt: string }) {
+  return <article className="card" id="executive-operations">
+    <h2><LocalText value="Executive operating access" /></h2>
+    <p><LocalText value="Request an organization-specific action for your own office. The other executive approves it." /></p>
+    {desk.options.length > 0 && <Form method="post" key={attempt}>
+      <input type="hidden" name="intent" value="operation_request" />
+      <input type="hidden" name="attempt" value={attempt} />
+      <label><LocalText value="Module actions" /><select name="capability" defaultValue="" required>
+        <option value="" disabled><LocalText value="Select an action" /></option>
+        {desk.options.map(item => <option value={item.capability} key={item.capability}>
+          {item.module} · {item.capability.split(":").at(-1)}
+        </option>)}
+      </select></label>
+      <label><LocalText value="Access expires at midnight UTC" /><input type="date" name="ends" required /></label>
+      <label><LocalText value="Approval reference" /><input name="proof" minLength={4} maxLength={180} required /></label>
+      <button><LocalText value="Request operating permission" /></button>
+    </Form>}
+    {desk.requests.map(item => <section key={item.id}>
+      <h3>{item.office} · {item.module} · {item.capability.split(":").at(-1)}</h3>
+      <p><bdi>{item.proof}</bdi> · <time dateTime={item.until}>{new Date(item.until).toUTCString()}</time></p>
+      {item.canReview ? <Form method="post">
+        <input type="hidden" name="intent" value="operation_review" />
+        <input type="hidden" name="proposal" value={item.id} />
+        <button name="decision" value="approved"><LocalText value="Approve" /></button>
+        <button name="decision" value="declined"><LocalText value="Decline" /></button>
+      </Form> : <p><LocalText value="Awaiting the other executive." /></p>}
+    </section>)}
+    {desk.granted.length > 0 && <><h3><LocalText value="My approved operating permissions" /></h3>
+      <ul>{desk.granted.map(item => <li key={item.id}>
+        {item.module} · {item.capability.split(":").at(-1)} · <time dateTime={item.until}>{new Date(item.until).toUTCString()}</time>
+        <Form method="post">
+          <input type="hidden" name="intent" value="operation_release" />
+          <input type="hidden" name="proposal" value={item.id} />
+          <button><LocalText value="Release my operating permission" /></button>
+        </Form>
+      </li>)}</ul>
+    </>}
+  </article>;
+}
+
 export default function OrganizationProvisioning() {
-  const { org, desk, branch, department } = useLoaderData<typeof loader>();
+  const { org, desk, branch, department, operations, operatingAttempt } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const [search, setSearch] = useState("");
   const term = search.trim().toLocaleLowerCase();
@@ -139,6 +207,7 @@ export default function OrganizationProvisioning() {
         : <p><LocalText value="No active module entitlements." /></p>}
     </article>
 
+    {operations && <OperatingAccess desk={operations} attempt={operatingAttempt} />}
     {desk.modules.some(module => module.code === "M28") && <p><Link to={"/organization/" + org + "/audit"}>
       <LocalText value="Organization audit history" />
     </Link></p>}

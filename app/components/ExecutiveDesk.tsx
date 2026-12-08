@@ -14,6 +14,8 @@ type Props = {
   demandUnavailable?: boolean;
   shortcuts: { path: string; label: string }[];
   selectedOrg: string;
+  provisioning?: boolean;
+  operatingReviews?: number;
   snapshot: Report | null;
   reportUnavailable: boolean;
   title: string;
@@ -311,6 +313,10 @@ export function ExecutiveDesk(p: Props) {
                 <Link to={"/executive/fee-policies/" + org}>
                   {text("Financial policies")}
                 </Link>
+                {p.provisioning && <Link to={"/executive/organizations/" + org + "/provisioning#executive-operations"}>
+                  {text("Executive operating access")}
+                  {Boolean(p.operatingReviews) && <> · {p.operatingReviews} {text("Available for your approval")}</>}
+                </Link>}
                 {p.memberships.some((o) => o.id === org) && (
                   <Link to={"/organization/" + org}>
                     {text("Open assigned operations")}

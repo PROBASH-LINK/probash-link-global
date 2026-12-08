@@ -75,3 +75,69 @@ it("validates action and expiry before creating a permission proposal", async ()
   expect(invalid.init?.status).toBe(400);
   expect(rpc).not.toHaveBeenCalled();
 });
+
+
+it("renders only real executive operational rights and leaves the legacy page usable without the new RPC", async () => {
+  const { executiveOperationLinks } = await import("../../app/routes/executive/approvals");
+  const links = executiveOperationLinks({ crm: true, finance: true, payroll: false, departures: true, audit: true, assistant: true,
+    assessment: true, tours: true, unitNames: true, agreements: true, campaigns: true, hire: true, arbitrary: true });
+  expect(links.map(link => link.path)).toEqual(["structure","crm","finance","assistant","departures","campaigns","agreements","audit","travel-packages","assessments"]);
+  rpc.mockImplementation(async (name: string) => name === "global_provision_desk"
+    ? { data: current, error: null } : { data: null, error: { code: "PGRST202" } });
+  const loaded = await loader({ ...submit({}), request: new Request("http://localhost:5175") });
+  uiData.mockReturnValue(loaded.data);
+  const html = renderToStaticMarkup(createElement(Provisioning));
+  expect(html).toContain("Organization provisioning and user management");
+  expect(html).not.toContain('name="intent" value="operation_request"');
+});
+
+it("shows scoped executive requests, approval for the other office and self-release", async () => {
+  const row = { id: proposal, module: "M23", capability: "M23:order.fulfil", until: "2099-01-01T00:00:00+00:00" };
+  rpc.mockImplementation(async (name: string) => name === "global_provision_desk"
+    ? { data: { ...current, proposals: [] }, error: null } : { error: null, data: {
+      options: [row], granted: [row],
+      requests: [{ ...row, office: "DMD", proof: "QA approved mandate", canReview: false }],
+    } });
+  const loaded = await loader({ ...submit({}), request: new Request("http://localhost:5175") });
+  uiData.mockReturnValue(loaded.data);
+  let html = renderToStaticMarkup(createElement(Provisioning));
+  expect(html).toContain("Executive operating access");
+  expect(html).toContain("QA approved mandate");
+  expect(html).toContain('value="M23:order.fulfil"');
+  expect(html).toContain('value="operation_release"');
+  expect(html).not.toContain('value="operation_review"');
+  const operations = loaded.data.operations!;
+  uiData.mockReturnValue({ ...loaded.data, operations: { ...operations, requests: [{ ...operations.requests[0], canReview: true }] } });
+  html = renderToStaticMarkup(createElement(Provisioning));
+  expect(html).toContain('value="operation_review"');
+});
+
+it("submits an executive operating request bound to the organization and respects server denial", async () => {
+  rpc.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+  const requested = await action(submit({ intent: "operation_request", attempt: proposal, capability: "M23:order.fulfil",
+    ends: "2099-01-01", proof: "QA mandate" }));
+  expect(requested.init?.status).toBe(200);
+  expect(rpc).toHaveBeenCalledWith("global_executive_operating_request", { target: org, attempt: proposal,
+    requested_action: "M23:order.fulfil", until_at: "2099-01-01T00:00:00Z", evidence: "QA mandate" });
+  const denied = await action(submit({ intent: "operation_review", proposal, decision: "approved" }));
+  expect(denied.init?.status).toBe(403);
+});
+
+
+it("runs the executive saved-report brief without loading or invoking model providers", async () => {
+  const { loader: assistantLoader, action: assistantAction } = await import("../../app/routes/organization/model-assistant");
+  rpc.mockImplementation(async (name: string) => ({
+    error: null,
+    data: name === "global_executive_assistant_access" ? true : name === "global_executive_assistant_brief" ? {
+      id: proposal, from: "2099-01-01", until: "2099-01-02",
+      counts: { leads: 3, successful: 1, resolved: 0, disputes: 0 }, ledger: ["not for this response"],
+    } : false,
+  }));
+  const loaded = await assistantLoader({ ...submit({}), request: new Request("http://localhost:5175") });
+  expect(loaded.data).toMatchObject({ canBrief: true, canModel: false, cloud: false, ready: false });
+  const result = await assistantAction(submit({ intent: "executive_brief" }));
+  expect(result.data.brief).toEqual({
+    id: proposal, from: "2099-01-01", until: "2099-01-02", counts: { leads: 3, successful: 1, resolved: 0, disputes: 0 },
+  });
+  expect(rpc.mock.calls.map(([name])=>name)).toEqual(["global_assistant_access","global_executive_assistant_access","global_executive_assistant_brief"]);
+});

@@ -34,3 +34,11 @@ Baseline decisions and acceptance IDs are in the [requirements matrix](REQUIREME
 | M28 Audit, backup and recovery | Retained records and custody recovery, 056/062, and the existing isolated restore evidence. 091 adds tenant-only read and filters against the append-only activity log. | Local delta adds dated, paginated organization audit evidence with MFA and explicit scope. | Independent hosted Auth and private Storage restore from an approved backup remains an open gate. |
 
 The established requirements baseline remains **133/165 verified (80.61%)**. Local engineering additions do not substitute for pending real-session, hosted, Finance, Legal or production acceptance.
+
+
+## Executive Command and Control delta
+
+Migration 094 connects the existing organization workflows to the shared Founder and Co-Founder desk. A single organization-scoped access query supplies links for permitted CRM, Finance, HR, marketing, recruitment, processing, overseas, service, audit and AI workflows. Existing global reports, registered organization activation, fee policies and approval desks remain available through their established entry points. A verified office can request its own time-limited operational action. The other verified office approves the exact organization, module and action. After approval the holder can perform authorized routine work alone. Existing case ownership, staff assignment, mandates and maker/checker steps continue to govern the actual transactions. This path preserves current memberships and office authority.
+
+
+The executive AI entry point can summarize the latest saved report for its selected organization under an approved M27 scope. It uses the stored UTC period and aggregate counts with an audit event. The staff CRM model and any provider call retain their original authorization and configuration gates.

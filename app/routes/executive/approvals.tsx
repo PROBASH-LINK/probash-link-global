@@ -18,6 +18,52 @@ import type { Report } from "../../core/executive-report";
 import { demandSummary } from "../../core/demand-summary";
 import { ExecutiveDesk } from "../../components/ExecutiveDesk";
 
+const workspaceLinks = [
+  ["structure", "structure", "Branches and departments"],
+  ["placement", "employees", "Staff placement"],
+  ["crm", "crm", "Lead routing and conversion"],
+  ["conversations", "conversations", "Conversations and follow-up"],
+  ["processing", "processing", "Processing and document custody"],
+  ["finance", "finance", "Accounts and settlements"],
+  ["hiring", "hiring", "Corporate recruitment"],
+  ["cases", "cases", "Employment and clearances"],
+  ["orders", "orders", "Service orders"],
+  ["training", "training", "Staff Training Academy"],
+  ["taskWork", "employee-work", "Staff tasks and performance"],
+  ["assistant", "assistant", "AI assistant"],
+  ["departures", "departures", "Flights and overseas receiving"],
+  ["campaigns", "campaigns", "Marketing analytics"],
+  ["delegation", "delegation", "Delegated permissions"],
+  ["employerDemand", "employer-demands", "Employer demand"],
+  ["agreements", "agreements", "Agreements and partner settlements"],
+  ["requisitions", "requisitions", "Corporate vacancy requests"],
+  ["audit", "audit", "Organization audit history"],
+  ["brand", "brand-domains", "Verified brand domains"],
+  ["shiftRequests", "shift-requests", "Leave and overtime"],
+  ["timesheets", "timesheets", "Shifts and timesheets"],
+  ["terms", "employment-terms", "Employment terms and probation"],
+  ["payroll", "payroll", "Gross payroll"],
+  ["personnel", "personnel-changes", "Promotions and transfers"],
+  ["staffCases", "staff-reviews", "Confidential staff reviews"],
+  ["exit", "offboarding", "Employee offboarding"],
+  ["attendance", "attendance", "My attendance"],
+  ["tours", "travel-packages", "Tour packages and itineraries"],
+  ["appeals", "appeals", "Complaint appeals"],
+  ["assessment", "assessments", "Medical and skills assessments"],
+] as const;
+
+const legacyChecks = [
+  ["training", "global_training_access"], ["taskWork", "global_employee_work_access"],
+  ["assistant", "global_assistant_access"], ["departures", "global_flight_access"],
+  ["campaigns", "global_campaign_access"], ["delegation", "global_delegation_access"],
+  ["employerDemand", "global_demand_access"],
+] as const;
+
+export function executiveOperationLinks(rights: Readonly<Record<string, unknown>>) {
+  return workspaceLinks.filter(([key]) => rights[key] === true || key === "structure" && rights.unitNames === true)
+    .map(([, path, label]) => ({ path, label }));
+}
+
 type Queue = {
   organizations: { id: string; name: string }[];
   changes: {
@@ -61,57 +107,36 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const selectedOrg = requested ?? organizations[0]?.id ?? "";
   if (selectedOrg && !organizations.some((o) => o.id === selectedOrg))
     throw data("Organization unavailable", { status: 404, headers });
-  const provisioning = selectedOrg
-    ? (await client.rpc("global_provision_available", { target: selectedOrg })).data === true
-    : false;
-  const memberships = (workspaces.data?.organizations ??
-    []) as Queue["organizations"];
+  const memberships = (workspaces.data?.organizations ?? []) as Queue["organizations"];
+  const assigned = memberships.some(org => org.id === selectedOrg);
+  let provisioning = false;
+  let rights: Record<string, unknown> = {};
+  if (selectedOrg) {
+    const args = { target: selectedOrg };
+    const operations = await client.rpc("global_executive_operations", args);
+    if (!operations.error && operations.data) {
+      provisioning = true;
+      rights = operations.data;
+    } else if (operations.error?.code === "PGRST202") {
+      const [available, general, ...legacy] = await Promise.all([
+        client.rpc("global_provision_available", args),
+        assigned ? client.rpc("global_workspace_access", args) : null,
+        ...(assigned ? legacyChecks.map(([, rpc]) => client.rpc(rpc, args)) : []),
+      ]);
+      provisioning = !available.error && available.data === true;
+      rights = general && !general.error ? (general.data ?? {}) : {};
+      for (const [i, result] of legacy.entries())
+        if (!result.error && result.data === true) rights[legacyChecks[i][0]] = true;
+    }
+  }
+  const shortcuts = executiveOperationLinks(rights);
+  const operatingReviews = typeof rights.operatingReviews === "number" ? rights.operatingReviews : 0;
   let demand: ReturnType<typeof demandSummary> | null = null;
   let demandUnavailable = false;
-  const shortcuts: { path: string; label: string }[] = [];
-  if (memberships.some((o) => o.id === selectedOrg)) {
-    const extra = [
-      ["global_training_access", "training", "Staff Training Academy"],
-      [
-        "global_employee_work_access",
-        "employee-work",
-        "Staff tasks and performance",
-      ],
-      ["global_assistant_access", "assistant", "AI assistant"],
-      ["global_flight_access", "departures", "Flights and overseas receiving"],
-      ["global_campaign_access", "campaigns", "Marketing analytics"],
-      ["global_delegation_access", "delegation", "Delegated permissions"],
-    ] as const;
-    const [operational, ...permitted] = await Promise.all([
-      client.rpc("global_workspace_access", { target: selectedOrg }),
-      ...extra.map(([rpc]) => client.rpc(rpc, { target: selectedOrg })),
-    ]);
-    const desks = [
-      ["structure", "structure", "Branches and departments"],
-      ["placement", "employees", "Staff placement"],
-      ["crm", "crm", "Lead routing and conversion"],
-      ["processing", "processing", "Processing and document custody"],
-      ["finance", "finance", "Accounts and settlements"],
-      ["hiring", "hiring", "Corporate recruitment"],
-      ["cases", "cases", "Employment and clearances"],
-      ["orders", "orders", "Service orders"],
-    ] as const;
-    const demandAccess = await client.rpc("global_demand_access", {
-      target: selectedOrg,
-    });
-    if (demandAccess.data === true) {
-      const detail = await client.rpc("global_demand_desk", {
-        target: selectedOrg,
-      });
-      demandUnavailable = Boolean(detail.error);
-      if (!detail.error) demand = demandSummary(detail.data.items);
-      shortcuts.push({ path: "employer-demands", label: "Employer demand" });
-    }
-    for (const [right, path, label] of desks)
-      if (operational.data?.[right] === true) shortcuts.push({ path, label });
-    extra.forEach(([, path, label], i) => {
-      if (permitted[i].data === true) shortcuts.push({ path, label });
-    });
+  if (rights.employerDemand === true) {
+    const detail = await client.rpc("global_demand_desk", { target: selectedOrg });
+    demandUnavailable = Boolean(detail.error);
+    if (!detail.error) demand = demandSummary(detail.data.items);
   }
   let snapshot: Report | null = null;
   let reportUnavailable = false;
@@ -136,6 +161,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ...(result.data as Queue),
       selectedOrg,
       provisioning,
+      operatingReviews,
       demand,
       demandUnavailable,
       snapshot,
@@ -207,6 +233,8 @@ export default function Approvals() {
       demand={q.demand}
       demandUnavailable={q.demandUnavailable}
       shortcuts={q.shortcuts}
+      provisioning={q.provisioning}
+      operatingReviews={q.operatingReviews}
       selectedOrg={q.selectedOrg}
       snapshot={q.snapshot}
       reportUnavailable={q.reportUnavailable}

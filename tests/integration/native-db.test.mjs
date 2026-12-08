@@ -1,6 +1,6 @@
 import test, { before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 
@@ -3904,4 +3904,123 @@ test("executive action grants isolate shared capability names by module and pres
   await as(clientB);
   await db.query("select public.global_order_change_decide(null,$1,$2,'accepted','QA client receipt')",[order,amendment]);
   assert.equal((await db.query("select public.global_orders(null) as orders")).rows[0].orders[0].amount,"120.00");
+});
+
+
+test("executive operating access rehearses the ordered dev batch and enforces office, tenant, AAL2, expiry and approval", async () => {
+  const path = "supabase/migrations/";
+  // The native fixture has no Supabase Storage API. Supply only the schema used by migration prerequisites.
+  await db.query("create schema if not exists storage");
+  await db.query("create table if not exists storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[])");
+  await db.query("create table if not exists storage.objects(bucket_id text references storage.buckets(id),name text,metadata jsonb,primary key(bucket_id,name))");
+  await db.query("alter table storage.objects enable row level security");
+  const local = new Set((await db.query("select version from public.global_local_migrations")).rows.map(row => row.version));
+  for (const file of (await readdir(path)).filter(name => /^20261204\d{4}_[a-z0-9_]+\.sql$/.test(name)).sort()) {
+    const version = Number(file.slice(8, 12));
+    if (local.has(file) || version === 87 || version > 94) continue;
+    const sql = (await readFile(path + file, "utf8")).trim();
+    assert.match(sql, /^begin;[\s\S]*commit;$/i);
+    await db.query(sql.slice(6, -7));
+  }
+  await db.query("insert into public.entitlements(org_id,module,starts_at,ends_at) " +
+    "select org,cap,now(),now()+interval '7 days' from unnest($1::uuid[]) org cross join unnest($2::text[]) cap",
+    [[tenant,secondTenant],["M03","M04","M08","M09","M20","M27","M28"]]);
+  await db.query("insert into public.permission_grants values($1,$2,'crm.assigned',null)",[tenant,reviewer]);
+  await db.query("insert into public.crm_staff_availability values($1,$2,true)",[tenant,reviewer]);
+  const [intake, route, finance, placement, future, branch, assistant, report, peerReport] = Array.from({ length: 9 }, () => randomUUID());
+  const request = "select public.global_executive_operating_request($1,$2,$3,now()+interval '5 days','QA governing minute')";
+  const decide = "select public.global_executive_operating_decide($1,$2,'approved')";
+  const release = "select public.global_executive_operating_release($1,$2)";
+  const access = "select public.global_executive_operations($1) as value";
+  const desk = "select public.global_executive_operating_desk($1) as value";
+  const queue = "select public.global_crm_queue($1) as value";
+  const home = "select public.global_workspaces() as value";
+
+  await as(reviewer,"aal2");
+  await denied(desk,[tenant]);
+  await denied(request,[tenant,intake,"crm.intake"]);
+  await denied("select * from global_private.executive_operating_requests");
+  await as(md);
+  await denied(desk,[tenant]);
+  await denied(request,[tenant,intake,"crm.intake"]);
+  await as(md,"aal2");
+  assert.equal((await db.query(access,[tenant])).rows[0].value.crm,false);
+  assert.equal((await db.query(access,[tenant])).rows[0].value.audit,true);
+  assert.deepEqual((await db.query(home)).rows[0].value.organizations,[]);
+  await denied(request,[tenant,intake,"staff.delegate"]);
+  await denied(request,[tenant,intake,"order.fulfil"]);
+  await denied("select public.global_executive_operating_request($1,$2,'crm.intake',now()+interval '9 days','Past entitlement')",[tenant,intake]);
+  await denied("select public.global_provision_grant($1,$2,$3,null,'crm.intake',now()+interval '1 day','QA old workflow')",[tenant,dmd,intake]);
+  const brief = "select public.global_executive_assistant_brief($1) as value";
+  await denied(brief,[tenant]);
+  for (const [id, capability] of [[intake,"crm.intake"],[route,"crm.route"],[finance,"finance.enter"],[placement,"staff.place"],[assistant,"assistant.use"]])
+    await db.query(request,[tenant,id,capability]);
+  await db.query(request,[tenant,intake,"crm.intake"]);
+  await denied(request,[secondTenant,intake,"crm.intake"],"23505");
+  await denied(queue,[tenant]);
+  await denied(decide,[tenant,intake]);
+  assert.equal((await db.query(access,[tenant])).rows[0].value.operatingReviews,0);
+
+  await as(dmd);
+  await denied(decide,[tenant,intake]);
+  await as(dmd,"aal2");
+  assert.equal((await db.query(access,[tenant])).rows[0].value.operatingReviews,5);
+  assert.equal((await db.query(access,[secondTenant])).rows[0].value.operatingReviews,0);
+  await denied(decide,[secondTenant,intake]);
+  for (const id of [intake,route,finance,placement,assistant]) await db.query(decide,[tenant,id]);
+  await db.query(decide,[tenant,intake]);
+  await denied(release,[tenant,intake]);
+  assert.equal((await db.query(access,[tenant])).rows[0].value.crm,false);
+
+  await as(md,"aal2");
+  const rights = (await db.query(access,[tenant])).rows[0].value;
+  assert.equal(rights.crm,true);
+  assert.equal(rights.placement,true);
+  assert.equal(rights.finance,true);
+  assert.equal(rights.payroll,false);
+  assert.equal(rights.assistant,true);
+  assert.equal((await db.query("select public.global_assistant_access($1) enabled",[tenant])).rows[0].enabled,false);
+  assert.deepEqual((await db.query(home)).rows[0].value.organizations.map(o=>o.id),[tenant]);
+  assert.equal((await db.query("select public.global_central_crm_access() enabled")).rows[0].enabled,true);
+  await denied(queue,[secondTenant]);
+  const routed = (await db.query("select public.global_central_crm('web','qa-executive','Executive QA enquiry',true) as lead")).rows[0].lead;
+  assert.ok((await db.query(queue,[tenant])).rows[0].value.leads.some(lead=>lead.id===routed));
+  const createReport = "select public.global_create_executive_report($1,(now() at time zone 'UTC')::date,(now() at time zone 'UTC')::date,$2)";
+  await db.query(createReport,[tenant,report]);
+  await db.query(createReport,[secondTenant,peerReport]);
+  const savedBrief = (await db.query(brief,[tenant])).rows[0].value;
+  assert.equal(savedBrief.id,report);
+  assert.deepEqual(savedBrief.counts,{leads:1,successful:0,resolved:0,disputes:0});
+  await denied(brief,[secondTenant]);
+  await denied("select public.global_finance_confirm($1,$2,'reconcile')",[tenant,randomUUID()]);
+  await denied("select public.global_place_employee($1,$2,null,0)",[tenant,dmd]);
+  await db.query("select public.global_structure_change($1,$2,'branch','Executive QA branch',null,0)",[tenant,branch]);
+  await db.query("select public.global_place_employee($1,$2,$3,0)",[tenant,reviewer,branch]);
+  const assigned = (await db.query("select public.global_placement_desk($1) as roster",[tenant])).rows[0].roster;
+  assert.equal(assigned.employees.find(row=>row.id===reviewer).unit,branch);
+
+  await as(md);
+  await denied(queue,[tenant]);
+  assert.deepEqual((await db.query(home)).rows[0].value.organizations,[]);
+  await as(md,"aal2");
+  await db.query(release,[tenant,intake]);
+  await db.query(release,[tenant,intake]);
+  await denied(queue,[tenant]);
+  assert.equal((await db.query("select public.global_central_crm_access() enabled")).rows[0].enabled,false);
+
+  await db.query("reset role");
+  await db.query("update global_private.executive_operating_requests set submitted_at=now()-interval '2 days',until_at=now()-interval '1 day' where id=$1",[finance]);
+  await as(md,"aal2");
+  assert.equal((await db.query(access,[tenant])).rows[0].value.finance,false);
+  assert.equal((await db.query(access,[tenant])).rows[0].value.placement,true);
+  await db.query("reset role");
+  await db.query("update public.entitlements set starts_at=now()-interval '1 day',ends_at=now() where org_id=$1 and module='M04'",[tenant]);
+  await as(md,"aal2");
+  assert.equal((await db.query(access,[tenant])).rows[0].value.placement,false);
+  assert.deepEqual((await db.query(home)).rows[0].value.organizations,[]);
+  await denied(request,[tenant,future,"staff.place"]);
+  await denied(brief,[tenant]);
+  await denied("update public.executive_assignments set active=false where person_id=$1",[dmd]);
+  await db.query("reset role");
+  assert.equal((await db.query("select count(*)::int as total from public.memberships where person_id in ($1,$2)",[md,dmd])).rows[0].total,0);
 });
