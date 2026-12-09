@@ -280,6 +280,7 @@ export function ExecutiveDesk(p: Props) {
   ] as const;
   const focusModule = executiveModules.find(module => module.code === new URLSearchParams(search).get("module"));
   const selectedActions = p.shortcuts.filter(shortcut => !focusModule || focusModule.paths?.includes(shortcut.path));
+  const financeShortcut = p.shortcuts.find(shortcut => shortcut.path === "finance");
   const quickActions = [
     p.provisioning ? [provisioning, "Organization provisioning and user management", "▦"] : null,
     assigned ? [base, "Open assigned operations", "↗"] : null,
@@ -371,7 +372,10 @@ export function ExecutiveDesk(p: Props) {
           <Link to={sectionLink("portfolio")}>{text("Organization portfolio")}</Link>
           {section === "crm" && records?.access.crm === "ready" && <Link to={base + "/crm"}>{text("Open CRM inbox")}</Link>}
           {section === "users" && p.provisioning && <Link to={provisioning}>{text("Organization provisioning and user management")}</Link>}
-          {section === "finance" && org && <Link to={"/executive/fee-policies/" + org}>{text("Financial policies")}</Link>}
+          {section === "finance" && org && <>
+            {financeShortcut && <Link to={base + "/" + financeShortcut.path}>{text(financeShortcut.label)}</Link>}
+            <Link to={"/executive/fee-policies/" + org}>{text("Financial policies")}</Link>
+          </>}
           {section === "passports" && <Link to="/work/custody-recovery">{text("Custody recovery")}</Link>}
         </>} />}
       {section === "modules" && <section className="executiveModuleDirectory">

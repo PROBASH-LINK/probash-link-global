@@ -2,7 +2,8 @@ import {test,expect} from "@playwright/test";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {createMemoryRouter,RouterProvider} from "react-router";
-import Finance from "../../app/routes/organization/finance";
+import Finance, {ErrorBoundary as FinanceErrorBoundary} from "../../app/routes/organization/finance";
+import {Language} from "../../app/components/Language";
 import {financeBookSummary} from "../../app/core/finance-summary";
 
 test("finance staff can distinguish posted and reconciled amounts on a phone",async({page})=>{
@@ -27,4 +28,25 @@ test("finance staff can distinguish posted and reconciled amounts on a phone",as
     await expect(books.getByText("42.35 · 1 entry")).toBeVisible();
     await expect(books.getByText("-10.00 · 1 entry")).toBeVisible();
   } finally {router.dispose();}
+});
+
+test("Finance permission errors remain in the workspace and hide the internal response", async ({page}) => {
+  const router = createMemoryRouter([
+    {path: "/", id: "finance", Component: Finance, ErrorBoundary: FinanceErrorBoundary},
+  ], {
+    hydrationData: {
+      errors: {finance: {status: 403, statusText: "Forbidden", internal: false, data: "QA backend diagnostic"}},
+    },
+  });
+
+  try {
+    await page.setContent(renderToStaticMarkup(createElement(
+      Language.Provider, {value: "bn"}, createElement(RouterProvider, {router}),
+    )));
+    await expect(page.getByRole("heading", {name: "অর্থ ও হিসাব বিভাগে প্রবেশের অনুমতি প্রয়োজন"})).toBeVisible();
+    await expect(page.getByRole("link", {name: "আমার কর্মক্ষেত্র"})).toHaveAttribute("href", "/workspace");
+    await expect(page.getByText("QA backend diagnostic")).toHaveCount(0);
+  } finally {
+    router.dispose();
+  }
 });

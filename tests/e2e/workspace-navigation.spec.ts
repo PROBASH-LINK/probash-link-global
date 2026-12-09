@@ -22,10 +22,10 @@ test("executive portfolio and mobile workspace keep their own navigation context
           const selected = query.get("org") || "alpha";
           return <ExecutiveDesk title="Co-Founder & Deputy Managing Director" person="qa-deputy" photo={false}
             pending={0} ready={0} organizations={organizations} memberships={[organizations[1]]}
-            shortcuts={selected === "beta" ? [{ path:"campaigns", label:"Campaigns and attribution" }] : []}
+            shortcuts={selected === "beta" ? [{ path:"campaigns", label:"Campaigns and attribution" }, { path:"finance", label:"Accounts and settlements" }] : []}
             selectedOrg={selected} snapshot={null} reportUnavailable={false}
-            records={{users:[],clients:null,passports:null,finance:null,modules:["M08"],overdue:null,stageOverdue:1,
-              access:{users:"ready",clients:"restricted",passports:"unavailable",finance:"restricted",modules:"ready",pipeline:"ready",crm:"ready"},
+            records={{users:[],clients:null,passports:null,finance:selected === "beta" ? [] : null,modules:["M08"],overdue:null,stageOverdue:1,
+              access:{users:"ready",clients:"restricted",passports:"unavailable",finance:selected === "beta" ? "ready" : "restricted",modules:"ready",pipeline:"ready",crm:"ready"},
               crm:[{id:"lead-a",name:"Open lead fixture",status:"contacted"},{id:"lead-b",name:"Closed lead fixture",status:"closed"}],
               pipeline:[{id:"case-a",name:"A verified fixture",status:"active",overdue:true},{id:"case-b",name:"Returned fixture",status:"closed_successfully"}]}}>QA approvals</ExecutiveDesk>;
         }
@@ -50,9 +50,16 @@ test("executive portfolio and mobile workspace keep their own navigation context
   const report = page.locator(".deskRail").getByRole("link", { name: "Operating overview" });
   await expect(report).toHaveAttribute("aria-current", "location");
   await expect(page.getByRole("link", { name: "Campaigns and attribution" })).toHaveCount(0);
-  await page.getByRole("combobox", { name: "Organization", exact: true }).selectOption("beta");
-  await expect(page).toHaveURL(/\?org=beta&view=desk#operating-overview$/);
   const rail = page.locator(".deskRail");
+  await rail.getByRole("link", { name: "Finance", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Restricted access" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Accounts and settlements", exact: true })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Organization", exact: true }).selectOption("beta");
+  await expect(page).toHaveURL(/\?org=beta&view=desk#finance$/);
+  await expect(page.getByRole("status").filter({ hasText: "No records in this organization." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Accounts and settlements", exact: true })).toHaveAttribute("href", "/organization/beta/finance");
+  await rail.getByRole("link", { name: "Operating overview", exact: true }).click();
+  await expect(page).toHaveURL(/\?org=beta&view=desk#operating-overview$/);
   await rail.getByText("Commercial operations", { exact: true }).click();
   await rail.getByRole("link", { name: "Marketing, Advertising & Lead Distribution" }).click();
   await expect(page.getByRole("row", { name: /Marketing, Advertising/ })).toHaveCount(1);
