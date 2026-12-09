@@ -9,6 +9,8 @@ import {
   data,
   useLoaderData,
   useActionData,
+  isRouteErrorResponse,
+  useRouteError,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
@@ -159,6 +161,19 @@ export async function action({ request, params }: ActionFunctionArgs) {
     { headers, status: !result ? 400 : result.error ? 409 : 200 },
   );
 }
+export function ErrorBoundary() {
+  const error = useRouteError();
+  if (!isRouteErrorResponse(error) || error.status !== 403) throw error;
+
+  return (
+    <section className="wrap page narrow">
+      <h1><LocalText value="Finance access required" /></h1>
+      <p><LocalText value="Finance access requires an active entitlement and an authorized finance permission for the selected organization." /></p>
+      <Link to="/workspace"><LocalText value="My workspaces" /></Link>
+    </section>
+  );
+}
+
 export default function Finance() {
   const operationalLabel = useLabel();
   const { desk: q, org, receipts = [], payroll = [], cancellations = [], bills = [], ticketOrders = [], journal, summary, fees, settlements, key } = useLoaderData<typeof loader>(),

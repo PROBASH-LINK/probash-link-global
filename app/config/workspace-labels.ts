@@ -1,5 +1,12 @@
 export const workspaceLabels: Record<string, readonly [string, string]> = {
   "Restricted access": ["অনুমতি সীমিত", "وصول مقيّد"],
+  "Finance directory": ["অর্থ ও হিসাবের তালিকা", "دليل المالية"],
+  "Accounts and settlements": ["হিসাব ও নিষ্পত্তি", "الحسابات والتسويات"],
+  "Finance access required": ["অর্থ ও হিসাব বিভাগে প্রবেশের অনুমতি প্রয়োজন", "يلزم إذن للوصول إلى المالية"],
+  "Finance access requires an active entitlement and an authorized finance permission for the selected organization.": [
+    "অর্থ ও হিসাব বিভাগে প্রবেশের জন্য নির্বাচিত প্রতিষ্ঠানে সক্রিয় মডিউল ও অনুমোদিত আর্থিক দায়িত্ব প্রয়োজন।",
+    "يتطلب الوصول إلى المالية تفعيل الوحدة وإذنًا ماليًا معتمدًا للمؤسسة المحددة.",
+  ],
   "Data unavailable": ["ডেটা পাওয়া যাচ্ছে না", "البيانات غير متاحة"],
   "No records": ["কোনো রেকর্ড নেই", "لا توجد سجلات"],
   "No records in this organization.": ["এই প্রতিষ্ঠানে কোনো রেকর্ড নেই।", "لا توجد سجلات في هذه المؤسسة."],
